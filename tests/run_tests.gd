@@ -1,5 +1,8 @@
 extends SceneTree
 
+const BOOTSTRAP_SCENE := "res://scenes/shell/bootstrap.tscn"
+const SHELL_SCENE := "res://scenes/shell/game_shell.tscn"
+
 var failures: int = 0
 
 
@@ -8,20 +11,46 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var main_scene: PackedScene = load(ProjectSettings.get_setting("application/run/main_scene"))
-	if main_scene == null or change_scene_to_packed(main_scene) != OK:
-		push_error("Could not load the configured main scene.")
+	var entry: String = ProjectSettings.get_setting("application/run/main_scene", "")
+	var presets := ConfigFile.new()
+	if entry not in [BOOTSTRAP_SCENE, SHELL_SCENE] or presets.load("res://export_presets.cfg") != OK:
+		push_error("Unsupported entry scene or missing export preset.")
+		quit(1)
+		return
+	if presets.get_value("preset.0", "name", "") != "Web" or \
+			presets.get_value("preset.0", "export_filter", "") != "scenes" or \
+			presets.get_value("preset.0", "export_files", PackedStringArray()) != PackedStringArray([entry]):
+		push_error("The Web preset must select only the configured entry scene.")
 		quit(1)
 		return
 
+	if not await _open_scene(BOOTSTRAP_SCENE):
+		quit(1)
+		return
+	_check_bootstrap()
+	if entry == SHELL_SCENE:
+		if not await _open_scene(SHELL_SCENE):
+			quit(1)
+			return
+		await _check_shell()
+	quit(1 if failures else 0)
+
+
+func _open_scene(path: String) -> bool:
+	var scene := load(path) as PackedScene
+	if scene == null or change_scene_to_packed(scene) != OK:
+		push_error("Could not load scene under test: " + path)
+		return false
 	await scene_changed
 	await process_frame
+	return true
 
-	var counter := current_scene.get_node("%Counter") as Label
-	var increment := current_scene.get_node("%Increment") as Button
+
+func _check_bootstrap() -> void:
+	var counter := current_scene.get_node_or_null("%Counter") as Label
+	var increment := current_scene.get_node_or_null("%Increment") as Button
 	if counter == null or increment == null:
-		push_error("The bootstrap scene must contain a counter label and increment button.")
-		quit(1)
+		_expect(false, "The bootstrap scene has a counter label and increment button")
 		return
 
 	_expect(counter.text == "Count: 0", "Starts at zero")
@@ -41,7 +70,87 @@ func _run() -> void:
 	_send_mouse_button(center, true)
 	_send_mouse_button(outside, false)
 	_expect(counter.text == "Count: 2", "Releasing outside the button cancels the press")
-	quit(1 if failures else 0)
+
+
+# Contract for the shell cutover. The bootstrap remains a separate fixture.
+func _check_shell() -> void:
+	_expect(_visible("MainMenu"), "The shell starts on the main menu")
+	var continue_button := _button("ContinueButton", true)
+	if continue_button != null:
+		var activations := []
+		continue_button.pressed.connect(func() -> void: activations.append(true))
+		await _click(continue_button)
+		_expect(activations.is_empty() and _visible("MainMenu") and not _visible("Home")
+				and not _visible("Neighborhood") and not _visible("SettingsPanel"),
+				"Clicking disabled Continue emits no activation and leaves the menu open")
+
+	await _check_settings("MainMenu")
+	await _click(_button("NewGameButton"))
+	_expect(_visible("Home") and not _visible("MainMenu"), "New Game opens Home")
+	await _check_settings("Home")
+
+	var destination := _button("ToNeighborhood")
+	var other_button := _button("SettingsButton")
+	if destination != null and other_button != null:
+		var start := destination.get_global_rect().get_center()
+		var release := other_button.get_global_rect().get_center()
+		_expect(not destination.get_global_rect().has_point(release), "The release is outside the navigation button")
+		_send_mouse_button(start, true)
+		await process_frame
+		_expect(_visible("Home") and not _visible("Neighborhood"), "Pressing navigation waits for release")
+		_send_mouse_button(release, false)
+		await process_frame
+		_expect(_visible("Home") and not _visible("Neighborhood") and not _visible("SettingsPanel"),
+				"Releasing outside the navigation button cancels the click")
+
+	await _click(_button("ToNeighborhood"))
+	_expect(_visible("Neighborhood") and not _visible("Home"), "Home leads to Neighborhood")
+	await _click(_button("ToHome"))
+	_expect(_visible("Home") and not _visible("Neighborhood"), "Neighborhood leads back to Home")
+
+
+func _check_settings(origin: String) -> void:
+	var opener := _button("SettingsButton")
+	if opener == null:
+		return
+	opener.grab_focus()
+	await _click(opener)
+	_expect(_visible("SettingsPanel"), "Settings opens from " + origin)
+	var close := _button("CloseSettings")
+	if close == null:
+		return
+	close.grab_focus()
+	_expect(close.has_focus(), "The Settings close control accepts focus from " + origin)
+	await _click(close)
+	_expect(_visible(origin) and not _visible("SettingsPanel"), "Settings returns to " + origin)
+	var returned := _button("SettingsButton")
+	_expect(returned != null and returned.has_focus(), "Settings restores focus to its opener in " + origin)
+
+
+func _visible(node_name: String) -> bool:
+	var control := current_scene.find_child(node_name, true, false) as Control
+	return control != null and control.is_visible_in_tree()
+
+
+func _button(node_name: String, disabled: bool = false) -> BaseButton:
+	var visible: Array[BaseButton] = []
+	for candidate in current_scene.find_children(node_name, "BaseButton", true, false):
+		var button := candidate as BaseButton
+		if button.is_visible_in_tree():
+			visible.append(button)
+	if visible.size() == 1 and visible[0].disabled == disabled:
+		return visible[0]
+	_expect(false, "Expected one visible %s button with disabled = %s" % [node_name, disabled])
+	return null
+
+
+func _click(button: BaseButton) -> void:
+	if button == null:
+		return
+	var center := button.get_global_rect().get_center()
+	_send_mouse_button(center, true)
+	_send_mouse_button(center, false)
+	await process_frame
 
 
 func _send_mouse_button(position: Vector2, pressed: bool) -> void:
