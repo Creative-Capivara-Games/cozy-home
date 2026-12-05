@@ -6,7 +6,7 @@ Status: Phase 0 cloud bootstrap. The Web build runs the interactive bootstrap sc
 A cozy 2D decorating and collecting game inspired by EarthBound's visual language (original assets only) and the approachable decoration loops of Unpacking, Roombox Design and My Sticker Room. The home is the main screen; short everyday encounters earn meaningful objects. Loop: decorate → select activity → play → collect → decorate.
 
 ## Development strategy — cloud-first
-Develop through Codex Cloud → GitHub → GitHub Actions → Railway HTTPS preview → real phone feedback → revised PR → human approval. No local PC or graphical editor required for normal development. Phase 0 ([#9](https://github.com/Creative-Capivara-Games/cozy-home/issues/9), [#10](https://github.com/Creative-Capivara-Games/cozy-home/issues/10), [#11](https://github.com/Creative-Capivara-Games/cozy-home/issues/11)) validates this loop before gameplay implementation. See [cloud development](docs/CLOUD_DEVELOPMENT.md).
+Develop through Codex Cloud → GitHub → GitHub Actions → Firebase Hosting Spark HTTPS preview → real phone feedback → revised PR → human approval. No local PC or graphical editor required for normal development. Phase 0 ([#9](https://github.com/Creative-Capivara-Games/cozy-home/issues/9), [#10](https://github.com/Creative-Capivara-Games/cozy-home/issues/10), [#11](https://github.com/Creative-Capivara-Games/cozy-home/issues/11)) validates this loop before gameplay implementation. See [cloud development](docs/CLOUD_DEVELOPMENT.md).
 
 ## One-week scope
 - One frontal room, four starter furnishings (sofa, shelf, plant, lamp), two earned keepsakes (framed puzzle, vintage ornament).
@@ -25,7 +25,7 @@ Run these commands from the repository root in a cloud terminal.
 ./tools/build.sh all
 ```
 
-The build command imports the project, runs the headless tests, and verifies the Web export at `build/web/index.html`. See the [cloud development guide](docs/CLOUD_DEVELOPMENT.md) for dependencies, network configuration, browser validation, and account setup. Python 3 is optional for the local HTTP smoke test and is planned for offline asset tooling.
+The build command imports the project, runs the headless tests, and verifies the Web export at `build/web/index.html`. [Web CI](.github/workflows/ci.yml) also runs the desktop and mobile browser tests and uploads the tested deployment artifact. [Firebase Hosting](.github/workflows/hosting.yml) publishes it after successful CI and owner configuration. See the [cloud development guide](docs/CLOUD_DEVELOPMENT.md) for the browser commands, account setup, and measurements.
 
 ## Success criteria
 Complete both activities, earn unique rewards, place/rearrange all six objects and restore the layout after refresh. Touch-only operation; no blocking defects. Art passes human review at game resolution. A third activity using an existing template can be configured without modifying core code; record time and changes. Evaluate whether decorating is rewarding and the activities improve motivation, not merely whether the code runs.

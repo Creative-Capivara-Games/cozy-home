@@ -7,7 +7,7 @@ Estimates are timeboxes, not commitments; assumes two developers and one artist 
 | ID | Task | Hours | Dependency |
 |---|---|---|---|
 | [CH-00A](https://github.com/Creative-Capivara-Games/cozy-home/issues/9) | Codex Cloud setup, pinned Godot, minimal interactive Web scene | TBD | — |
-| [CH-00B](https://github.com/Creative-Capivara-Games/cozy-home/issues/10) | CI, Playwright, Railway stable/preview deploy | TBD | CH-00A |
+| [CH-00B](https://github.com/Creative-Capivara-Games/cozy-home/issues/10) | CI, Playwright, Firebase Hosting stable/preview deploy | TBD | CH-00A |
 | [CH-00C](https://github.com/Creative-Capivara-Games/cozy-home/issues/11) | End-to-end phone feedback and redeploy validation | TBD | CH-00A, CH-00B |
 
 Gate: owner tests a real HTTPS preview on mobile, feedback leads to a verified redeploy, stable build and preview cleanup verified (or owner-approved documented workaround). See [cloud development](CLOUD_DEVELOPMENT.md). Track Phase 0 effort separately; re-estimate gameplay after the gate. Art reference planning can run in parallel; avoid double-counting the minimal bootstrap.
@@ -31,7 +31,7 @@ Sequence after Phase 0: day 1 shell + art reference; days 2–4 core placement, 
 ## Go/no-go
 - Both minigames complete and directly grant distinct keepsakes; repeat does not duplicate rewards.
 - Six coherent objects available, placement/repositioning works with touch and mouse, persisted after reload.
-- CI passes; actual Railway Web build tested on phone and desktop, preview and commit recorded; known defects documented.
+- CI passes; actual Firebase Hosting Web build tested on phone and desktop, preview and commit recorded; known defects documented.
 - No unapproved assets or unresolved commercial-use license for any proposed release asset.
 - Third encounter configured without edits to core systems; actual effort recorded.
 - Team assesses decoration enjoyment and motivation to collect; record findings, not assumed success.

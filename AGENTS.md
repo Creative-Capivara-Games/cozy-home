@@ -16,7 +16,7 @@ Scope: this dedicated repository. Do not modify other repositories, organization
 - Read docs/CLOUD_DEVELOPMENT.md. Complete Phase 0 (#9–#11) before gameplay implementation; only parallel art reference planning is exempt.
 - GitHub is the source of truth: commit required source, configuration and reproducible scripts; never rely on local machine state or previous agent workspaces.
 - Use pinned Godot and matching export templates, headless import/tests/export and shared setup/build scripts. Prefer Compatibility renderer and single-threaded Web initially.
-- Feature branches and PRs, CI checks, Railway HTTPS preview (or owner-approved CI-gated fallback); report actual preview URL and commit identity or explicit blocker. Keep main stable; human approval before merge.
+- Feature branches and PRs, CI checks, Firebase Hosting Spark HTTPS preview (or owner-approved CI-gated fallback); report actual preview URL and commit identity or explicit blocker. Keep main stable; human approval before merge.
 - Test with Playwright mobile/desktop viewports, touch/mouse, screenshots and console errors. Real-phone review is a separate human gate. Do not claim CI, deploy or visual approval without evidence.
 - Secrets only via authorized provider secret stores. Private repo does not mean private preview; protect access and clean up unused previews. Owner performs any account authorization needed.
 - Image generation inside Codex is conditional on approved tools/APIs being available; do not assume access to the ChatGPT image generator.

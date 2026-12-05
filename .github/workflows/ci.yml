@@ -1,0 +1,117 @@
+name: Web CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      WEB_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+      WEB_RUN_ID: ${{ github.run_id }}
+      WEB_RUN_ATTEMPT: ${{ github.run_attempt }}
+      WEB_PR: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.WEB_COMMIT }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.22.3
+          package-manager-cache: false
+
+      - name: Restore Godot cache
+        id: godot
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            .tools/godot/godot
+            .tools/godot/_sc_
+            .tools/godot/editor_data/export_templates/4.7.2.stable/web_nothreads_release.zip
+            .tools/godot/editor_data/export_templates/4.7.2.stable/web_nothreads_debug.zip
+          key: godot-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/setup.sh', 'tools/godot.sha512') }}
+
+      - name: Install on cache miss and verify before execution
+        run: |
+          test "$(git rev-parse HEAD)" = "$WEB_COMMIT"
+          if [[ ! -e .tools/godot ]]; then
+            ./tools/setup.sh
+          fi
+          sha512sum --strict --check tools/godot.sha512
+          ./.tools/godot/godot --version
+
+      - name: Save verified toolchain from main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.godot.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            .tools/godot/godot
+            .tools/godot/_sc_
+            .tools/godot/editor_data/export_templates/4.7.2.stable/web_nothreads_release.zip
+            .tools/godot/editor_data/export_templates/4.7.2.stable/web_nothreads_debug.zip
+          key: ${{ steps.godot.outputs.cache-primary-key }}
+
+      - name: Import, test and export
+        run: ./tools/build.sh all
+
+      - name: Assemble the static hosting artifact
+        run: node tools/hosting/artifact.mjs prepare
+
+      - name: Install pinned browser and OCR
+        run: |
+          npm ci --ignore-scripts
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng
+          tesseract --version
+          npx --no-install playwright install --with-deps --only-shell chromium
+
+      - name: Smoke test desktop and mobile
+        run: npm run test:web
+
+      - name: Upload browser evidence
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: browser-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload the exact tested files
+        id: artifact
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: hosting-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            build/web
+            build/hosting-sha256.txt
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Record build identity
+        env:
+          ARCHIVE_DIGEST: ${{ steps.artifact.outputs.artifact-digest }}
+        run: |
+          node tools/hosting/artifact.mjs verify
+          {
+            echo "### Tested Web artifact"
+            echo "- Source commit: `$WEB_COMMIT`"
+            echo "- PR: `${WEB_PR:-main}`"
+            echo "- Artifact digest: `$ARCHIVE_DIGEST`"
+            echo "- File manifest SHA-256: `$(sha256sum build/hosting-sha256.txt | cut -d' ' -f1)`"
+          } >> "$GITHUB_STEP_SUMMARY"
