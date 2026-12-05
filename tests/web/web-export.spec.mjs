@@ -12,7 +12,8 @@ async function canvasLabels(page, labels, actions = []) {
   const canvas = page.locator('canvas');
   let matches;
   await expect.poll(async () => {
-    const png = await canvas.screenshot({ scale: 'css', timeout: 5_000 });
+    // The Web canvas fills the viewport and can resize during startup.
+    const png = await page.screenshot({ scale: 'css', timeout: 5_000 });
     const ocr = spawnSync('tesseract', ['stdin', 'stdout', '--psm', '11', 'tsv'], {
       input: png, encoding: 'utf8', timeout: 5_000,
     });
@@ -29,7 +30,6 @@ async function canvasLabels(page, labels, actions = []) {
       lines.set(key, line);
     }
 
-    const bounds = await canvas.boundingBox();
     matches = new Map(labels.map(label => [label, []]));
     for (const line of lines.values()) {
       const words = line.flatMap(box => box.label.split(' ').map(label => ({ ...box, label })));
@@ -39,7 +39,7 @@ async function canvasLabels(page, labels, actions = []) {
           if (!wanted.every((word, j) => words[i + j].label === word)) continue;
           const first = words[i];
           const last = words[i + wanted.length - 1];
-          matches.get(label).push({ x: bounds.x + (first.x + last.x + last.w) / 2, y: bounds.y + first.y + first.h / 2 });
+          matches.get(label).push({ x: (first.x + last.x + last.w) / 2, y: first.y + first.h / 2 });
         }
       }
     }
