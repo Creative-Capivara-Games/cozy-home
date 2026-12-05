@@ -7,7 +7,7 @@ content_margin_left = 24.0
 content_margin_top = 24.0
 content_margin_right = 24.0
 content_margin_bottom = 24.0
-bg_color = Color(0.15, 0.19, 0.18, 1)
+bg_color = Color(0.29, 0.157, 0.106, 1)
 corner_radius_top_left = 12
 corner_radius_top_right = 12
 corner_radius_bottom_right = 12
@@ -31,7 +31,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.08, 0.11, 0.10, 1)
+color = Color(0.17, 0.088, 0.06, 1)
 
 [node name="Center" type="CenterContainer" parent="."]
 layout_mode = 1
@@ -50,23 +50,27 @@ layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="Center/Card/Content"]
+self_modulate = Color(1, 0.935, 0.824, 1)
 layout_mode = 2
 theme_override_font_sizes/font_size = 32
 text = "Cozy Home"
 horizontal_alignment = 1
 
 [node name="Phase" type="Label" parent="Center/Card/Content"]
+self_modulate = Color(1, 0.935, 0.824, 1)
 layout_mode = 2
 text = "Phase 0 · Cloud bootstrap"
 horizontal_alignment = 1
 
 [node name="Counter" type="Label" parent="Center/Card/Content"]
+self_modulate = Color(1, 0.935, 0.824, 1)
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 horizontal_alignment = 1
 
 [node name="Increment" type="Button" parent="Center/Card/Content"]
+self_modulate = Color(1, 0.908, 0.78, 1)
 unique_name_in_owner = true
 custom_minimum_size = Vector2(224, 56)
 layout_mode = 2
