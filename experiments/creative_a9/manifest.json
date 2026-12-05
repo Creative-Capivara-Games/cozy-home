@@ -1,0 +1,227 @@
+{
+  "status": "experimental_unapproved",
+  "source": "ChatGPT image generation and offline Python processing; see docs/PRODUCTION_PIPELINE.md. Commercial review pending.",
+  "encoding": "Lossless indexed PNG; decoded RGBA pixels verified identical to experimental outputs.",
+  "room_size": [
+    180,
+    180
+  ],
+  "palette": [
+    "#291B25",
+    "#3C2530",
+    "#512A2B",
+    "#65352D",
+    "#85432E",
+    "#A55030",
+    "#C35C31",
+    "#E16C37",
+    "#F58A3C",
+    "#FFA94E",
+    "#FFC969",
+    "#FFE198",
+    "#FFF1C9",
+    "#FFF8E5",
+    "#A12F32",
+    "#C6413E",
+    "#E15B4D",
+    "#F17E65",
+    "#873D50",
+    "#5B345B",
+    "#75447B",
+    "#94609B",
+    "#B887B0",
+    "#303D30",
+    "#3D592F",
+    "#527638",
+    "#6D943D",
+    "#8DB34D",
+    "#B8CD65",
+    "#D9E18A",
+    "#3C6473",
+    "#548C9A",
+    "#79B4BC",
+    "#B2D4CB",
+    "#785D4A",
+    "#A17B58",
+    "#C5A079",
+    "#E6BD91",
+    "#F1D1A5",
+    "#F9E1BA",
+    "#372827",
+    "#9C5D3E"
+  ],
+  "sprites": {
+    "sofa": {
+      "file": "sprites/sofa.png",
+      "size": [
+        82,
+        49
+      ],
+      "anchor": [
+        41,
+        48
+      ],
+      "surface": "floor",
+      "source_crop": [
+        35,
+        110,
+        590,
+        465
+      ],
+      "status": "experimental_unapproved"
+    },
+    "shelf": {
+      "file": "sprites/shelf.png",
+      "size": [
+        53,
+        17
+      ],
+      "anchor": [
+        26,
+        0
+      ],
+      "surface": "wall",
+      "source_crop": [
+        630,
+        220,
+        1020,
+        370
+      ],
+      "status": "experimental_unapproved"
+    },
+    "plant": {
+      "file": "sprites/plant.png",
+      "size": [
+        25,
+        29
+      ],
+      "anchor": [
+        12,
+        28
+      ],
+      "surface": "floor_or_shelf",
+      "source_crop": [
+        1100,
+        75,
+        1450,
+        470
+      ],
+      "status": "experimental_unapproved"
+    },
+    "lamp": {
+      "file": "sprites/lamp.png",
+      "size": [
+        24,
+        50
+      ],
+      "anchor": [
+        12,
+        49
+      ],
+      "surface": "floor",
+      "source_crop": [
+        180,
+        525,
+        415,
+        980
+      ],
+      "status": "experimental_unapproved"
+    },
+    "poster": {
+      "file": "sprites/poster.png",
+      "size": [
+        33,
+        42
+      ],
+      "anchor": [
+        16,
+        0
+      ],
+      "surface": "wall",
+      "source_crop": [
+        610,
+        530,
+        950,
+        960
+      ],
+      "status": "experimental_unapproved"
+    },
+    "figurine": {
+      "file": "sprites/figurine.png",
+      "size": [
+        21,
+        15
+      ],
+      "anchor": [
+        10,
+        14
+      ],
+      "surface": "shelf",
+      "source_crop": [
+        1080,
+        640,
+        1425,
+        900
+      ],
+      "status": "experimental_unapproved"
+    }
+  },
+  "placements_anchor_xy": {
+    "shelf": [
+      144,
+      78
+    ],
+    "poster": [
+      91,
+      24
+    ],
+    "sofa": [
+      85,
+      153
+    ],
+    "plant": [
+      20,
+      157
+    ],
+    "lamp": [
+      158,
+      155
+    ],
+    "figurine": [
+      145,
+      77
+    ]
+  },
+  "expansion_only": {
+    "radio": {
+      "size": [
+        24,
+        19
+      ]
+    },
+    "crt_tv": {
+      "size": [
+        38,
+        39
+      ]
+    },
+    "flower_vase": {
+      "size": [
+        18,
+        22
+      ]
+    }
+  },
+  "git_blob_sha": {
+    "sprites/figurine.png": "be5f4ce831f0bf83f7812d94de6d42a50ee960da",
+    "sprites/lamp.png": "68c68cde6d6afe6b4ba8c4e671bdf1e9348ba963",
+    "sprites/plant.png": "9dbcaa87a4d5703d63108b114d4b283b7e009294",
+    "sprites/shelf.png": "a369b93db1bd588595d48e4774a9090433f1980e",
+    "sprites/poster.png": "08806c19d3de08b8a48744c89ac28a93fb616d21",
+    "sprites/radio.png": "5110d396876de4075cbb9d6595dcd3d1418d8ad7",
+    "sprites/crt_tv.png": "cfa0625d6267f4f8b92e69adb5e0c6c639368e74",
+    "sprites/flower_vase.png": "c2c3708f6a1a589f4581caf87a32aa81bc86b2f1",
+    "sprites/sofa.png": "091fae90ecaafa81a869b504af56ceb27b8a2a0f",
+    "room_background_refined.png": "0988f3650413077745790438cbac30036feba627"
+  }
+}
