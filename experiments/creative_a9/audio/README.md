@@ -1,0 +1,3 @@
+# Experimental audio generation
+
+Python 3.13.5 was used in the original experiment. Install pinned dependencies (`python -m pip install -r requirements.txt`), run `python generate_audio.py` and `python generate_sfx.py` from this directory. The scripts generate three original music WAVs and seven effects with repeat-render assertions. Select C_cozy_retro_hibrido.wav for audition. Review in Godot/browser before promotion. Outputs are not committed; `.gdignore` in parent excludes experimental files from import. Compare output hashes to the source bundle validation report when available. No claim of verified cloud execution.
