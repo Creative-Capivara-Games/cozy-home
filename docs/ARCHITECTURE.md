@@ -3,6 +3,11 @@
 ## Structure
 ```
 project.godot
+export_presets.cfg
+Dockerfile
+railway.toml
+.github/workflows/ci.yml
+tools/{setup.sh,build.sh}
 scenes/{shell,home,activities,minigames,ui}/
 scripts/{domain,services,components}/
 content/{items,rooms,activities}/
@@ -26,8 +31,11 @@ These directories are planned, not yet implemented. Use a self-contained Godot p
 ## UI / platform
 Control-based layout, stretch policy tested on phone; nearest filtering for pixel assets; keep text readable. Common pointer drag handling for touch and mouse; prevent duplicate synthesized input, distinguish drag from scroll, release/cancel safely. Compatibility renderer and early web export smoke test. Avoid unsupported native plugins and thread dependencies in prototype.
 
+## Cloud delivery (accepted requirement)
+Codex Cloud executes pinned headless Godot setup/import/tests/export from clean GitHub checkouts. GitHub Actions validates and runs Playwright; Railway serves static Web export over HTTPS from a multi-stage Docker build, with stable main and isolated PR previews (or CI-gated fallback). Require commit identity, protected preview access, secrets management and cleanup. Initial export is single-threaded; no local editor or PC dependency. See [cloud development](CLOUD_DEVELOPMENT.md) for Phase 0 gates and owner steps.
+
 ## Tests
-Logic: repeat reward, invalid placement, owned item restriction, save round-trip, missing/corrupt save, invalid IDs. Integration: both activities → rewards → placement → refresh; resize and touch cancellation. Export: actual Android browser and desktop. Record engine version, devices and test results. Use a minimal headless test runner or existing compatible test framework; no mandatory new dependencies.
+Logic: repeat reward, invalid placement, owned item restriction, save round-trip, missing/corrupt save, invalid IDs. Integration: both activities → rewards → placement → refresh; resize and touch cancellation. Export: Playwright mobile/desktop browser smoke, screenshots and console checks; actual Android browser and desktop (iOS when available). Record engine version, devices and test results. Use a minimal headless test runner or existing compatible test framework; no mandatory new dependencies.
 
 ## Scaling check
 Add a third encounter using existing template and new Resources/assets only (registration via data/catalogue is allowed); document elapsed time and any core edits. Avoid a universal minigame DSL until real needs emerge.
