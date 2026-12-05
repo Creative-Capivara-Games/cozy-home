@@ -3,7 +3,7 @@
 Status: proposed execution plan for human review. No authorization to begin gameplay before both gates.
 
 ## Entry gate
-- Review PR #12 and independently verify reusable Codex Cloud environment (#9); complete #10 and #11 with real HTTPS preview, physical-phone feedback and verified redeploy.
+- Review PR #12 and independently verify reusable Codex Cloud environment (#9); complete #10 and #11 using Firebase Hosting Spark (HOSTING_DECISION.md) with real HTTPS preview, physical-phone feedback and verified redeploy.
 - Review PR #13 and approve creative scope, particularly Davi/Nataliana and fixed shelf (five movable objects). A.9 original inputs and deterministic replay are now in GitHub; runtime asset approval remains part of #6/#7. Merge only with human approval.
 - README.md and ARCHITECTURE.md overlap PR #12; after the two PRs are integrated, reconcile their gameplay descriptions with GAME_DESIGN.md without losing bootstrap instructions. Update AGENTS.md if needed to point to this runbook. Verify issue criteria and agree capacity/timebox before #1. Do not start gameplay on an unmerged draft or make speculative changes to Phase 0.
 
