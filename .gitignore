@@ -1,0 +1,6 @@
+/.godot/
+/.tools/
+/build/
+/export_credentials.cfg
+.env
+.env.*

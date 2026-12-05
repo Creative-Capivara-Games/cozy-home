@@ -1,6 +1,6 @@
 # Cozy Home — mobile-first, cloud-first decoration POC
 
-Status: planning; no playable build yet. Working name only.
+Status: Phase 0 cloud bootstrap. The Web build runs the interactive bootstrap scene. Working name only.
 
 ## Overview
 A cozy 2D decorating and collecting game inspired by EarthBound's visual language (original assets only) and the approachable decoration loops of Unpacking, Roombox Design and My Sticker Room. The home is the main screen; short everyday encounters earn meaningful objects. Loop: decorate → select activity → play → collect → decorate.
@@ -16,7 +16,16 @@ Develop through Codex Cloud → GitHub → GitHub Actions → Railway HTTPS prev
 - No walking avatar, physics simulation, rotation, currencies, backend, ads or multiplayer.
 
 ## Requirements / running
-Use Godot 4.x stable with Compatibility renderer and matching web export templates. Pin the exact tested version in this README when bootstrapping. Python 3 for offline asset tooling. Once implemented, use reproducible cloud setup/build scripts, headless import/tests/Web export and an actual Railway preview; test on a real phone and desktop. This initial planning baseline does not contain a Godot project or executable yet.
+Use the standard Linux x86_64 build of **Godot 4.7.2-stable** (`4.7.2.stable.official.ed1daf0bf`) with matching single-threaded Web templates. The project uses GDScript and the Compatibility renderer.
+
+Run these commands from the repository root in a cloud terminal.
+
+```sh
+./tools/setup.sh
+./tools/build.sh all
+```
+
+The build command imports the project, runs the headless tests, and verifies the Web export at `build/web/index.html`. See the [cloud development guide](docs/CLOUD_DEVELOPMENT.md) for dependencies, network configuration, browser validation, and account setup. Python 3 is optional for the local HTTP smoke test and is planned for offline asset tooling.
 
 ## Success criteria
 Complete both activities, earn unique rewards, place/rearrange all six objects and restore the layout after refresh. Touch-only operation; no blocking defects. Art passes human review at game resolution. A third activity using an existing template can be configured without modifying core code; record time and changes. Evaluate whether decorating is rewarding and the activities improve motivation, not merely whether the code runs.
