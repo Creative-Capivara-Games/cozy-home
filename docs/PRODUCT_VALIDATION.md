@@ -1,12 +1,12 @@
 # Product validation and business strategy — Phase A.10
 
-Status: proposed decision framework for owner/team review. Completes the conceptual preproduction roadmap, not the technical or product gates. No commercial demand, retention or one-month delivery claim has been validated. No changes to active Phase 0 or gameplay issues.
+Status: proposed decision framework for owner/team review. Completes the conceptual preproduction roadmap, not the technical or product gates. No commercial demand, retention or one-month delivery claim has been validated. No gameplay implementation or active Phase 0 changes.
 
 ## Two independent objectives
 Validate whether decorating is intrinsically enjoyable, meaningful keepsakes and recurring residents add value, and the Cozy Retro Hybrid identity is distinctive. Separately validate cloud-only development and AI-assisted production throughput, including total human effort, generation latency, review, rejection, rework and integration. A failed product hypothesis can still produce reusable production knowledge.
 
 ## First-slice scope proposal
-One decoratable room, four starter furnishings and two unique keepsakes; two active NPCs/activities (proposed Davi poster puzzle and Dona Nataliana hidden objects), one music loop, seven candidate SFX (5–8 acceptable), local save, mobile-first Web. No backend, ads, currencies, XP, multiplayer, daily events, additional room system or progression mechanics. See GAME_DESIGN.md and SLICE_DESIGN.md; reconcile the existing shopkeeper context and fixed/movable shelf policy before implementation. The third configured encounter is a separate scalability test, not shipping content.
+One decoratable room, four starter furnishings and two unique keepsakes; two active NPCs/activities (proposed Davi poster puzzle and Dona Nataliana hidden objects), one music loop, seven candidate SFX (5–8 acceptable), local save, mobile-first Web. No backend, ads, currencies, XP, multiplayer, daily events, additional room system or progression mechanics. See GAME_DESIGN.md and SLICE_DESIGN.md; the draft documents now specify Davi and Dona Nataliana and propose a fixed shelf with five movable items; confirm at creative review. The third configured encounter is a separate scalability test, not shipping content.
 
 ## Playtest protocol
 1. Internal technical test on real phone and desktop HTTPS build; verify placement and invalid drop, navigation, both activities, reward idempotency, save/reload, audio, input and regression checks. Record build SHA, URL, device/browser and defects.
@@ -18,7 +18,7 @@ Provisional internal pilot targets: >=4/5 understand placement unassisted, compl
 Neutral post-test questions: What did you enjoy most/least? What did you want to do next? Did any object or person stand out, and why? What would you change? Would you choose to play again if more content existed, and why? Record negative findings and reasons.
 
 ## Production feasibility
-Keep BACKLOG.md's provisional 50 gameplay team-hours as a timebox, not commitment. Track infrastructure and preproduction separately; record total end-to-end effort as well as gameplay effort and do not double count reused work. Record human active minutes, wall-clock duration, accepted/rejected assets, iterations and integration. Configure a third encounter using an existing template without core code changes, with provisional target <=45 active minutes including assets, configuration, review and test; report actual effort even if exceeded. Re-estimate expansion based on actual measured work, capacity and rework. A.9 offline replay timings alone do not prove production feasibility.
+Keep BACKLOG.md's provisional 50 gameplay team-hours as a timebox, not commitment. Track infrastructure and preproduction separately; record total end-to-end effort as well as gameplay effort and do not double count reused work. Record human active minutes, wall-clock duration, accepted/rejected assets, iterations and integration. Configure a third encounter using an existing template without core code changes, with provisional target <=45 active minutes including assets, configuration, review and test; report actual effort even if exceeded. Re-estimate expansion based on actual measured work, capacity and rework. A.9 replay is verified in cloud; scripted timings alone do not prove production feasibility.
 
 ## Decision gates
 Before gameplay: Phase 0 owner-approved real-phone deploy/feedback/redeploy gate; owner/team creative scope review, reconcile canonical docs/issues and asset handoff, confirm capacity and revised estimate. No merge or implementation authorization implied by this document.

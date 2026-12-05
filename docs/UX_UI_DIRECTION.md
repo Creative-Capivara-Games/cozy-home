@@ -1,6 +1,6 @@
 # UX/UI and game feel — Phase A.7
 
-Status: V2 retro interface direction proposed after two static Python mockup iterations; not a functional Godot UI or final asset approval. Mockups remain outside GitHub. No extra gameplay scope.
+Status: V2 retro interface direction proposed after two static Python mockup iterations; not a functional Godot UI or final asset approval. The original mockup renderer is versioned and six static screens are reproducible; use the proposed V2 style, not an assumption that the archived renderer reproduces every V2 detail. No extra gameplay scope.
 
 ## Screens and interaction
 Two primary destinations: Home and Neighborhood. Inventory integrated with Home; static activity menu with two encounters; short dialogue, puzzle, hidden objects and reward screens. No separate quest, character, collection or progression system required. Start/continue and settings remain minimal. Keep navigation shallow, readable and touch-first; no hover-only actions. Candidate portrait logical viewport 360x640, room region 180x180 native pixels displayed at 2x; validate responsive layout on actual phones before freezing. Desktop adapts without changing interaction rules.

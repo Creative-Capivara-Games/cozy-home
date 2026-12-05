@@ -7,7 +7,7 @@ Vila do Ipê (working name), a fictional Brazilian-influenced small mountain tow
 The newcomer transforms a house into a home through encounters. The town feels inhabited by people with independent interests and relationships.
 
 ## Geography and scope
-Residential neighborhood is the initial hub outside the player's home: homes of Dona Bia, Dona Nataliana and Roberto/Tita/Davi. Candidate later locations: commercial center (bakery, stationery, vintage store, florist, library), square/park, wooded outskirts and lake. Static illustrated activity map/menu; no walking avatar, open world or pathfinding. Only locations needed for two initial encounters are produced for the first slice; exact assignments remain pending A.3/A.4.
+Residential neighborhood is the initial hub outside the player's home: homes of Dona Bia, Dona Nataliana and Roberto/Tita/Davi. Candidate later locations: commercial center (bakery, stationery, vintage store, florist, library), square/park, wooded outskirts and lake. Static illustrated activity map/menu; no walking avatar, open world or pathfinding. Only locations needed for two initial encounters are produced for the first slice; see the proposed Davi and Nataliana assignments in SLICE_DESIGN.md.
 Homes reflect residents' personalities: Dona Bia's floral furnishings and television magazines; family home with guitar, toys, makeshift costumes and kitchen; Dona Nataliana's old objects, books and folklore illustrations. These details are candidates, not mandatory assets.
 
 ## Culture and tone
@@ -15,7 +15,7 @@ Brazilian everyday life expressed through food, childhood games, local gathering
 Morning/evening, rain and events may be depicted in authored episodes; no real-time schedules, missed opportunities, simulation or time-gating required.
 
 ## Principles
-Familiarity, distinctive locations, nostalgia, everyday eccentricity, modular expansion, subtle mystery. Art and map layout await A.5/A.7. No scope increase to the technical bootstrap or first playable slice.
+Familiarity, distinctive locations, nostalgia, everyday eccentricity, modular expansion, subtle mystery. See VISUAL_DIRECTION.md and UX_UI_DIRECTION.md for the proposed art and map layout. No scope increase to the technical bootstrap or first playable slice.
 
 ## Shared residences
 Roberto, Tita and Davi share one home. Candidate contexts: living room (music), kitchen (cooking), Davi's bedroom (play and productions), shared backyard. These are thematic affinities, not constraints on where NPCs appear. A location may host several characters and rooms; activities may refer to a room without requiring a separate navigation step. Only the player's home is fully decoratable. NPC interiors are static contexts except for minigame interactions. First slice needs only the player's room, a partial Davi dialogue background and Nataliana's hidden-object scene; no additional room system or Resource hierarchy mandated.
