@@ -1,0 +1,12 @@
+/.godot/
+/.tools/
+/build/
+/export_credentials.cfg
+.env
+.env.*
+node_modules/
+playwright-report/
+test-results/
+.firebaserc
+firebase-debug.log
+gha-creds-*.json

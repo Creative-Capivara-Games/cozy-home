@@ -13,7 +13,7 @@ Scope: this dedicated repository. Do not modify other repositories, organization
 - Record all decisions that deviate from scope, including engine version, layout and tool selection.
 
 ## Cloud-first development (mandatory)
-- Read docs/CLOUD_DEVELOPMENT.md. Complete Phase 0 (#9–#11) before gameplay implementation; only parallel art reference planning is exempt.
+- Read docs/CLOUD_DEVELOPMENT.md and docs/IMPLEMENTATION_RUNBOOK.md. Phase 0 operational exit was accepted in #11; residual checks remain in #10. Complete the creative gate before gameplay; validate a same-PR incremental preview during CH-01.
 - GitHub is the source of truth: commit required source, configuration and reproducible scripts; never rely on local machine state or previous agent workspaces.
 - Use pinned Godot and matching export templates, headless import/tests/export and shared setup/build scripts. Prefer Compatibility renderer and single-threaded Web initially.
 - Feature branches and PRs, CI checks, Firebase Hosting Spark HTTPS preview (or owner-approved CI-gated fallback; see docs/HOSTING_DECISION.md); report actual preview URL and commit identity or explicit blocker. Keep main stable; human approval before merge.

@@ -1,0 +1,7 @@
+{
+  "name": "cozy-home-hosting",
+  "private": true,
+  "devDependencies": {
+    "firebase-tools": "15.38.1"
+  }
+}

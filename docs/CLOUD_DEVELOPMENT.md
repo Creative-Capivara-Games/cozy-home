@@ -1,36 +1,139 @@
 # Cloud-first development and delivery
 
-Status: accepted project requirement; implementation and account setup pending. The objective is a complete normal development cycle from a phone, with no local computer or graphical Godot editor required. Mobile-first product design, web-first distribution, data-driven content and AI-assisted production remain unchanged.
+Status: CH-00A was validated and integrated. CH-00B adds GitHub Actions and Firebase Hosting Spark. Hosted verification awaits an owner-created project and deployment credentials. The objective is a complete normal development cycle from a phone, with no local computer or graphical Godot editor required. Mobile-first product design, web-first distribution, data-driven content and AI-assisted production remain unchanged.
 
 ## Workflow
 1. Product owner selects an issue and starts a Codex Cloud task against this private GitHub repository.
 2. Codex reads AGENTS.md and relevant docs, works on a feature branch, runs tests, commits changes and opens a PR. GitHub is the source of truth; new tasks must be reproducible from a clean checkout.
 3. GitHub Actions validates the project, exports Web and runs browser smoke tests; failed checks block approval and deployment wherever supported.
-4. Railway builds and serves the Web export over HTTPS. Main is the stable integration deployment; PRs use isolated previews where supported. Each preview must identify its commit and PR.
+4. Firebase Hosting Spark serves the exact tested Web artifact over HTTPS. Main uses the live channel. Owner-approved PRs use separate preview channels identified by commit and PR.
 5. Owner opens the actual preview on a phone, tests gameplay, reviews visual/audio quality and returns screenshots and feedback through the PR/Codex task.
 6. Codex updates the branch; CI and preview repeat. Human approval is required before merge. Verify stable deployment and clean up closed/merged PR previews.
 
 ## Phase 0 — before gameplay
 - [CH-00A / #9](https://github.com/Creative-Capivara-Games/cozy-home/issues/9): reproducible Codex Cloud/Godot setup and minimal interactive scene.
-- [CH-00B / #10](https://github.com/Creative-Capivara-Games/cozy-home/issues/10): GitHub Actions, Railway build/deploy and preview environments.
+- [CH-00B / #10](https://github.com/Creative-Capivara-Games/cozy-home/issues/10): GitHub Actions, Firebase Hosting Web deploy, and preview channels.
 - [CH-00C / #11](https://github.com/Creative-Capivara-Games/cozy-home/issues/11): validate the full loop on a real phone with feedback and a second deployment.
 
 Exit gate: an actual accessible HTTPS preview of the minimal scene, successful CI, real phone touch interaction, feedback-driven revision, verified stable deploy and preview cleanup (or owner-approved documented workaround). No claim of end-to-end success without evidence. Art reference planning may proceed in parallel; gameplay starts after this gate.
 
-## Reproducible tooling
-Planned files: project.godot, export_presets.cfg, tools/setup.sh, tools/build.sh, Dockerfile, railway.toml, .github/workflows/ci.yml, tests/ and browser test configuration. Pin stable Godot 4 and matching export templates; Compatibility renderer, initially single-threaded Web export. Install dependencies in the cloud setup step and document required network access. Use repository-local scripts shared by CI, Docker build where practical and Codex. Commands below are illustrative until scripts exist:
+## Reproducible Godot tooling
+
+### Engine and Web export
+
+Use **Godot 4.7.2-stable**, standard Linux x86_64 build `4.7.2.stable.official.ed1daf0bf`, and the official `4.7.2.stable` export templates. This stable maintenance release supports GDScript, Compatibility/WebGL 2.0, and single-threaded Web export. The exact pin keeps the editor and runtime templates aligned. Single-threaded Web simplifies static hosting and avoids the need for cross-origin isolation headers. See the [Godot release](https://github.com/godotengine/godot-builds/releases/tag/4.7.2-stable) and [Web export guide](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html).
+
+The bootstrap is a centered Control layout. It uses a temporary 360 × 360 logical canvas with `canvas_items` and `expand` so the card can fit portrait and landscape. A built-in Button drives one `pressed` handler for mouse and touch. The layout, copy, and panel colors are placeholders for Phase 0.
+
+### Dependencies and network
+
+- Linux x86_64 with glibc, Bash, curl, CA certificates, unzip, GNU coreutils, grep, and util-linux (`flock`). Git or an authorized Codex checkout supplies the source. On Debian and Ubuntu, the corresponding packages are `bash ca-certificates coreutils curl grep unzip util-linux`. The tested cloud image already provided them.
+- Allow HTTPS GET requests to `github.com` and its release download redirect host `release-assets.githubusercontent.com` during setup. The two pinned archives total about 1.36 GB. Keep at least 2 GB available for downloading the archives and staging the install.
+- For a restricted runner, stage the unmodified Linux editor ZIP and standard export template TPZ under their upstream filenames through an approved transfer. Run `GODOT_ARCHIVE_DIR=/absolute/path/to/archives ./tools/setup.sh`. Both modes verify the pinned SHA-512 values from the official release before extraction. Setup installs the binary and the single-threaded release and debug Web templates under `.tools/godot/` and removes its temporary downloads.
+- After setup, import, tests and export run without network access. For browser smoke tests, use a WebGL 2.0 browser and serve the complete output over HTTP on loopback or HTTPS for a remote preview. Use `application/wasm` for the WebAssembly file.
+
+### Commands
+
+Run from the repository root in the Linux cloud task.
+
 ```sh
-godot --headless --editor --import
-godot --headless --script tests/run_tests.gd
-mkdir -p build/web
-godot --headless --export-release "Web" build/web/index.html
+./tools/setup.sh
+./.tools/godot/godot --version
+./tools/build.sh all
 ```
-Use headless exit codes and error logs; bound test runtime. Do not commit .godot caches, generated build outputs or credentials. Record exact tested versions in README and setup scripts. Store source assets and reproducible recipes in GitHub, not only in an agent workspace.
+
+`all` runs import, the test runner, and release export. The individual targets are `./tools/build.sh import`, `./tools/build.sh test`, and `./tools/build.sh web`. The last two import first, so they also work from a fresh checkout. The build script checks process exit status and Godot's error output, bounds execution time, and verifies nonempty HTML/JS/PCK/WASM files and the PCK/WASM signatures before publishing `build/web/`. The `.godot/`, `.tools/`, and `build/` directories and export credentials stay out of Git.
+
+For direct checks after setup, run:
+
+```sh
+./.tools/godot/godot --headless --path . --editor --import
+./.tools/godot/godot --headless --path . --check-only --script res://scenes/shell/bootstrap.gd
+./.tools/godot/godot --headless --path . --check-only --script res://tests/run_tests.gd
+./.tools/godot/godot --headless --path . --quit-after 2
+./.tools/godot/godot --headless --path . --script res://tests/run_tests.gd
+```
+
+Use `./tools/build.sh web` for export and artifact verification. Its exporter invocation is `godot --headless --path <checkout> --export-release Web <staging-directory>/index.html` with the repository's pinned executable.
+
+### Cloud validation — 2026-12-05
+
+On Debian 13 x86_64 in ChatGPT Work Cloud, a fresh checkout of the proposed source started without `.tools/`, `.godot/`, or `build/`. `./tools/setup.sh` downloaded and verified both official archives and installed `4.7.2.stable.official.ed1daf0bf`. The staged-archive setup path was also exercised in the working checkout. Shell syntax checks, `./tools/build.sh all`, both GDScript checks, and headless main-scene startup passed. The test runner passed six assertions covering initialization, release, repeated clicks, a click outside the button, and release outside the button. Git status remained clean after the run.
+
+The Web export created the following files in `build/web/`. The checksums record that run. The working checkout and the clean checkout produced matching HTML, JS, and WASM checksums, while their PCK checksums differed.
+
+| File | Bytes |
+|---|---:|
+| `index.html` | 5,292 |
+| `index.js` | 279,815 |
+| `index.pck` | 4,724 |
+| `index.wasm` | 39,514,754 |
+| `index.png` | 21,443 |
+| `index.audio.worklet.js` | 7,298 |
+| `index.audio.position.worklet.js` | 2,973 |
+
+- SHA-256 `index.wasm` — `fc74679e3b97f76878947fcd4fbe1268cbfa6188182a2e33bbc3f5dc9bfa57d0`
+- SHA-256 `index.pck` — `c498b84928f6f4985d00d4ac80fd5366250941a6bbc8852996c3a154d8780db5`
+
+To inspect the live export, run the following command and open `http://127.0.0.1:8766/` in a browser on the same cloud runner.
+
+```sh
+python3 -m http.server 8766 --bind 127.0.0.1 --directory build/web
+```
+
+For this run, a temporary Playwright 1.62.1 script launched Chrome Headless Shell 151.0.7922.34 with software WebGL. It checked visible canvas text using screenshots and Tesseract 5.5.0, and captured JavaScript, console, and HTTP failures. Playwright's standard browser download returned HTTP 403 from `cdn.playwright.dev`, and the system Chromium launcher had no binary. The official Chrome for Testing ZIP from `storage.googleapis.com` worked as a fallback. The server and browser ran in the same cloud command after a separate-command attempt returned connection refused. The permanent browser harness belongs to CH-00B.
+
+| Browser check | Observed result |
+|---|---|
+| Desktop 1280 × 720, mouse | Counter showed 0 on load, 1 and 2 after two clicks, and 2 after clicking outside. |
+| Emulated touch 390 × 844, DPR 2 | Two taps changed the visible count from 0 to 2. |
+| Resize to 844 × 390 | The layout stayed usable and kept count 2. A further tap reached 3. |
+| Web transport and runtime | WebGL 2.0 Compatibility initialized. HTML, JS, WASM, PCK, and support files served HTTP 200. WASM used `application/wasm`. The page ran with `crossOriginIsolated === false` and no JavaScript or console errors in either browser context. |
+
+The browser evidence is from loopback and emulated input. Hosted HTTPS previews are part of CH-00B. Physical-phone validation is part of CH-00C.
 
 ## Delivery architecture
-Multi-stage Docker build: pinned Godot and export templates → import/export static web files → lightweight HTTP runtime (e.g. Nginx), listening on Railway PORT. Serve WASM with correct MIME type, provide health check, and avoid stale mixed-version asset caching. No game backend or database required for POC. Verify browser audio starts after user gesture and local save persists on same origin (preview origins have separate saves). Prefer single-thread export; if threading is introduced, validate required isolation headers and mobile support.
 
-Railway: connect the existing account and private repository through authorized owner setup. Enable stable main autodeploy, HTTPS domain, PR Environments and Wait for CI where supported by the actual configuration; verify behavior rather than assuming. If native PR previews or CI gating are unavailable, implement a documented, CI-gated preview fallback with explicit cleanup and owner approval. Keep production/review secrets out of untrusted PR contexts. A private repository does not protect a deployed URL: require access controls or explicit owner approval of exposure before publishing private content. Track costs, limit preview concurrency and remove unused environments.
+[Web CI](../.github/workflows/ci.yml) checks out the exact PR head or main commit, restores the pinned toolchain, checks the editor and template SHA-512 hashes, and runs import, tests and export. Only successful main runs can write the toolchain cache. Playwright exercises the same files published by the deployment job. Each archive contains `build/web` and a separate SHA-256 file manifest. A content hash names the subdirectory with the original Godot export. The root landing page and `build-info.json` use `no-store`; versioned assets use immutable caching. Firebase serves only `build/web` and returns a missing resource as HTTP 404. Missing WASM or PCK files are not rewritten to the landing page.
+
+[Firebase Hosting](../.github/workflows/hosting.yml) runs from the default branch after Web CI finishes. Only a successful run for the current main commit or an explicitly authorized, current same-repository PR can publish. The preview gate excludes changes to the pipeline and its verification tools. The deployment job downloads and verifies the original CI archive and file checksums. It does not check out or run the PR's code. A Google Workload Identity Federation provider grants short-lived access to this workflow on main. The workflow uses the pinned Firebase CLI with Application Default Credentials so it can deploy tested bytes without keeping a service account key in GitHub. Hosted browser tests run separately from the credentials.
+
+A preview channel uses `pr-NUMBER` with a three-day expiry and retains one previous release. Main retains two previous releases. A closed or merged PR triggers deletion from trusted base-branch code, and expiry handles a missed cleanup. Each successful publication records the URL, commit, PR, CI run, content hash, and previous/current Firebase release IDs in the GitHub Actions summary. The HTTPS job checks build identity and saves screenshots, console errors, and per-resource transfer measurements. People with the URL can access Firebase previews and the live site. If private previews become a requirement, pause publication and select a provider with an access gate in front of the static files.
+
+### Run the browser harness locally
+
+Use Node 24.22.3 and Tesseract with English data. From the repository root:
+
+```sh
+npm ci --ignore-scripts
+npx playwright install --with-deps --only-shell chromium
+./tools/build.sh all
+WEB_COMMIT="$(git rev-parse HEAD)" WEB_RUN_ID=1 WEB_RUN_ATTEMPT=1 \
+  node tools/hosting/artifact.mjs prepare
+npm run test:web
+```
+
+OCR reads the Godot canvas counter without adding test code to the game. Tests exercise desktop mouse, emulated touch, mobile rotation, missing assets, MIME and cache headers. The loopback fixture offers gzip and measures first and repeat Chromium loads. Use `HOSTING_URL=https://YOUR_HOST.web.app npm run test:web` to run against an existing HTTPS deployment. Reports include transfer sizes, encoded bodies, decoded bodies, and the source identity.
+
+### Spark and Actions usage
+
+Firebase documents 10 GB of stored Hosting content, up to 10 GB/month in Hosting transfer in the quota guide, and a 2 GB per-file limit. The product/pricing pages also advertise 360 MB/day. Confirm the applicable limits in the Spark project's console before relying on these values. Live and preview sites draw from the same project quota. A CDN cache hit can still count toward Firebase transfer, whereas browser cache reuse can eliminate the request. A new content identity changes Godot's versioned paths, so measure a cold load after each redeploy and compare the result to the previous release.
+
+| Evidence | Where to record it |
+|---|---|
+| HTTPS URL, source identity, checksums | Firebase Hosting Actions summary and public `build-info.json` |
+| Compressed transfer, cache headers, first and repeat loads | `network.json` in the hosted Playwright report, per desktop/mobile test |
+| Transfer after a new deploy | Compare hosted reports for successive releases and record both release IDs |
+| Total storage and delivered bytes, including previews | Firebase Console → Hosting → Usage, before/after deployment and preview cleanup |
+| CI execution and billed minutes | GitHub Actions job timestamps and organization Settings → Billing and licensing → Usage |
+
+### CH-00B local validation — 2026-12-05
+
+- The cloud terminal verified the installed Godot and both official templates against the pinned extracted-file hashes. Headless import, six assertions and Web export passed. The local Firebase Hosting emulator with a demo project returned HTTP 200 and the configured MIME and cache headers. An absent WASM file returned HTTP 404.
+- Both Chromium browser projects passed. Desktop mouse increments, emulated taps, screen resize and zero console/JavaScript errors were observed. The loopback fixture sent 10,185,394 bytes of gzip-encoded WASM for an uncompressed 39,514,754-byte file. Chromium reported 10,279,432 resource transfer bytes on the first load and 10,185,694 on the repeat load on both viewport configurations. The JS, PCK and splash came from cache on the repeat load. The WASM transferred again in this browser fixture, so do not assume a warm load eliminates its cost. Resource Timing covers the page's recorded versioned resources and excludes the navigation itself.
+- The owner authorized public exposure of the Phase 0 prototype and confirmed that a Firebase project does not yet exist. URLs, actual provider usage, release retention, and redeploy measurements depend on the Spark project setup and subsequent CI runs. Loopback results describe the local HTTP fixture. GitHub Actions usage and the Firebase Usage dashboard have separate accounting.
+
+References: [Firebase Hosting quotas](https://firebase.google.com/docs/hosting/usage-quotas-pricing), [Hosting product pricing](https://firebase.google.com/products/hosting), [channel management](https://firebase.google.com/docs/hosting/manage-hosting-resources), [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
 
 ## Quality gates and review
 - CI: headless import, automated logic tests, Web export and Playwright smoke tests. Check console errors, mobile/desktop viewports, mouse/touch, button/loop completion and screenshots. Add feature-level tests and screenshot baselines after actual approval; tolerate no unreviewed baseline updates.
@@ -40,7 +143,46 @@ Railway: connect the existing account and private repository through authorized 
 - No local-only build or manual GUI-only steps in the normal path; if a tool requires GUI, document a cloud-based alternative or blocker.
 
 ## One-time owner steps and evidence
-Connect Codex to GitHub, choose/configure environment and network policy; authorize Railway GitHub integration, configure secrets/domains/previews and protect access. These may require owner interaction via mobile browser; usability and permissions remain to be verified. Record actual links to CI, stable and preview deployments, tested browser/device, cost observations, remaining issues and owner acceptance here or in #11. Never include secrets.
+
+1. In Codex Cloud on web or desktop, connect the authorized GitHub account and grant repository access to `Creative-Capivara-Games/cozy-home`. If the organization requires GitHub App approval, its owner must grant it. Select this repository in a private reusable environment. See [Cloud environments](https://learn.chatgpt.com/docs/environments/cloud-environments).
+2. After the approved branch is available in the environment, set `./tools/setup.sh` as the install script from the repository root. Configure the two allowed release hosts listed above or stage the verified archives through the approved offline path. Publish the environment, start a fresh task with a checkout of the approved branch, and run `./tools/build.sh all`. Reuse the published environment for later tasks, including mobile.
+3. Keep authentication in Codex's GitHub connection or approved provider secret stores. The CH-00A Work session could read the private repo and publish changes through the authorized GitHub connector. Direct `git clone` from its terminal and a `git ls-remote` probe against the configured cloud Git host both required credentials. The validation checkout was rebuilt locally from connector-fetched source at GitHub `main`, and its baseline tree SHA was confirmed against GitHub. A fresh task using an owner-published environment with the private repository attached remains to be verified.
+4. Complete the Firebase authorization below. Record hosted evidence and owner acceptance in #10. Phone feedback and the next release belong to #11.
+
+### Owner setup for Firebase Hosting
+
+The owner approved public exposure of the Phase 0 prototype on 2026-12-05. Use an isolated Spark project for this prototype and keep billing disabled. Reconfirm the intended exposure before approving future PRs with new content.
+
+1. On the phone, open [Firebase Console](https://console.firebase.google.com/), create a project and keep it on **Spark**. Analytics is optional. Use Hosting in the Build menu and record the Project ID and default Hosting Site ID. Verify Spark under Usage and billing. The GitHub workflow handles the first deployment.
+2. Open [Google Cloud Console](https://console.cloud.google.com/) in desktop-site mode if needed. Select the same Firebase project. Enable Firebase Hosting API, Firebase Management API, IAM API, IAM Service Account Credentials API, and Security Token Service API as required. Stop if the console requests billing. Create a service account (for example `cozy-home-hosting`) with **Firebase Hosting Admin** for this project. Leave its Keys tab empty.
+3. In IAM & Admin → Workload Identity Federation, create a global pool and an OpenID Connect provider. Use issuer `https://token.actions.githubusercontent.com`, the default audience, and attribute mappings `google.subject = assertion.sub` and `attribute.repository_id = assertion.repository_id`. Use this provider condition on a single line:
+
+   ```text
+   assertion.repository_id == '1484740604' && assertion.ref == 'refs/heads/main' && assertion.workflow_ref == 'Creative-Capivara-Games/cozy-home/.github/workflows/hosting.yml@refs/heads/main'
+   ```
+
+   Grant **Workload Identity User** on the service account to `principalSet://iam.googleapis.com/projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/POOL_ID/attribute.repository_id/1484740604`. Use the numeric Google Cloud project number. This binds the short-lived credential to the repository and trusted default-branch workflow. See [GitHub Actions workload identity](https://cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines#github-actions).
+4. In GitHub, open the repository's Settings → Secrets and variables → Actions → Variables. Set the following repository variables. They are identifiers and owner controls, not credentials.
+
+   | Variable | Value |
+   |---|---|
+   | `FIREBASE_PROJECT_ID` | Firebase Project ID |
+   | `FIREBASE_HOSTING_SITE` | Firebase Hosting Site ID |
+   | `FIREBASE_WIF_PROVIDER` | `projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/POOL_ID/providers/PROVIDER_ID` |
+   | `FIREBASE_SERVICE_ACCOUNT` | Email of the Hosting service account |
+   | `FIREBASE_PREVIEW_PRS` | Comma-separated PR numbers approved for public preview. Leave empty until approval. |
+   | `FIREBASE_SPARK_PUBLIC_APPROVED` | `true` after confirming the Spark project and public exposure. |
+
+5. After review and integration of CH-00B, use the successful Web CI run on main to trigger the first verified live deployment. If CI ran before setup, re-run the complete Web CI workflow while the commit is still at the tip of main. For a preview, approve a same-repository PR by number, wait for Web CI, and open the URL in the Firebase Hosting run summary. The CI/deployment workflow files must already be on main before this downstream workflow can run. Revoke approval by removing the number and manually remove an active channel if immediate takedown is required. Closing a PR triggers automated cleanup.
+6. Record the initial Firebase Hosting Usage and GitHub billing readings. Verify an authorized preview and a subsequent deploy through HTTPS, then compare the measured report and provider usage. Confirm that a failed CI run has no hosting publication. If users need strict preview access control or the free quota cannot support testing, keep publication disabled and report the blocker.
 
 ## Scope and budget
-Phase 0 is a prerequisite, not an assertion of completed infrastructure. Track effort separately from the original provisional 50 team-hour gameplay estimate (CH-01 retains its timebox for the real shell; minimal bootstrap moves here). Re-estimate the one-week gameplay target after Phase 0, avoiding double counting. No specific Railway plan, cost, engine patch version, public URL or provider configuration has been selected/validated yet.
+Phase 0 is a prerequisite, not an assertion of completed infrastructure. Track effort separately from the original provisional 50 team-hour gameplay estimate (CH-01 retains its timebox for the real shell; minimal bootstrap moves here). Re-estimate the one-week gameplay target after Phase 0, avoiding double counting. Record observed Spark usage and GitHub Actions consumption before expanding the private prototype audience.
+
+## Phase 0 operational exit — 2026-12-05
+
+- #9 closed after independent checkout via the authorized GitHub connector; direct terminal clone credentials remain unverified, accepted as a nonblocking alternative.
+- #14 implemented CI and keyless Firebase Hosting. [Initial live deployment and HTTPS tests](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/47562050404) passed. The Spark project is `cozy-home-b3df0` (billing disabled per owner setup).
+- #15 proved [PR preview and hosted checks](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/47563855460), physical Android portrait interaction (owner screenshot), [preview deletion](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/47564308186), and [updated stable deploy](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/47564532364) at `c6dc007cf61e965a1f8923140611222f04710147`. Stable: https://cozy-home-b3df0.web.app. Both hosted tests passed; per viewport transfer was 7,178,220 bytes cold and 7,096,089 repeat, excluding navigation. These are browser resource measures, not quota counters.
+- Owner accepted #11 operational exit and deferred same-preview feedback/redeploy to CH-01. Manual landscape not evidenced. #10 remains open for actual provider quota/billed-minute readings and independent failed-CI negative deployment test. No billing enablement. See #10/#11 comments for evidence.
+- The CI and export preset target the bootstrap counter today. Plan a reviewed transition to shell tests and export coverage in CH-01. Protected-path changes (tests, tools, workflows, etc.) are not eligible for automatic previews; use a staged reviewed change or an explicitly approved alternative, never bypass the gate.

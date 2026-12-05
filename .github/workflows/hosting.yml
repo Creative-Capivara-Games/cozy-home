@@ -1,0 +1,219 @@
+name: Firebase Hosting
+
+on:
+  workflow_run:
+    workflows: [Web CI]
+    types: [completed]
+  pull_request_target:
+    branches: [main]
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  select:
+    if: vars.FIREBASE_SPARK_PUBLIC_APPROVED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      operation: ${{ steps.select.outputs.operation }}
+      commit: ${{ steps.select.outputs.commit }}
+      pr: ${{ steps.select.outputs.pr }}
+      channel: ${{ steps.select.outputs.channel }}
+    steps:
+      - id: select
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        env:
+          APPROVED_PRS: ${{ vars.FIREBASE_PREVIEW_PRS }}
+        with:
+          script: |
+            const repository = context.payload.repository;
+            if (repository.default_branch !== 'main') return;
+            const sameRepo = pr => pr.head.repo?.id === repository.id;
+            const setTarget = (operation, commit, pr) => {
+              core.setOutput('operation', operation);
+              core.setOutput('commit', commit);
+              core.setOutput('pr', pr ? String(pr) : '');
+              core.setOutput('channel', pr ? 'pr-' + pr : 'live');
+            };
+            if (context.eventName === 'pull_request_target') {
+              const pr = context.payload.pull_request;
+              if (pr.state === 'closed' && pr.base.ref === 'main' && sameRepo(pr)) {
+                setTarget('delete', '', pr.number);
+              }
+              return;
+            }
+
+            const run = context.payload.workflow_run;
+            if (run.conclusion !== 'success' || run.head_repository?.id !== repository.id ||
+                run.path?.split('@')[0] !== '.github/workflows/ci.yml') return;
+            if (run.event === 'push' && run.head_branch === 'main') {
+              const { data: main } = await github.rest.repos.getBranch({ ...context.repo, branch: 'main' });
+              if (main.commit.sha === run.head_sha) setTarget('live', run.head_sha);
+              return;
+            }
+            if (run.event !== 'pull_request') return;
+
+            const approved = new Set((process.env.APPROVED_PRS || '').split(',').map(p => p.trim()));
+            const prs = await github.paginate(github.rest.pulls.list, {
+              ...context.repo, base: 'main', state: 'open', head: context.repo.owner + ':' + run.head_branch,
+            });
+            const matches = prs.filter(pr => sameRepo(pr) && !pr.draft && pr.head.sha === run.head_sha);
+            if (matches.length !== 1 || !approved.has(String(matches[0].number))) return;
+            const number = matches[0].number;
+            const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: number });
+            if (!sameRepo(pr) || pr.state !== 'open' || pr.draft || pr.head.sha !== run.head_sha) return;
+
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              ...context.repo, pull_number: number, per_page: 100,
+            });
+            const protectedPath = path => path && /^(?:\.github\/|tools\/|tests\/|package(?:-lock)?\.json$|playwright\.config\.mjs$|firebase\.json$)/.test(path);
+            if (files.length !== pr.changed_files ||
+                files.some(file => protectedPath(file.filename) || protectedPath(file.previous_filename))) {
+              core.notice('Preview skipped because this PR modifies deployment, build or test tooling.');
+              return;
+            }
+            setTarget('preview', run.head_sha, number);
+
+  publish:
+    needs: select
+    if: needs.select.outputs.operation != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: firebase-cozy-home-${{ needs.select.outputs.channel }}
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+      pull-requests: read
+    env:
+      WEB_COMMIT: ${{ needs.select.outputs.commit }}
+      WEB_PR: ${{ needs.select.outputs.pr }}
+      WEB_RUN_ID: ${{ github.event.workflow_run.id }}
+      WEB_RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+      OPERATION: ${{ needs.select.outputs.operation }}
+      FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+      FIREBASE_HOSTING_SITE: ${{ vars.FIREBASE_HOSTING_SITE }}
+    outputs:
+      url: ${{ steps.publish.outputs.url }}
+      content_checksum: ${{ steps.publish.outputs.content_checksum }}
+    steps:
+      - name: Recheck target after waiting for the channel
+        id: current
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          script: |
+            if (process.env.OPERATION === 'live') {
+              const { data: branch } = await github.rest.repos.getBranch({ ...context.repo, branch: 'main' });
+              core.setOutput('matches', branch.commit.sha === process.env.WEB_COMMIT);
+            } else {
+              const { data: pr } = await github.rest.pulls.get({
+                ...context.repo, pull_number: Number(process.env.WEB_PR),
+              });
+              const sameRepo = pr.head.repo?.id === context.payload.repository.id;
+              const matches = process.env.OPERATION === 'delete' ? pr.state === 'closed' :
+                sameRepo && pr.state === 'open' && !pr.draft && pr.head.sha === process.env.WEB_COMMIT;
+              core.setOutput('matches', matches);
+            }
+
+      - name: Check out the trusted workflow revision
+        if: steps.current.outputs.matches == 'true'
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - if: steps.current.outputs.matches == 'true'
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.22.3
+          package-manager-cache: false
+
+      - name: Download tested files
+        if: steps.current.outputs.matches == 'true' && env.OPERATION != 'delete'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: hosting-${{ env.WEB_RUN_ID }}-${{ env.WEB_RUN_ATTEMPT }}
+          path: build/incoming
+          skip-decompress: true
+          run-id: ${{ env.WEB_RUN_ID }}
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+
+      - name: Verify the archive's contents and identity
+        if: steps.current.outputs.matches == 'true' && env.OPERATION != 'delete'
+        run: |
+          python3 tools/hosting/unpack.py
+          node tools/hosting/artifact.mjs verify
+
+      - name: Install pinned Firebase CLI
+        if: steps.current.outputs.matches == 'true' && env.OPERATION != 'delete'
+        run: npm ci --ignore-scripts --prefix tools/hosting
+
+      - name: Request short-lived Firebase credentials
+        if: steps.current.outputs.matches == 'true'
+        id: auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          project_id: ${{ env.FIREBASE_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.FIREBASE_WIF_PROVIDER }}
+          service_account: ${{ vars.FIREBASE_SERVICE_ACCOUNT }}
+          token_format: access_token
+
+      - name: Publish exact artifact or remove closed preview
+        if: steps.current.outputs.matches == 'true'
+        id: publish
+        env:
+          FIREBASE_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: node tools/hosting/publish.mjs
+
+  verify-https:
+    needs: [select, publish]
+    if: needs.publish.outputs.url != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      HOSTING_URL: ${{ needs.publish.outputs.url }}
+      WEB_COMMIT: ${{ needs.select.outputs.commit }}
+      WEB_CONTENT_SHA256: ${{ needs.publish.outputs.content_checksum }}
+      WEB_PR: ${{ needs.select.outputs.pr }}
+      WEB_RUN_ID: ${{ github.event.workflow_run.id }}
+      WEB_RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.22.3
+          package-manager-cache: false
+
+      - name: Install pinned browser and OCR
+        run: |
+          npm ci --ignore-scripts
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng
+          npx --no-install playwright install --with-deps --only-shell chromium
+
+      - name: Verify the public HTTPS build and capture transfer metrics
+        run: npm run test:web
+
+      - name: Upload HTTPS validation evidence
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: hosting-browser-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7

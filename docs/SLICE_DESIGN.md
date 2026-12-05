@@ -1,6 +1,6 @@
 # First-slice gameplay refinement — Phase A.4
 
-Status: consolidated proposal in PR #13, pending human approval; no gameplay implementation. GAME_DESIGN.md reflects this proposal. README must be reconciled after the overlapping bootstrap PR. Existing 50 team-hour estimate is provisional.
+Status: consolidated proposal in PR #13, pending human approval; no gameplay implementation. GAME_DESIGN.md reflects this proposal. README reconciled with the validated bootstrap main in PR #13. Existing 50 team-hour estimate is provisional.
 
 ## Loop and scope
 Home is the primary gameplay surface. Four starter objects (sofa, shelf, plant, floor lamp), two earned keepsakes, one frontal room, two active NPCs and two reusable minigame templates. Home -> activity menu -> brief dialogue -> minigame -> reward with memory text -> home. Both activities replayable without duplicate rewards. No currency, XP, rotation, rescaling, additional rooms or friendship systems. No walking avatar.

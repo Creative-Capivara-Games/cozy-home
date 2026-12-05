@@ -12,7 +12,7 @@ Estimates are timeboxes, not commitments; assumes two developers and one artist 
 
 Creative gate: approve the consolidated scope in GAME_DESIGN.md and SLICE_DESIGN.md, including the fixed shelf proposal, review the A.9 handoff and approve a revised estimate. Merge only after human review. See IMPLEMENTATION_RUNBOOK.md.
 
-Gate: owner tests a real HTTPS preview on mobile, feedback leads to a verified redeploy, stable build and preview cleanup verified (or owner-approved documented workaround). See [cloud development](CLOUD_DEVELOPMENT.md) and the superseding [hosting decision](HOSTING_DECISION.md). Track Phase 0 effort separately; re-estimate gameplay after the gate. Art reference planning can run in parallel; avoid double-counting the minimal bootstrap.
+Operational gate accepted in #11: real phone preview, stable deploy and cleanup verified. Same-preview feedback/redeploy deferred to CH-01 by owner; actual quota counters and other residual checks remain in #10. See [cloud development](CLOUD_DEVELOPMENT.md) and the superseding [hosting decision](HOSTING_DECISION.md). Track Phase 0 effort separately; re-estimate gameplay after the gate. Art reference planning can run in parallel; avoid double-counting the minimal bootstrap.
 
 ## Week-one gameplay (after Phase 0)
 
