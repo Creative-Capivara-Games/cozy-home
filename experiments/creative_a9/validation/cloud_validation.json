@@ -1,0 +1,107 @@
+{
+  "status": "passed",
+  "runs_seconds": [
+    {
+      "art": 0.389,
+      "background": 0.111,
+      "music": 2.779,
+      "sfx": 0.212,
+      "mockups": 0.481
+    },
+    {
+      "art": 0.342,
+      "background": 0.082,
+      "music": 2.523,
+      "sfx": 0.212,
+      "mockups": 0.465
+    }
+  ],
+  "wall_seconds": 8.123,
+  "matching_output_files": 47,
+  "matching_original_files": 47,
+  "png_outputs": 34,
+  "committed_png_pixel_matches": 10,
+  "audio": {
+    "A_retro_classico.wav": {
+      "channels": 2,
+      "frames": 882000,
+      "peak_pcm16": 12945
+    },
+    "B_cozy_moderno.wav": {
+      "channels": 2,
+      "frames": 882000,
+      "peak_pcm16": 16435
+    },
+    "C_cozy_retro_hibrido.wav": {
+      "channels": 2,
+      "frames": 882000,
+      "peak_pcm16": 12588
+    },
+    "01_select.wav": {
+      "channels": 1,
+      "frames": 5733,
+      "peak_pcm16": 6553
+    },
+    "02_pickup.wav": {
+      "channels": 1,
+      "frames": 11025,
+      "peak_pcm16": 8192
+    },
+    "03_place.wav": {
+      "channels": 1,
+      "frames": 7497,
+      "peak_pcm16": 8847
+    },
+    "04_invalid.wav": {
+      "channels": 1,
+      "frames": 12348,
+      "peak_pcm16": 5243
+    },
+    "05_puzzle_snap.wav": {
+      "channels": 1,
+      "frames": 11025,
+      "peak_pcm16": 8192
+    },
+    "06_activity_complete.wav": {
+      "channels": 1,
+      "frames": 41013,
+      "peak_pcm16": 10485
+    },
+    "07_keepsake_reward.wav": {
+      "channels": 1,
+      "frames": 59535,
+      "peak_pcm16": 11141
+    }
+  },
+  "environment": {
+    "os": "Debian 13 x86_64 Work Cloud",
+    "python": "3.13.5",
+    "pillow": "12.3.0",
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "pillow_zlib": "1.3.1",
+    "pillow_freetype": "2.14.3",
+    "font_sha256": {
+      "DejaVuSans.ttf": "57f73e11f51999432bf7ab22ce55b6f945d5eca1bf824404cfa9ec2e3718c84e",
+      "DejaVuSans-Bold.ttf": "a4c5bc453ca281d90ea079e596da7ae0dfeb5777497c29ec254e76d97ff6f890",
+      "DejaVuSerif-Bold.ttf": "aac3f559445d23f0f567a243f91f3f6ad6cb4b5cafa1521a3479fffe0637f0bd"
+    },
+    "dependency_install_seconds": 13.879,
+    "replay_network": "unshare -Urn with only loopback"
+  },
+  "unmodified_archive_replay": {
+    "wall_seconds": 8.505,
+    "matches_to_original": 47
+  },
+  "source_archive_sha256": "8d070e2f4bce29cfe27a17757aa51ae25f39cffe641f640d8b92c3227c5219f2",
+  "godot_isolation": {
+    "engine": "4.7.2.stable.official.ed1daf0bf",
+    "bootstrap_git_commit": "caeed86c5f617e1be1af9ac1c4421cbe5040c2e1",
+    "headless_import": "passed",
+    "web_export": "passed",
+    "bootstrap_scene_in_editor_cache_and_pck": true,
+    "a9_paths_in_editor_cache_or_pck": false,
+    "a9_import_metadata_files": 0
+  },
+  "shell_wall_seconds": 8.259
+}
