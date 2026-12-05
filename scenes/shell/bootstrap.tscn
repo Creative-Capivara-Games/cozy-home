@@ -1,17 +1,62 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scenes/shell/bootstrap.gd" id="1"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_placeholder"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
 content_margin_left = 24.0
 content_margin_top = 24.0
 content_margin_right = 24.0
 content_margin_bottom = 24.0
-bg_color = Color(0.15, 0.19, 0.18, 1)
+bg_color = Color(0.992, 0.945, 0.839, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.659, 0.427, 0.329, 1)
 corner_radius_top_left = 12
 corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
+shadow_color = Color(0.29, 0.157, 0.122, 0.22)
+shadow_size = 6
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button"]
+bg_color = Color(0.541, 0.267, 0.192, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_hover"]
+bg_color = Color(0.608, 0.318, 0.216, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_pressed"]
+bg_color = Color(0.427, 0.2, 0.157, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.396, 0.211, 0.165, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+expand_margin_left = 3.0
+expand_margin_top = 3.0
+expand_margin_right = 3.0
+expand_margin_bottom = 3.0
 
 [node name="Bootstrap" type="Control"]
 layout_mode = 3
@@ -31,7 +76,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.08, 0.11, 0.10, 1)
+color = Color(0.914, 0.773, 0.62, 1)
 
 [node name="Center" type="CenterContainer" parent="."]
 layout_mode = 1
@@ -43,7 +88,7 @@ grow_vertical = 2
 
 [node name="Card" type="PanelContainer" parent="Center"]
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_placeholder")
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
 
 [node name="Content" type="VBoxContainer" parent="Center/Card"]
 layout_mode = 2
@@ -51,18 +96,21 @@ theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="Center/Card/Content"]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.259, 0.137, 0.122, 1)
 theme_override_font_sizes/font_size = 32
 text = "Cozy Home"
 horizontal_alignment = 1
 
 [node name="Phase" type="Label" parent="Center/Card/Content"]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.4, 0.231, 0.18, 1)
 text = "Phase 0 · Cloud bootstrap"
 horizontal_alignment = 1
 
 [node name="Counter" type="Label" parent="Center/Card/Content"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_colors/font_color = Color(0.259, 0.137, 0.122, 1)
 theme_override_font_sizes/font_size = 22
 horizontal_alignment = 1
 
@@ -70,7 +118,16 @@ horizontal_alignment = 1
 unique_name_in_owner = true
 custom_minimum_size = Vector2(224, 56)
 layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.965, 0.894, 1)
+theme_override_colors/font_focus_color = Color(1, 0.965, 0.894, 1)
+theme_override_colors/font_hover_color = Color(1, 0.965, 0.894, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 0.965, 0.894, 1)
+theme_override_colors/font_pressed_color = Color(1, 0.965, 0.894, 1)
 theme_override_font_sizes/font_size = 18
+theme_override_styles/focus = SubResource("StyleBoxFlat_button_focus")
+theme_override_styles/hover = SubResource("StyleBoxFlat_button_hover")
+theme_override_styles/normal = SubResource("StyleBoxFlat_button")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_button_pressed")
 text = "Increase count"
 
 [connection signal="pressed" from="Center/Card/Content/Increment" to="." method="_on_increment_pressed"]
