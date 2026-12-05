@@ -16,3 +16,6 @@ Morning/evening, rain and events may be depicted in authored episodes; no real-t
 
 ## Principles
 Familiarity, distinctive locations, nostalgia, everyday eccentricity, modular expansion, subtle mystery. Art and map layout await A.5/A.7. No scope increase to the technical bootstrap or first playable slice.
+
+## Shared residences
+Roberto, Tita and Davi share one home. Candidate contexts: living room (music), kitchen (cooking), Davi's bedroom (play and productions), shared backyard. These are thematic affinities, not constraints on where NPCs appear. A location may host several characters and rooms; activities may refer to a room without requiring a separate navigation step. Only the player's home is fully decoratable. NPC interiors are static contexts except for minigame interactions. First slice needs only the player's room, a partial Davi dialogue background and Nataliana's hidden-object scene; no additional room system or Resource hierarchy mandated.
