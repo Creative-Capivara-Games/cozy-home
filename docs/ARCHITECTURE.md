@@ -1,0 +1,33 @@
+# Technical architecture (proposed)
+
+## Structure
+```
+project.godot
+scenes/{shell,home,activities,minigames,ui}/
+scripts/{domain,services,components}/
+content/{items,rooms,activities}/
+assets/{art,audio,manifest}/
+tools/{art,audio}/
+tests/
+docs/
+```
+These directories are planned, not yet implemented. Use a self-contained Godot project at the root of this dedicated repository.
+
+## Contracts
+- ItemDefinition Resource: stable item_id, localized name key, texture, anchor/pivot, size, allowed surface types, memory text key.
+- RoomDefinition: background, logical bounds, surface regions, starter item IDs. Surface regions have stable IDs, type and layer.
+- ActivityDefinition: activity_id, NPC/dialogue, scene/template, typed configuration, reward item_id. Puzzle config includes piece/target positions; search config includes target regions and required IDs.
+- SaveState: schema_version, owned_item_ids, completed_activity_ids, placements {item_id, room_id, surface_id, normalized/local coordinates, order}. Store no scene instances or Resource references.
+- Minigame scene: configure(activity), completion/cancel signals; shell handles scene navigation. Progress service validates result, grants reward once and saves state before reward reveal.
+- Inventory and placement are separate from visual nodes; authoritative placement validation checks ownership, compatible regions, bounds and stable layer. Decide overlap policy (allow intentional overlap within layer); do not require complex packing.
+- If shelf is movable with placed objects, use surface-local coordinates and update dependents; if not needed for POC, fix shelf region explicitly.
+- Local persistence via user:// with schema validation and recoverable defaults; test browser reload on same origin. Browser storage may be cleared; do not promise cloud sync.
+
+## UI / platform
+Control-based layout, stretch policy tested on phone; nearest filtering for pixel assets; keep text readable. Common pointer drag handling for touch and mouse; prevent duplicate synthesized input, distinguish drag from scroll, release/cancel safely. Compatibility renderer and early web export smoke test. Avoid unsupported native plugins and thread dependencies in prototype.
+
+## Tests
+Logic: repeat reward, invalid placement, owned item restriction, save round-trip, missing/corrupt save, invalid IDs. Integration: both activities → rewards → placement → refresh; resize and touch cancellation. Export: actual Android browser and desktop. Record engine version, devices and test results. Use a minimal headless test runner or existing compatible test framework; no mandatory new dependencies.
+
+## Scaling check
+Add a third encounter using existing template and new Resources/assets only (registration via data/catalogue is allowed); document elapsed time and any core edits. Avoid a universal minigame DSL until real needs emerge.
