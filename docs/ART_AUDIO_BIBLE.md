@@ -1,6 +1,7 @@
 # Art & audio bible — initial contract, pending approval
 
 ## Visual direction
+Selected style: Cozy Retro Hybrid (see VISUAL_DIRECTION.md and UX_UI_DIRECTION.md). The A.9 repository pipeline has reproduced the experimental assets; review the 42-color candidate palette and anchors in its manifest before freezing them. Replay and promotion instructions: PRODUCTION_PIPELINE.md.
 Original 2D pixel art inspired by EarthBound's everyday charm, compact forms and expressive colors; not a copy of its assets. Frontal dollhouse room, fixed furniture orientation, consistent floor/wall perspective, upper-left light and selective one-pixel outlines. Avoid pseudo-pixel art, random detail, inconsistent scale and AI artifacts.
 
 Candidate logical portrait canvas 360×640, room art on a consistent native pixel grid (e.g. 180×180 room region at 2x); validate against real phone UI before freezing. Start with a curated 24–48 color palette; save exact palette as machine-readable file after artist approval. Define size/pivot for each object and reference sheet with room, sofa, plant, framed puzzle and NPC portrait before batch generation. Pixel art uses nearest filtering; text may render at native UI resolution for legibility.
@@ -16,6 +17,7 @@ Candidate logical portrait canvas 360×640, room art on a consistent native pixe
 Manifest fields: id, path, type, dimensions, pivot, palette_version, provider/tool/version, prompt/reference/seed or generation recipe, license/terms review, reviewer, status. Unavailable seed must be recorded as such. Assets with uncertain rights stay out of distribution.
 
 ## Audio
+Selected direction C: Cozy Retro Hybrid, with gentle synthesized flute, guitar-like plucks, bass and subtle Brazilian syncopation. Reuse the original A.9 synthesis scripts and audition the C track and seven cues; individual tracks remain candidates. See AUDIO_DIRECTION.md.
 Original cozy 8/16-bit-inspired sound palette; choose a consistent timbre (triangle/square/pulse, soft noise, envelopes). Prefer procedural synthesis via Python standard wave/math or NumPy; evaluate open-source tools if needed and record licenses. Seed noise for repeatability. Export short mono WAV SFX (e.g. 22.05/44.1 kHz, 16-bit PCM), music loop WAV/OGG as appropriate. Generate click, pickup, snap, invalid drop, success, reward and optional transitions. Music: original short ambient loop, no recognizable copyrighted melodies. Normalize perceptual levels, prevent clipping, click-free loop points, separate music/SFX volume and mute. Browser audio starts after user interaction. Human listening test on phone speaker and headphones.
 
 ## Approval

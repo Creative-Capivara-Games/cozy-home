@@ -178,3 +178,11 @@ The owner approved public exposure of the Phase 0 prototype on 2026-12-05. Use a
 
 ## Scope and budget
 Phase 0 is a prerequisite, not an assertion of completed infrastructure. Track effort separately from the original provisional 50 team-hour gameplay estimate (CH-01 retains its timebox for the real shell; minimal bootstrap moves here). Re-estimate the one-week gameplay target after Phase 0, avoiding double counting. Record observed Spark usage and GitHub Actions consumption before expanding the private prototype audience.
+
+## Phase 0 operational exit — 2026-12-05
+
+- #9 closed after independent checkout via the authorized GitHub connector; direct terminal clone credentials remain unverified, accepted as a nonblocking alternative.
+- #14 implemented CI and keyless Firebase Hosting. [Initial live deployment and HTTPS tests](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/47562050404) passed. The Spark project is `cozy-home-b3df0` (billing disabled per owner setup).
+- #15 proved [PR preview and hosted checks](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/47563855460), physical Android portrait interaction (owner screenshot), [preview deletion](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/47564308186), and [updated stable deploy](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/47564532364) at `c6dc007cf61e965a1f8923140611222f04710147`. Stable: https://cozy-home-b3df0.web.app. Both hosted tests passed; per viewport transfer was 7,178,220 bytes cold and 7,096,089 repeat, excluding navigation. These are browser resource measures, not quota counters.
+- Owner accepted #11 operational exit and deferred same-preview feedback/redeploy to CH-01. Manual landscape not evidenced. #10 remains open for actual provider quota/billed-minute readings and independent failed-CI negative deployment test. No billing enablement. See #10/#11 comments for evidence.
+- The CI and export preset target the bootstrap counter today. Plan a reviewed transition to shell tests and export coverage in CH-01. Protected-path changes (tests, tools, workflows, etc.) are not eligible for automatic previews; use a staged reviewed change or an explicitly approved alternative, never bypass the gate.
