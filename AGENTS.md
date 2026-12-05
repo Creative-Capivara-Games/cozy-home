@@ -12,12 +12,21 @@ Scope: this dedicated repository. Do not modify other repositories, organization
 - Do not add networking, ads, economy, open world, procedural stories or elaborate animation to week one.
 - Record all decisions that deviate from scope, including engine version, layout and tool selection.
 
+## Cloud-first development (mandatory)
+- Read docs/CLOUD_DEVELOPMENT.md. Complete Phase 0 (#9–#11) before gameplay implementation; only parallel art reference planning is exempt.
+- GitHub is the source of truth: commit required source, configuration and reproducible scripts; never rely on local machine state or previous agent workspaces.
+- Use pinned Godot and matching export templates, headless import/tests/export and shared setup/build scripts. Prefer Compatibility renderer and single-threaded Web initially.
+- Feature branches and PRs, CI checks, Railway HTTPS preview (or owner-approved CI-gated fallback); report actual preview URL and commit identity or explicit blocker. Keep main stable; human approval before merge.
+- Test with Playwright mobile/desktop viewports, touch/mouse, screenshots and console errors. Real-phone review is a separate human gate. Do not claim CI, deploy or visual approval without evidence.
+- Secrets only via authorized provider secret stores. Private repo does not mean private preview; protect access and clean up unused previews. Owner performs any account authorization needed.
+- Image generation inside Codex is conditional on approved tools/APIs being available; do not assume access to the ChatGPT image generator.
+
 ## Assets and audio
 Read docs/ART_AUDIO_BIBLE.md. Never ship unreviewed generated assets, copyrighted game sprites, model outputs imitating exact characters, or unknown-license audio. Maintain manifest with origin, license/terms, prompt/model/version or generator/seed, asset dimensions, reference and approval status. Keep credentials outside repository. Reject visual defects rather than hiding them with scaling. Original synthesis is preferred for short SFX. Record licensing before commercial use.
 
 ## Definition of done
 - Acceptance criteria met and linked issue updated.
 - Test affected logic and manually test touch/mouse path as applicable; report what actually ran.
-- Web smoke test for integration changes; do not claim tests passed without evidence.
+- Web smoke test for integration changes; attach test evidence, screenshots and actual preview link or blocker; do not claim tests or deploy passed without evidence.
 - No unrelated file changes, generated cache, secrets, or large raw generation dumps.
 - Human artistic approval for final assets; placeholders explicitly marked.
