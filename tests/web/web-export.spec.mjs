@@ -8,10 +8,11 @@ function normalize(text) {
     .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 
-async function canvasLabels(page, labels) {
+async function canvasLabels(page, labels, actions = []) {
+  const canvas = page.locator('canvas');
   let matches;
   await expect.poll(async () => {
-    const png = await page.locator('canvas').screenshot({ scale: 'css', timeout: 5_000 });
+    const png = await canvas.screenshot({ scale: 'css', timeout: 5_000 });
     const ocr = spawnSync('tesseract', ['stdin', 'stdout', '--psm', '11', 'tsv'], {
       input: png, encoding: 'utf8', timeout: 5_000,
     });
@@ -28,22 +29,45 @@ async function canvasLabels(page, labels) {
       lines.set(key, line);
     }
 
-    matches = new Map();
+    const bounds = await canvas.boundingBox();
+    matches = new Map(labels.map(label => [label, []]));
     for (const line of lines.values()) {
       const words = line.flatMap(box => box.label.split(' ').map(label => ({ ...box, label })));
       for (const label of labels) {
         const wanted = normalize(label).split(' ');
-        const index = words.findIndex((_, i) => wanted.every((word, j) => words[i + j]?.label === word));
-        if (index < 0) continue;
-        const first = words[index];
-        const last = words[index + wanted.length - 1];
-        matches.set(label, { x: (first.x + last.x + last.w) / 2, y: first.y + first.h / 2 });
+        for (let i = 0; i <= words.length - wanted.length; i++) {
+          if (!wanted.every((word, j) => words[i + j].label === word)) continue;
+          const first = words[i];
+          const last = words[i + wanted.length - 1];
+          matches.get(label).push({ x: bounds.x + (first.x + last.x + last.w) / 2, y: bounds.y + first.y + first.h / 2 });
+        }
       }
     }
-    return labels.filter(label => !matches.has(label));
-  }, { timeout: 20_000, message: 'Expected visible canvas labels' }).toEqual([]);
-  const canvas = await page.locator('canvas').boundingBox();
-  return label => ({ x: canvas.x + matches.get(label).x, y: canvas.y + matches.get(label).y });
+    const unresolved = labels.filter(label => matches.get(label).length === 0);
+    if (unresolved.length) return unresolved;
+
+    // GDScript controls advertise their standard pointing-hand cursor on Web.
+    // Headings may share the same text; cursor probes never click the canvas.
+    for (const label of actions) {
+      const targets = [];
+      for (const point of matches.get(label)) {
+        await page.mouse.move(point.x, point.y);
+        const cursor = await canvas.evaluate(async element => {
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          return getComputedStyle(element).cursor;
+        });
+        if (cursor === 'pointer') targets.push(point);
+      }
+      if (targets.length !== 1) unresolved.push(`${label}: ${targets.length} interactive matches`);
+      matches.set(label, targets);
+    }
+    return unresolved;
+  }, { timeout: 20_000, message: 'Expected visible canvas labels and unambiguous actions' }).toEqual([]);
+  return label => {
+    const points = matches.get(label);
+    expect(points, `Expected one target for "${label}"`).toHaveLength(1);
+    return points[0];
+  };
 }
 
 async function tapOrClick(page, isMobile, point) {
@@ -80,18 +104,19 @@ async function bootstrapFlow(page, isMobile, testInfo, initial) {
 
 async function shellFlow(page, isMobile, testInfo, menu) {
   await tapOrClick(page, isMobile, menu('Settings'));
-  const settings = await canvasLabels(page, ['Settings', 'Close']);
+  const settings = await canvasLabels(page, ['Settings', 'Close'], ['Close']);
   await tapOrClick(page, isMobile, settings('Close'));
-  const reopened = await canvasLabels(page, ['New Game', 'Continue', 'Settings']);
+  const reopened = await canvasLabels(page, ['New Game', 'Continue', 'Settings'], ['New Game']);
   await tapOrClick(page, isMobile, reopened('New Game'));
-  const home = await canvasLabels(page, ['Home', 'Inventory', 'Neighborhood']);
+  const home = await canvasLabels(page, ['Home', 'Inventory', 'Neighborhood'], ['Neighborhood']);
   await tapOrClick(page, isMobile, home('Neighborhood'));
-  let neighborhood = await canvasLabels(page, ['Davi', 'Dona Nataliana', 'Home']);
+  const encounterLabels = ['Davi', 'Dona Nataliana', 'Home'];
   if (isMobile) {
+    await canvasLabels(page, encounterLabels);
     await testInfo.attach('mobile-portrait', { body: await page.screenshot(), contentType: 'image/png' });
     await page.setViewportSize({ width: 844, height: 390 });
-    neighborhood = await canvasLabels(page, ['Davi', 'Dona Nataliana', 'Home']);
   }
+  const neighborhood = await canvasLabels(page, encounterLabels, ['Home']);
   await tapOrClick(page, isMobile, neighborhood('Home'));
   await canvasLabels(page, ['Home', 'Inventory', 'Neighborhood']);
 }
@@ -172,7 +197,7 @@ test('export boots, handles input and keeps versions coherent', async ({ page, i
         const initialLabels = info.scene === 'shell'
           ? ['Cozy Home', 'New Game', 'Continue', 'Settings']
           : ['Cozy Home', 'Phase 0', 'Count 0', 'Increase'];
-        const initial = await canvasLabels(page, initialLabels);
+        const initial = await canvasLabels(page, initialLabels, info.scene === 'shell' ? ['Settings'] : []);
 
         const cold = await resourceStats(page);
         return { info, directory, initialLabels, initial, cold };

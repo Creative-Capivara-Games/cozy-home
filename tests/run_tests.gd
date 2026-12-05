@@ -75,18 +75,56 @@ func _check_bootstrap() -> void:
 # Contract for the shell cutover. The bootstrap remains a separate fixture.
 func _check_shell() -> void:
 	_expect(_visible("MainMenu"), "The shell starts on the main menu")
-	var continue_button := current_scene.find_child("ContinueButton", true, false) as Button
-	_expect(continue_button != null and continue_button.disabled, "Continue is disabled without a save")
-	await _click("SettingsButton")
-	_expect(_visible("SettingsPanel"), "Settings opens from the main menu")
-	await _click("CloseSettings")
-	_expect(_visible("MainMenu") and not _visible("SettingsPanel"), "Settings closes back to the menu")
-	await _click("NewGameButton")
+	var continue_button := _button("ContinueButton", true)
+	if continue_button != null:
+		var activations := []
+		continue_button.pressed.connect(func() -> void: activations.append(true))
+		await _click(continue_button)
+		_expect(activations.is_empty() and _visible("MainMenu") and not _visible("Home")
+				and not _visible("Neighborhood") and not _visible("SettingsPanel"),
+				"Clicking disabled Continue emits no activation and leaves the menu open")
+
+	await _check_settings("MainMenu")
+	await _click(_button("NewGameButton"))
 	_expect(_visible("Home") and not _visible("MainMenu"), "New Game opens Home")
-	await _click("ToNeighborhood")
+	await _check_settings("Home")
+
+	var destination := _button("ToNeighborhood")
+	var other_button := _button("SettingsButton")
+	if destination != null and other_button != null:
+		var start := destination.get_global_rect().get_center()
+		var release := other_button.get_global_rect().get_center()
+		_expect(not destination.get_global_rect().has_point(release), "The release is outside the navigation button")
+		_send_mouse_button(start, true)
+		await process_frame
+		_expect(_visible("Home") and not _visible("Neighborhood"), "Pressing navigation waits for release")
+		_send_mouse_button(release, false)
+		await process_frame
+		_expect(_visible("Home") and not _visible("Neighborhood") and not _visible("SettingsPanel"),
+				"Releasing outside the navigation button cancels the click")
+
+	await _click(_button("ToNeighborhood"))
 	_expect(_visible("Neighborhood") and not _visible("Home"), "Home leads to Neighborhood")
-	await _click("ToHome")
+	await _click(_button("ToHome"))
 	_expect(_visible("Home") and not _visible("Neighborhood"), "Neighborhood leads back to Home")
+
+
+func _check_settings(origin: String) -> void:
+	var opener := _button("SettingsButton")
+	if opener == null:
+		return
+	opener.grab_focus()
+	await _click(opener)
+	_expect(_visible("SettingsPanel"), "Settings opens from " + origin)
+	var close := _button("CloseSettings")
+	if close == null:
+		return
+	close.grab_focus()
+	_expect(close.has_focus(), "The Settings close control accepts focus from " + origin)
+	await _click(close)
+	_expect(_visible(origin) and not _visible("SettingsPanel"), "Settings returns to " + origin)
+	var returned := _button("SettingsButton")
+	_expect(returned != null and returned.has_focus(), "Settings restores focus to its opener in " + origin)
 
 
 func _visible(node_name: String) -> bool:
@@ -94,10 +132,20 @@ func _visible(node_name: String) -> bool:
 	return control != null and control.is_visible_in_tree()
 
 
-func _click(node_name: String) -> void:
-	var button := current_scene.find_child(node_name, true, false) as Button
-	if button == null or not button.is_visible_in_tree() or button.disabled:
-		_expect(false, "Expected an enabled visible button: " + node_name)
+func _button(node_name: String, disabled: bool = false) -> BaseButton:
+	var visible: Array[BaseButton] = []
+	for candidate in current_scene.find_children(node_name, "BaseButton", true, false):
+		var button := candidate as BaseButton
+		if button.is_visible_in_tree():
+			visible.append(button)
+	if visible.size() == 1 and visible[0].disabled == disabled:
+		return visible[0]
+	_expect(false, "Expected one visible %s button with disabled = %s" % [node_name, disabled])
+	return null
+
+
+func _click(button: BaseButton) -> void:
+	if button == null:
 		return
 	var center := button.get_global_rect().get_center()
 	_send_mouse_button(center, true)
