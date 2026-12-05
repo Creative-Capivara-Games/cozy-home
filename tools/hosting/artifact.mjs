@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { lstatSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { packedEntryScene } from './entry-scene.mjs';
 
 const web = 'build/web';
 const manifestPath = 'build/hosting-sha256.txt';
@@ -43,7 +44,7 @@ function indexHtml(entrypoint) {
     `<a href="./${entrypoint}">Open Cozy Home</a>\n`;
 }
 
-function metadata(contentChecksum) {
+function metadata(contentChecksum, scene) {
   const { WEB_COMMIT, WEB_RUN_ID, WEB_RUN_ATTEMPT, WEB_PR = '' } = process.env;
   assert.match(WEB_COMMIT ?? '', /^[a-f0-9]{40}$/);
   assert.match(WEB_RUN_ID ?? '', /^[1-9][0-9]*$/);
@@ -54,6 +55,7 @@ function metadata(contentChecksum) {
     runId: WEB_RUN_ID,
     runAttempt: WEB_RUN_ATTEMPT,
     pr: WEB_PR || null,
+    scene,
     contentChecksum,
     entrypoint: `${releasePath(contentChecksum)}/index.html`,
   };
@@ -63,15 +65,15 @@ function verify() {
   directory(web, ['index.html', 'build-info.json', 'versions']);
   const info = JSON.parse(readFile(`${web}/build-info.json`));
   assert.match(info.contentChecksum ?? '', /^[a-f0-9]{64}$/);
-  assert.deepEqual(info, metadata(info.contentChecksum));
   const version = releasePath(info.contentChecksum);
   directory(`${web}/versions`, [info.contentChecksum]);
   directory(`${web}/${version}`, exportFiles);
+  const pack = readFile(`${web}/${version}/index.pck`);
+  assert.deepEqual(info, metadata(info.contentChecksum, packedEntryScene(pack)));
   assert.equal(sha256(checksums(`${web}/${version}`, exportFiles)), info.contentChecksum);
   assert.equal(readFile(`${web}/index.html`).toString(), indexHtml(info.entrypoint));
   const manifest = checksums(web, ['build-info.json', 'index.html', ...exportFiles.map(name => `${version}/${name}`)]);
   assert.equal(readFile(manifestPath).toString(), manifest);
-  assert.equal(readFile(`${web}/${version}/index.pck`).subarray(0, 4).toString(), 'GDPC');
   assert(WebAssembly.validate(readFile(`${web}/${version}/index.wasm`)), 'Invalid WebAssembly');
   console.log(`Verified hosting artifact ${sha256(manifest)} for ${info.commit}`);
 }
@@ -79,7 +81,8 @@ function verify() {
 if (process.argv[2] === 'prepare') {
   directory(web, exportFiles);
   const archived = 'build/web-export';
-  const info = metadata(sha256(checksums(web, exportFiles)));
+  const scene = packedEntryScene(readFile(`${web}/index.pck`));
+  const info = metadata(sha256(checksums(web, exportFiles)), scene);
   renameSync(web, archived);
   mkdirSync(`${web}/versions`, { recursive: true });
   const version = releasePath(info.contentChecksum);

@@ -1,5 +1,8 @@
 extends SceneTree
 
+const BOOTSTRAP_SCENE := "res://scenes/shell/bootstrap.tscn"
+const SHELL_SCENE := "res://scenes/shell/game_shell.tscn"
+
 var failures: int = 0
 
 
@@ -8,20 +11,46 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var main_scene: PackedScene = load(ProjectSettings.get_setting("application/run/main_scene"))
-	if main_scene == null or change_scene_to_packed(main_scene) != OK:
-		push_error("Could not load the configured main scene.")
+	var entry: String = ProjectSettings.get_setting("application/run/main_scene", "")
+	var presets := ConfigFile.new()
+	if entry not in [BOOTSTRAP_SCENE, SHELL_SCENE] or presets.load("res://export_presets.cfg") != OK:
+		push_error("Unsupported entry scene or missing export preset.")
+		quit(1)
+		return
+	if presets.get_value("preset.0", "name", "") != "Web" or \
+			presets.get_value("preset.0", "export_filter", "") != "scenes" or \
+			presets.get_value("preset.0", "export_files", PackedStringArray()) != PackedStringArray([entry]):
+		push_error("The Web preset must select only the configured entry scene.")
 		quit(1)
 		return
 
+	if not await _open_scene(BOOTSTRAP_SCENE):
+		quit(1)
+		return
+	_check_bootstrap()
+	if entry == SHELL_SCENE:
+		if not await _open_scene(SHELL_SCENE):
+			quit(1)
+			return
+		await _check_shell()
+	quit(1 if failures else 0)
+
+
+func _open_scene(path: String) -> bool:
+	var scene := load(path) as PackedScene
+	if scene == null or change_scene_to_packed(scene) != OK:
+		push_error("Could not load scene under test: " + path)
+		return false
 	await scene_changed
 	await process_frame
+	return true
 
-	var counter := current_scene.get_node("%Counter") as Label
-	var increment := current_scene.get_node("%Increment") as Button
+
+func _check_bootstrap() -> void:
+	var counter := current_scene.get_node_or_null("%Counter") as Label
+	var increment := current_scene.get_node_or_null("%Increment") as Button
 	if counter == null or increment == null:
-		push_error("The bootstrap scene must contain a counter label and increment button.")
-		quit(1)
+		_expect(false, "The bootstrap scene has a counter label and increment button")
 		return
 
 	_expect(counter.text == "Count: 0", "Starts at zero")
@@ -41,7 +70,39 @@ func _run() -> void:
 	_send_mouse_button(center, true)
 	_send_mouse_button(outside, false)
 	_expect(counter.text == "Count: 2", "Releasing outside the button cancels the press")
-	quit(1 if failures else 0)
+
+
+# Contract for the shell cutover. The bootstrap remains a separate fixture.
+func _check_shell() -> void:
+	_expect(_visible("MainMenu"), "The shell starts on the main menu")
+	var continue_button := current_scene.find_child("ContinueButton", true, false) as Button
+	_expect(continue_button != null and continue_button.disabled, "Continue is disabled without a save")
+	await _click("SettingsButton")
+	_expect(_visible("SettingsPanel"), "Settings opens from the main menu")
+	await _click("CloseSettings")
+	_expect(_visible("MainMenu") and not _visible("SettingsPanel"), "Settings closes back to the menu")
+	await _click("NewGameButton")
+	_expect(_visible("Home") and not _visible("MainMenu"), "New Game opens Home")
+	await _click("ToNeighborhood")
+	_expect(_visible("Neighborhood") and not _visible("Home"), "Home leads to Neighborhood")
+	await _click("ToHome")
+	_expect(_visible("Home") and not _visible("Neighborhood"), "Neighborhood leads back to Home")
+
+
+func _visible(node_name: String) -> bool:
+	var control := current_scene.find_child(node_name, true, false) as Control
+	return control != null and control.is_visible_in_tree()
+
+
+func _click(node_name: String) -> void:
+	var button := current_scene.find_child(node_name, true, false) as Button
+	if button == null or not button.is_visible_in_tree() or button.disabled:
+		_expect(false, "Expected an enabled visible button: " + node_name)
+		return
+	var center := button.get_global_rect().get_center()
+	_send_mouse_button(center, true)
+	_send_mouse_button(center, false)
+	await process_frame
 
 
 func _send_mouse_button(position: Vector2, pressed: bool) -> void:

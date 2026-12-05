@@ -2,7 +2,7 @@
   "name": "cozy-home-web-validation",
   "private": true,
   "scripts": {
-    "test:web": "playwright test"
+    "test:web": "node --test tests/hosting/artifact.test.mjs && playwright test"
   },
   "devDependencies": {
     "@playwright/test": "1.62.1"
