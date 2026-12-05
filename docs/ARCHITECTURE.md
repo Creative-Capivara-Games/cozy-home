@@ -16,7 +16,7 @@ tools/{art,audio}/
 tests/
 docs/
 ```
-These directories are planned, not yet implemented. Use a self-contained Godot project at the root of this dedicated repository.
+The self-contained Godot project lives at the repository root. CH-00A adds the bootstrap scene in `scenes/shell/`, a headless runner in `tests/`, and the shared scripts in `tools/`. The rest of the structure is planned.
 
 ## Contracts
 - ItemDefinition Resource: stable item_id, localized name key, texture, anchor/pivot, size, allowed surface types, memory text key.
