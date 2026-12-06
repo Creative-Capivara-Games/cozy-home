@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scenes/shell/game_shell.gd" id="Shell"]
 [ext_resource type="Theme" path="res://scenes/ui/cozy_shell.tres" id="Theme"]
@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://scenes/activities/neighborhood.tscn" id="Neighborhood"]
 [ext_resource type="PackedScene" path="res://scenes/ui/settings_panel.tscn" id="Settings"]
 [ext_resource type="Resource" path="res://content/first_slice.tres" id="Catalog"]
+[ext_resource type="PackedScene" path="res://scenes/activities/activity_flow.tscn" id="Activity"]
 
 [node name="GameShell" type="Control"]
 layout_mode = 3
@@ -89,6 +90,10 @@ unique_name_in_owner = true
 visible = false
 
 [node name="Neighborhood" parent="Stage/Layout/Screens" instance=ExtResource("Neighborhood")]
+unique_name_in_owner = true
+visible = false
+
+[node name="ActivityFlow" parent="Stage/Layout/Screens" instance=ExtResource("Activity")]
 unique_name_in_owner = true
 visible = false
 

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ActivityDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/activity_definition.gd" id="Activity"]
+[ext_resource type="Script" path="res://scripts/domain/search_config.gd" id="Search"]
+
+[sub_resource type="Resource" id="lake_search"]
+script = ExtResource("Search")
+required_target_ids = Array[StringName]([&"lantern", &"book", &"magnifying_glass"])
+
+[resource]
+script = ExtResource("Activity")
+activity_id = &"nataliana_lake_creature"
+npc_id = &"dona_nataliana"
+npc_name_key = &"SHELL_NATALIANA"
+title_key = &"SHELL_NATALIANA_ACTIVITY"
+intro_key = &"ACTIVITY_NATALIANA_INTRO"
+reward_item_id = &"vintage_figure"
+config = SubResource("lake_search")

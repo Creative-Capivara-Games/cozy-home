@@ -1,12 +1,12 @@
-[gd_resource type="Resource" script_class="ContentCatalog" load_steps=22 format=3]
+[gd_resource type="Resource" script_class="ContentCatalog" load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://scripts/domain/content_catalog.gd" id="Catalog"]
 [ext_resource type="Script" path="res://scripts/domain/item_definition.gd" id="Item"]
 [ext_resource type="Script" path="res://scripts/domain/surface_definition.gd" id="Surface"]
 [ext_resource type="Script" path="res://scripts/domain/room_definition.gd" id="Room"]
 [ext_resource type="Script" path="res://scripts/domain/activity_definition.gd" id="Activity"]
-[ext_resource type="Script" path="res://scripts/domain/puzzle_config.gd" id="Puzzle"]
-[ext_resource type="Script" path="res://scripts/domain/search_config.gd" id="Search"]
+[ext_resource type="Resource" path="res://content/activities/davi_show_poster.tres" id="Davi"]
+[ext_resource type="Resource" path="res://content/activities/nataliana_lake_creature.tres" id="Nataliana"]
 
 [sub_resource type="Resource" id="sofa"]
 script = ExtResource("Item")
@@ -88,36 +88,8 @@ starter_item_ids = Array[StringName]([&"sofa", &"fixed_shelf", &"plant", &"floor
 fixed_item_ids = Array[StringName]([&"fixed_shelf"])
 surfaces = Array[ExtResource("Surface")]([SubResource("region_floor"), SubResource("region_wall"), SubResource("region_shelf")])
 
-[sub_resource type="Resource" id="poster_puzzle"]
-script = ExtResource("Puzzle")
-pieces = Vector2i(3, 2)
-
-[sub_resource type="Resource" id="lake_search"]
-script = ExtResource("Search")
-required_target_ids = Array[StringName]([&"lantern", &"book", &"magnifying_glass"])
-
-[sub_resource type="Resource" id="davi_show_poster"]
-script = ExtResource("Activity")
-activity_id = &"davi_show_poster"
-npc_id = &"davi"
-npc_name_key = &"SHELL_DAVI"
-title_key = &"SHELL_DAVI_ACTIVITY"
-intro_key = &"ACTIVITY_DAVI_INTRO"
-reward_item_id = &"framed_show_poster"
-config = SubResource("poster_puzzle")
-
-[sub_resource type="Resource" id="nataliana_lake_creature"]
-script = ExtResource("Activity")
-activity_id = &"nataliana_lake_creature"
-npc_id = &"dona_nataliana"
-npc_name_key = &"SHELL_NATALIANA"
-title_key = &"SHELL_NATALIANA_ACTIVITY"
-intro_key = &"ACTIVITY_NATALIANA_INTRO"
-reward_item_id = &"vintage_figure"
-config = SubResource("lake_search")
-
 [resource]
 script = ExtResource("Catalog")
 room = SubResource("living_room")
 items = Array[ExtResource("Item")]([SubResource("sofa"), SubResource("fixed_shelf"), SubResource("plant"), SubResource("floor_lamp"), SubResource("framed_show_poster"), SubResource("vintage_figure")])
-activities = Array[ExtResource("Activity")]([SubResource("davi_show_poster"), SubResource("nataliana_lake_creature")])
+activities = Array[ExtResource("Activity")]([ExtResource("Davi"), ExtResource("Nataliana")])
