@@ -7,7 +7,7 @@ export default defineConfig({
   testDir: './tests/web',
   fullyParallel: true,
   // Keep independent WebGL boots from competing during the hosted smoke test.
-  workers: remote ? 1 : 2,
+  workers: 1,
   timeout: 60_000,
   forbidOnly: !!process.env.CI,
   reporter: [['list'], ['html', { open: 'never' }]],
