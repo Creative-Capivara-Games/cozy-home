@@ -7,10 +7,14 @@ const PUZZLE_ID := &"davi_show_poster"
 const SEARCH_ID := &"nataliana_lake_creature"
 
 
-class FailingRepository extends SaveRepository:
+class PlacementRepository extends SaveRepository:
+	signal released
 	var fail := false
+	var suspended := false
 
 	func save(state: SaveState) -> Error:
+		if suspended:
+			await released
 		if fail:
 			return ERR_CANT_CREATE
 		return await super.save(state)
@@ -20,6 +24,8 @@ func run(tree: SceneTree, expect: Callable) -> void:
 	tree.current_scene.hide()
 	if ResourceLoader.exists(HOME_CONTROLLER):
 		await _check_decoration(tree, expect)
+		await _check_placement_navigation(tree, expect)
+		await _check_restored_geometry(tree, expect)
 	else:
 		print("SKIP: CH-03 decoration runtime not present")
 	for id in [PUZZLE_ID, SEARCH_ID]:
@@ -34,7 +40,7 @@ func run(tree: SceneTree, expect: Callable) -> void:
 func _check_decoration(tree: SceneTree, expect: Callable) -> void:
 	var directory := "user://gameplay-decoration"
 	DirAccess.make_dir_recursive_absolute(directory)
-	var repository := FailingRepository.new(CATALOG, directory)
+	var repository := PlacementRepository.new(CATALOG, directory)
 	var session: Variant = GameSession.new(CATALOG, repository)
 	expect.call(await session.start_new_game() == OK, "Decoration starts with a saved starter inventory")
 	var initial: Dictionary = session.snapshot()
@@ -137,6 +143,139 @@ func _check_decoration(tree: SceneTree, expect: Callable) -> void:
 	await _frames(tree)
 
 
+func _check_placement_navigation(tree: SceneTree, expect: Callable) -> void:
+	var directory := "user://gameplay-placement-navigation"
+	DirAccess.make_dir_recursive_absolute(directory)
+	var repo := PlacementRepository.new(CATALOG, directory)
+	var session := GameSession.new(CATALOG, repo)
+	expect.call(await session.start_new_game() == OK, "Navigation fixture starts a decoration save")
+
+	var host := _host(tree)
+	var shell := preload("res://scenes/shell/game_shell.tscn").instantiate()
+	host.add_child(shell)
+	await _frames(tree)
+	shell._repository = repo
+	shell._session = session
+	shell.show_home()
+	await _frames(tree)
+	var home: Control = shell.get_node("%Home")
+	var neighborhood: Control = shell.get_node("%Neighborhood")
+	var flow: Control = shell.get_node("%ActivityFlow")
+	var menu: Control = shell.get_node("%MainMenu")
+	var navigate: Button = home.get_node("%ToNeighborhood")
+	var item := CATALOG.find_item(&"sofa")
+	var floor := CATALOG.room.find_surface(&"floor")
+	var initial := session.snapshot()
+
+	repo.suspended = true
+	home._place(item, floor, Vector2(70, 150))
+	await _frames(tree)
+	_click(navigate.get_global_rect().get_center(), false)
+	navigate.pressed.emit()
+	expect.call(home.visible and navigate.disabled and not neighborhood.visible and not flow.visible
+			and not menu.visible and session.snapshot() == initial,
+			"A suspended placement blocks GUI and queued Neighborhood navigation")
+	if not home.visible:
+		shell.show_home()
+
+	var competitor := GameSession.new(CATALOG, SaveRepository.new(CATALOG, directory))
+	var competing_read := await competitor.continue_game()
+	var competing_write := await competitor.complete_activity(PUZZLE_ID)
+	repo.suspended = false
+	repo.released.emit()
+	await _frames(tree)
+	expect.call(competing_read == OK and competing_write == OK and session.snapshot() == competitor.snapshot()
+			and home.visible and not navigate.disabled and home.get_node("%Status").text == "SHELL_SAVE_CHANGED",
+			"A recoverable placement conflict refreshes Home and unlocks navigation")
+	navigate.pressed.emit()
+	expect.call(neighborhood.visible and not home.visible and not flow.visible,
+			"Neighborhood opens after conflict recovery")
+	shell.show_home()
+
+	repo.suspended = true
+	home._place(item, floor, Vector2(70, 150))
+	var path := directory.path_join(SaveRepository.CURRENT)
+	var newer := FileAccess.open(path, FileAccess.WRITE)
+	if newer == null:
+		expect.call(false, "Navigation fixture opens the newer save slot")
+	else:
+		newer.store_string(JSON.stringify({"schema_version": SaveState.SCHEMA_VERSION + 1}))
+		newer.close()
+	shell._open_settings(shell._header.get_node("Bar/SettingsButton"))
+	repo.suspended = false
+	repo.released.emit()
+	await _frames(tree)
+	navigate.pressed.emit()
+	expect.call(session.snapshot().is_empty() and menu.visible and not home.visible
+			and not neighborhood.visible and not flow.visible and not shell._settings.visible
+			and menu.get_node("%NoSave").text == "SHELL_SAVE_NEWER",
+			"An invalidated placement returns to the save menu and closes the old Home settings")
+	host.queue_free()
+	await _frames(tree)
+
+
+func _check_restored_geometry(tree: SceneTree, expect: Callable) -> void:
+	var directory := "user://gameplay-legacy-geometry"
+	DirAccess.make_dir_recursive_absolute(directory)
+	var repo := SaveRepository.new(CATALOG, directory)
+	var session: Variant = GameSession.new(CATALOG, repo)
+	expect.call(await session.start_new_game() == OK, "Geometry fixture creates a starter save")
+	var legacy := SaveState.initial(CATALOG)
+	legacy.revision += 1
+	legacy.placements = [{"item_id": "sofa", "room_id": "living_room", "surface_id": "floor",
+			"x": 0.0, "y": 0.8, "order": 0}]
+	var seeded := await repo.save(legacy)
+	var reopened: Error = await session.continue_game()
+	var path := directory.path_join(SaveRepository.CURRENT)
+	var bytes := FileAccess.get_file_as_string(path)
+
+	var host := _host(tree)
+	var home := (load(HOME_SCENE) as PackedScene).instantiate()
+	host.add_child(home)
+	home.present(CATALOG, session)
+	await _frames(tree)
+	var room: Control = home.get_node("%Room")
+	var slots: Control = home.get_node("%Slots")
+	expect.call(seeded == OK and reopened == OK and session.snapshot().placements.size() == 1
+			and room.placements.is_empty() and slots.get_child_count() == 3
+			and FileAccess.get_file_as_string(path) == bytes,
+			"A legacy footprint outside the room remains saved and its item returns to inventory")
+	var rejected: Error = await session.place_item(&"sofa", &"floor", Vector2(0.0, 0.8))
+	expect.call(rejected == ERR_INVALID_PARAMETER and FileAccess.get_file_as_string(path) == bytes,
+			"A new placement using the same outside footprint is rejected")
+	var placed: Error = await session.place_item(&"sofa", &"floor", Vector2(0.5, 1.0))
+	var restored: Error = await session.continue_game()
+	home.present(CATALOG, session)
+	await _frames(tree)
+	expect.call(placed == OK and restored == OK and room.placements.size() == 1
+			and slots.get_child_count() == 2 and room.placements[0].y == 1.0,
+			"A valid placement flush with the room edge replaces the legacy position and restores")
+	host.queue_free()
+	await _frames(tree)
+
+
+func _check_search_regions(definition: ActivityDefinition, expect: Callable) -> void:
+	var activity := definition.duplicate() as ActivityDefinition
+	var config: Variant = definition.config.duplicate()
+	config.targets = config.targets.duplicate()
+	config.targets[0] = config.targets[0].duplicate()
+	config.targets[1] = config.targets[1].duplicate()
+	activity.config = config
+	config.targets[0].region = Rect2(0.125, 0.125, 0.25, 0.25)
+	var overlapping := [Rect2(0.125, 0.125, 0.25, 0.25),
+			Rect2(0.1875, 0.1875, 0.125, 0.125), Rect2(0.3125, 0.3125, 0.125, 0.125)]
+	for region: Rect2 in overlapping:
+		config.targets[1].region = region
+		var game := definition.minigame_scene.instantiate() as Minigame
+		expect.call(game.configure(activity) == ERR_INVALID_PARAMETER,
+				"Search rejects overlapping exact target regions: %s" % region)
+		game.free()
+	config.targets[1].region = Rect2(0.375, 0.125, 0.25, 0.25)
+	var touching := definition.minigame_scene.instantiate() as Minigame
+	expect.call(touching.configure(activity) == OK, "Search accepts target regions that share an edge")
+	touching.free()
+
+
 func _check_minigame(tree: SceneTree, definition: ActivityDefinition, expect: Callable) -> void:
 	var host := _host(tree)
 	var flow := preload("res://scenes/activities/activity_flow.tscn").instantiate()
@@ -172,6 +311,7 @@ func _check_minigame(tree: SceneTree, definition: ActivityDefinition, expect: Ca
 	if definition.activity_id == PUZZLE_ID:
 		await _check_puzzle_gestures(tree, game, expect)
 	else:
+		_check_search_regions(definition, expect)
 		await _check_search_gestures(tree, game, expect)
 	await _solve(tree, game, definition.activity_id)
 	var acquired := session.snapshot()

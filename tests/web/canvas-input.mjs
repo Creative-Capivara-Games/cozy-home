@@ -8,7 +8,7 @@ function normalize(text) {
 
 function scanLabels(png, labels, language, mode) {
   const ocr = spawnSync('tesseract', ['stdin', 'stdout', '-l', language, '--psm', mode, 'tsv'], {
-    input: png, encoding: 'utf8', timeout: 5_000,
+    input: png, env: { ...process.env, OMP_THREAD_LIMIT: '1' }, encoding: 'utf8', timeout: 5_000,
   });
   if (ocr.error) throw ocr.error;
   expect(ocr.status, ocr.stderr).toBe(0);
@@ -39,9 +39,10 @@ function scanLabels(png, labels, language, mode) {
   return matches;
 }
 
-export async function canvasLabels(page, labels, actions = [], language = 'eng', clip) {
+export async function canvasLabels(page, labels, actions = [], language = 'eng', { clip, onMatch } = {}) {
   const canvas = page.locator('canvas');
   let matches;
+  let matchedImage;
   await expect.poll(async () => {
     // The Web canvas fills the viewport and can resize during startup.
     const png = await page.screenshot({ scale: 'css', timeout: 5_000, clip });
@@ -87,8 +88,10 @@ export async function canvasLabels(page, labels, actions = [], language = 'eng',
       if (targets.length !== 1) unresolved.push(`${label}: ${targets.length} interactive matches`);
       matches.set(label, targets);
     }
+    if (!unresolved.length && onMatch) matchedImage = png;
     return unresolved;
   }, { timeout: 20_000, message: 'Expected visible canvas labels and unambiguous actions' }).toEqual([]);
+  if (onMatch) await onMatch(matchedImage);
   return label => {
     const points = matches.get(label);
     expect(points, `Expected one target for "${label}"`).toHaveLength(1);
