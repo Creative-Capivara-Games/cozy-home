@@ -44,13 +44,17 @@ async function bootstrapFlow(page, isMobile, testInfo, initial) {
   }
 }
 
-async function shellFlow(page, isMobile, testInfo, menu, labels) {
+async function settingsFlow(page, isMobile, menu, labels) {
   const scan = (words, actions) => canvasLabels(page, words, actions, labels.language);
   await tapOrClick(page, isMobile, menu(labels.settings));
   const settings = await scan([labels.settings, labels.close], [labels.close]);
   await tapOrClick(page, isMobile, settings(labels.close));
-  const reopened = await scan([labels.newGame, labels.resume, labels.settings], [labels.newGame]);
-  await tapOrClick(page, isMobile, reopened(labels.newGame));
+  await scan([labels.newGame, labels.resume, labels.settings], [labels.newGame]);
+}
+
+async function shellFlow(page, isMobile, testInfo, menu, labels) {
+  const scan = (words, actions) => canvasLabels(page, words, actions, labels.language);
+  await tapOrClick(page, isMobile, menu(labels.newGame));
   const homeLabels = [labels.home, labels.inventory, labels.neighborhood];
   const home = await scan(homeLabels, [labels.neighborhood]);
   await tapOrClick(page, isMobile, home(labels.neighborhood));
@@ -87,7 +91,7 @@ function resourceStats(page) {
 
 test.use({ locale: 'en-US' });
 
-test('export boots, handles input and keeps versions coherent', async ({ page, isMobile }, testInfo) => {
+async function withExport(page, testInfo, actions, run) {
   const errors = [];
   const responses = new Map();
   const timings = {};
@@ -102,7 +106,7 @@ test('export boots, handles input and keeps versions coherent', async ({ page, i
     responses.set(path, response);
   });
   try {
-    const { info, directory, labels, initialLabels, initial, cold } =
+    const loaded =
       await measuredStep(timings, 'Load and verify Web export', async () => {
         const infoResponse = await page.request.get('/build-info.json');
         expect(infoResponse.ok()).toBe(true);
@@ -145,16 +149,55 @@ test('export boots, handles input and keeps versions coherent', async ({ page, i
           ? ['Cozy Home', labels.newGame, labels.resume, labels.settings]
           : ['Cozy Home', 'Phase 0', 'Count 0', 'Increase'];
         const freshLabels = labels?.missingSave ? [...initialLabels, labels.missingSave] : initialLabels;
-        const initial = await canvasLabels(page, freshLabels, labels ? [labels.settings] : [], labels?.language);
+        const initial = await canvasLabels(page, freshLabels, labels ? actions(labels) : [], labels?.language);
 
         const cold = await resourceStats(page);
         return { info, directory, labels, initialLabels, initial, cold };
       });
+    await run(loaded, timings);
+  } finally {
+    console.log(testInfo.project.name + ' stage durations (ms):', timings);
+    await testInfo.attach('stage-durations', { body: JSON.stringify(timings), contentType: 'application/json' });
+    await testInfo.attach('browser-errors', { body: JSON.stringify(errors), contentType: 'application/json' });
+    expect(errors).toEqual([]);
+  }
+}
 
+function newGameActions(labels) {
+  return [labels.newGame];
+}
+
+test('export boots, verifies transport and handles Settings', async ({ page, isMobile }, testInfo) => {
+  await withExport(page, testInfo, labels => [labels.settings], async ({ labels, initial, cold, directory }, timings) => {
+    expect(cold.some(entry => entry.path === directory + 'index.wasm')).toBe(true);
+    if (labels) {
+      await measuredStep(timings, 'Settings opens and closes', () => settingsFlow(page, isMobile, initial, labels));
+    }
+    await testInfo.attach('boot-and-settings', { body: await page.screenshot(), contentType: 'image/png' });
+  });
+});
+
+test('export handles input and mobile rotation', async ({ page, isMobile }, testInfo) => {
+  await withExport(page, testInfo, newGameActions, async ({ info, labels, initial }, timings) => {
     const interaction = info.scene === 'shell' ? shellFlow : bootstrapFlow;
     await measuredStep(timings, info.scene + ' input and resize', async () => {
       await interaction(page, isMobile, testInfo, initial, labels);
       await testInfo.attach('interaction', { body: await page.screenshot(), contentType: 'image/png' });
+    });
+  });
+});
+
+test('export reload restores the expected initial screen and save', async ({ page, isMobile }, testInfo) => {
+  await withExport(page, testInfo, newGameActions, async ({ info, directory, labels, initialLabels, initial, cold }, timings) => {
+    await measuredStep(timings, 'Change game state before reload', async () => {
+      if (labels) {
+        await tapOrClick(page, isMobile, initial(labels.newGame));
+        await canvasLabels(page, [labels.home, labels.inventory, labels.neighborhood], [], labels.language);
+      } else {
+        await tapOrClick(page, isMobile, initial('Increase'));
+        await canvasLabels(page, ['Count 1', 'Increase']);
+      }
+      if (isMobile) await page.setViewportSize({ width: 844, height: 390 });
     });
 
     const repeat = await measuredStep(timings, 'Reload and verify initial screen', async () => {
@@ -173,10 +216,5 @@ test('export boots, handles input and keeps versions coherent', async ({ page, i
       cold: cold.reduce((sum, entry) => sum + entry.transferBytes, 0),
       repeat: repeat.reduce((sum, entry) => sum + entry.transferBytes, 0),
     });
-  } finally {
-    console.log(testInfo.project.name + ' stage durations (ms):', timings);
-    await testInfo.attach('stage-durations', { body: JSON.stringify(timings), contentType: 'application/json' });
-    await testInfo.attach('browser-errors', { body: JSON.stringify(errors), contentType: 'application/json' });
-    expect(errors).toEqual([]);
-  }
+  });
 });
