@@ -25,6 +25,30 @@ msgid "SHELL_HOME"
 msgstr "Casa"
 
 # CH-03 room and inventory
+msgid "DECOR_ROOM_NOTE"
+msgstr "Sala de estar · arte provisória"
+
+msgid "DECOR_INVENTORY_HELP"
+msgstr "Arraste pelo ícone ou toque no nome e depois na sala."
+
+msgid "DECOR_EMPTY"
+msgstr "Todos os seus objetos já estão na sala. Arraste um deles para mudar de lugar."
+
+msgid "DECOR_SELECTED"
+msgstr "Escolha um lugar para %s."
+
+msgid "DECOR_INVALID"
+msgstr "Esse objeto não cabe aqui. Tente outro lugar."
+
+msgid "DECOR_SAVING"
+msgstr "Salvando a posição…"
+
+msgid "DECOR_SAVED"
+msgstr "Posição salva."
+
+msgid "DECOR_SAVE_FAILED"
+msgstr "A posição anterior foi mantida. Tente de novo."
+
 msgid "SHELL_ROOM_STATUS"
 msgstr "Prévia do cômodo"
 

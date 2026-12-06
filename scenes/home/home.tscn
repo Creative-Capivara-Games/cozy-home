@@ -1,6 +1,7 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
-[ext_resource type="Script" path="res://scenes/ui/shell_illustration.gd" id="Art"]
+[ext_resource type="Script" path="res://scenes/home/room_view.gd" id="Room"]
+[ext_resource type="Script" path="res://scenes/home/decoration_home.gd" id="Home"]
 [ext_resource type="Script" path="res://scenes/ui/responsive_columns.gd" id="Columns"]
 
 [node name="Home" type="VBoxContainer"]
@@ -11,12 +12,15 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 10
+script = ExtResource("Home")
 
 [node name="Content" type="ScrollContainer" parent="."]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 follow_focus = true
+scroll_deadzone = 12
 
 [node name="Columns" type="BoxContainer" parent="Content"]
 layout_mode = 2
@@ -44,21 +48,23 @@ text = "SHELL_HOME"
 layout_mode = 2
 theme_type_variation = &"Note"
 autowrap_mode = 3
-text = "SHELL_ROOM_STATUS"
+text = "DECOR_ROOM_NOTE"
 
 [node name="Room" type="Control" parent="Content/Columns/RoomCard/RoomContent"]
+unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(94, 126)
+custom_minimum_size = Vector2(140, 125)
 size_flags_vertical = 3
 mouse_filter = 2
-script = ExtResource("Art")
-illustration = 2
+clip_contents = true
+texture_filter = 1
+script = ExtResource("Room")
 
 [node name="InventoryCard" type="PanelContainer" parent="Content/Columns"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-custom_minimum_size = Vector2(144, 0)
+custom_minimum_size = Vector2(170, 0)
 
 [node name="InventoryContent" type="VBoxContainer" parent="Content/Columns/InventoryCard"]
 layout_mode = 2
@@ -73,37 +79,28 @@ text = "SHELL_INVENTORY"
 layout_mode = 2
 theme_type_variation = &"Body"
 autowrap_mode = 3
-text = "SHELL_INVENTORY_STATUS"
+text = "DECOR_INVENTORY_HELP"
 
-[node name="Slots" type="HBoxContainer" parent="Content/Columns/InventoryCard/InventoryContent"]
-layout_mode = 2
-theme_override_constants/separation = 5
-
-[node name="Slot1" type="PanelContainer" parent="Content/Columns/InventoryCard/InventoryContent/Slots"]
-layout_mode = 2
-theme_type_variation = &"Inlay"
-size_flags_horizontal = 3
-custom_minimum_size = Vector2(24, 36)
-mouse_filter = 2
-
-[node name="Slot2" type="PanelContainer" parent="Content/Columns/InventoryCard/InventoryContent/Slots"]
-layout_mode = 2
-theme_type_variation = &"Inlay"
-size_flags_horizontal = 3
-custom_minimum_size = Vector2(24, 36)
-mouse_filter = 2
-
-[node name="Slot3" type="PanelContainer" parent="Content/Columns/InventoryCard/InventoryContent/Slots"]
-layout_mode = 2
-theme_type_variation = &"Inlay"
-size_flags_horizontal = 3
-custom_minimum_size = Vector2(24, 36)
-mouse_filter = 2
-
-[node name="Spacer" type="Control" parent="Content/Columns/InventoryCard/InventoryContent"]
+[node name="InventoryScroll" type="ScrollContainer" parent="Content/Columns/InventoryCard/InventoryContent"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 size_flags_vertical = 3
-mouse_filter = 2
+horizontal_scroll_mode = 0
+scroll_deadzone = 12
+follow_focus = true
+
+[node name="Slots" type="VBoxContainer" parent="Content/Columns/InventoryCard/InventoryContent/InventoryScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="Status" type="Label" parent="Content/Columns/InventoryCard/InventoryContent"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Body"
+autowrap_mode = 3
 
 [node name="ToNeighborhood" type="Button" parent="."]
 unique_name_in_owner = true
@@ -111,6 +108,6 @@ layout_mode = 2
 custom_minimum_size = Vector2(188, 50)
 size_flags_horizontal = 4
 theme_override_font_sizes/font_size = 17
-text = "SHELL_VISIT_NEIGHBORHOOD"
+text = "SHELL_NEIGHBORHOOD"
 mouse_default_cursor_shape = 2
 theme_type_variation = &"PrimaryButton"
