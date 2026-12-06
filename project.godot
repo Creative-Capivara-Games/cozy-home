@@ -24,4 +24,5 @@ renderer/rendering_method.mobile="gl_compatibility"
 
 [internationalization]
 
-locale/translations=PackedStringArray("res://content/ui/shell.en.po")
+locale/fallback="pt_BR"
+locale/translations=PackedStringArray("res://content/ui/shell.pt_BR.po")

@@ -1,0 +1,92 @@
+class_name SaveState
+extends RefCounted
+
+const SCHEMA_VERSION := 1
+const MAX_SAFE_INTEGER := 9007199254740991
+
+var revision := 1
+var owned_item_ids: Array[StringName] = []
+var completed_activity_ids: Array[StringName] = []
+var placements: Array[Dictionary] = []
+
+
+static func initial(catalog: ContentCatalog) -> SaveState:
+	var state := SaveState.new()
+	state.owned_item_ids.assign(catalog.room.starter_item_ids)
+	return state
+
+
+static func is_integer(value: Variant, minimum: int) -> bool:
+	return (value is int or value is float) and is_finite(value) and floor(value) == value \
+			and value >= minimum and value <= MAX_SAFE_INTEGER
+
+
+static func decode(data: Dictionary, catalog: ContentCatalog) -> SaveState:
+	var saved_version: Variant = data.get("schema_version")
+	var saved_revision: Variant = data.get("revision")
+	if not is_integer(saved_version, 1) or saved_version != SCHEMA_VERSION \
+			or not is_integer(saved_revision, 1):
+		return null
+	var saved_items: Variant = data.get("owned_item_ids")
+	var saved_activities: Variant = data.get("completed_activity_ids")
+	var saved_placements: Variant = data.get("placements")
+	if not (saved_items is Array and saved_activities is Array and saved_placements is Array):
+		return null
+
+	var state := SaveState.new()
+	state.revision = int(saved_revision)
+	for id: Variant in saved_items:
+		if not (id is String or id is StringName) or catalog.find_item(id) == null \
+				or state.owned_item_ids.has(id):
+			return null
+		state.owned_item_ids.append(id)
+	for id: Variant in saved_activities:
+		if not (id is String or id is StringName) or catalog.find_activity(id) == null \
+				or state.completed_activity_ids.has(id):
+			return null
+		state.completed_activity_ids.append(id)
+	for starter_id: StringName in catalog.room.starter_item_ids:
+		if not state.owned_item_ids.has(starter_id):
+			return null
+	for activity: ActivityDefinition in catalog.activities:
+		if state.owned_item_ids.has(activity.reward_item_id) \
+				!= state.completed_activity_ids.has(activity.activity_id):
+			return null
+
+	var placed: Array[StringName] = []
+	for entry: Variant in saved_placements:
+		if not entry is Dictionary or not _valid_placement(entry, catalog, state.owned_item_ids):
+			return null
+		var item_id := StringName(entry["item_id"])
+		if placed.has(item_id):
+			return null
+		placed.append(item_id)
+		state.placements.append(entry.duplicate(true))
+	return state
+
+
+static func _valid_placement(entry: Dictionary, catalog: ContentCatalog, owned: Array[StringName]) -> bool:
+	var item_id: Variant = entry.get("item_id")
+	var surface_id: Variant = entry.get("surface_id")
+	if not (item_id is String or item_id is StringName) or not (surface_id is String or surface_id is StringName) \
+			or entry.get("room_id") != catalog.room.room_id or not owned.has(item_id) \
+			or catalog.room.fixed_item_ids.has(item_id):
+		return false
+	var surface := catalog.room.find_surface(surface_id)
+	if surface == null or not catalog.find_item(item_id).allowed_surface_types.has(surface.surface_type):
+		return false
+	return _normalized(entry.get("x")) and _normalized(entry.get("y")) and is_integer(entry.get("order"), 0)
+
+
+static func _normalized(value: Variant) -> bool:
+	return (value is int or value is float) and is_finite(value) and value >= 0.0 and value <= 1.0
+
+
+func encode() -> Dictionary:
+	return {
+		"schema_version": SCHEMA_VERSION,
+		"revision": revision,
+		"owned_item_ids": owned_item_ids.duplicate(),
+		"completed_activity_ids": completed_activity_ids.duplicate(),
+		"placements": placements.duplicate(true),
+	}
