@@ -34,9 +34,9 @@ func _ready() -> void:
 	_session = GameSession.new(catalog, _repository)
 	_new_game_button.pressed.connect(_request_new_game)
 	_continue_button.pressed.connect(_continue_game)
-	_home.get_node("%ToNeighborhood").pressed.connect(_show_screen.bind(_neighborhood, "%ToHome"))
+	_home.get_node("%ToNeighborhood").pressed.connect(_visit_neighborhood)
 	_neighborhood.get_node("%ToHome").pressed.connect(show_home)
-	_home.session_lost.connect(_show_save_menu)
+	_home.session_lost.connect(_recover_decoration_session)
 	_neighborhood.populate(catalog.activities)
 	_neighborhood.activity_requested.connect(_open_activity)
 	_activity_flow.exit_requested.connect(_close_activity)
@@ -62,6 +62,20 @@ func show_home() -> void:
 	_show_screen(_home, "%ToNeighborhood")
 
 
+func _visit_neighborhood() -> void:
+	if _current_screen != _home or _home.is_saving():
+		return
+	if _session.snapshot().is_empty():
+		await _show_save_menu()
+		return
+	_show_screen(_neighborhood, "%ToHome")
+
+
+func _recover_decoration_session() -> void:
+	if _current_screen == _home:
+		await _show_save_menu()
+
+
 func _open_activity(activity_id: StringName) -> void:
 	if _current_screen != _neighborhood:
 		return
@@ -84,6 +98,8 @@ func _close_activity(activity_id: StringName) -> void:
 
 
 func _show_save_menu() -> void:
+	if _settings.visible:
+		_close_settings()
 	_show_screen(_menu, "%NewGameButton")
 	_set_menu_busy()
 	await _session.refresh_save()

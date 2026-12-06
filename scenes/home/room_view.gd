@@ -12,7 +12,11 @@ var ghost_valid := false
 
 func show_snapshot(content: ContentCatalog, snapshot: Dictionary) -> void:
 	catalog = content
-	placements.assign(snapshot.get("placements", []))
+	placements.clear()
+	for entry: Dictionary in snapshot.get("placements", []):
+		var item := catalog.find_item(entry["item_id"])
+		if catalog.room.item_fits(item, _saved_anchor(entry)):
+			placements.append(entry)
 	placements.sort_custom(_is_behind)
 	queue_redraw()
 
@@ -60,8 +64,8 @@ func drop_surface(item: ItemDefinition, point: Vector2) -> SurfaceDefinition:
 
 
 func _saved_anchor(entry: Dictionary) -> Vector2:
-	var region := catalog.room.find_surface(entry["surface_id"]).region
-	return region.position + Vector2(entry["x"], entry["y"]) * region.size
+	var surface := catalog.room.find_surface(entry["surface_id"])
+	return surface.anchor_at(Vector2(entry["x"], entry["y"]))
 
 
 func _is_behind(a: Dictionary, b: Dictionary) -> bool:

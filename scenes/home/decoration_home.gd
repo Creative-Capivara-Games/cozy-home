@@ -11,6 +11,7 @@ const TAP_SLOP := 8.0
 @onready var _scroll: ScrollContainer = %Content
 @onready var _inventory_scroll: ScrollContainer = %InventoryScroll
 @onready var _slots: VBoxContainer = %Slots
+@onready var _navigate: Button = %ToNeighborhood
 @onready var _status: Label = %Status
 
 var _catalog: ContentCatalog
@@ -67,7 +68,7 @@ func _refresh() -> void:
 		node.queue_free()
 	_grips.clear()
 	var placed: Array[StringName] = []
-	for entry: Dictionary in snapshot.get("placements", []):
+	for entry in _room.placements:
 		placed.append(entry["item_id"])
 	for id: StringName in snapshot.get("owned_item_ids", []):
 		if not placed.has(id) and not _catalog.room.fixed_item_ids.has(id):
@@ -239,16 +240,22 @@ func _placed_anchor(item: ItemDefinition) -> Vector2:
 	for entry in _room.placements:
 		if entry["item_id"] == item.item_id:
 			var surface := _catalog.room.find_surface(entry["surface_id"])
-			return surface.region.position + Vector2(entry["x"], entry["y"]) * surface.region.size
+			return surface.anchor_at(Vector2(entry["x"], entry["y"]))
 	return Vector2.ZERO
+
+
+func is_saving() -> bool:
+	return _saving
 
 
 func _place(item: ItemDefinition, surface: SurfaceDefinition, point: Vector2) -> void:
 	_saving = true
+	_navigate.disabled = true
 	_status.text = "DECOR_SAVING"
 	var result := await _session.place_item(item.item_id, surface.surface_id,
 			(point - surface.region.position) / surface.region.size)
 	_saving = false
+	_navigate.disabled = false
 	if _session.snapshot().is_empty():
 		session_lost.emit()
 		return

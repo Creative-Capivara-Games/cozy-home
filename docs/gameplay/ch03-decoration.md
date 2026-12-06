@@ -7,3 +7,7 @@ Drag using the inventory icon or an item already in the room. Tap an inventory n
 GameSession.place_item() adds or replaces a single placement in the existing schema-v1 snapshot and uses the existing repository compare-and-commit path. The view refreshes only from the committed or recovered snapshot. A conflicting write adopts the latest readable state with an explicit user retry. When the active save is unavailable, Home returns to the save menu. The inventory is shared with both activities, so the two keepsakes appear dynamically when earned. Those rewards require CH-04 and CH-05 to be playable; neither minigame is a dependency for starter decoration.
 
 The pinned Web template translates DOM touchcancel to a release. The view clears the active gesture in capture phase before Godot handles the event. Native events still use Godot cancellation and resize notifications.
+
+Home keeps Neighborhood navigation disabled until the placement write and any conflict reload finish. A recoverable conflict redraws the winning snapshot and enables navigation again. If the session can no longer be loaded, Home closes its settings panel and returns to the save menu.
+
+The same surface-to-room transform and full footprint check govern new placement and restored furniture. Schema-v1 saves retain previously accepted positions that extend outside the room. The presentation omits those placements and offers the items in inventory until the player places them again. Loading or displaying a legacy position leaves its saved bytes and ownership intact.
