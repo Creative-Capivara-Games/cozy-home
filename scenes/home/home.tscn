@@ -5,14 +5,14 @@
 [ext_resource type="Script" path="res://scenes/ui/responsive_columns.gd" id="Columns"]
 
 [sub_resource type="StyleBoxFlat" id="Nav"]
-bg_color = Color(0.878, 0.91, 0.757, 1)
+bg_color = Color(0.98, 0.91, 0.77, 1)
 corner_radius_top_left = 7
 corner_radius_top_right = 7
 corner_radius_bottom_left = 7
 corner_radius_bottom_right = 7
 
 [sub_resource type="StyleBoxFlat" id="NavHover"]
-bg_color = Color(0.935, 0.949, 0.835, 1)
+bg_color = Color(1, 0.955, 0.855, 1)
 corner_radius_top_left = 7
 corner_radius_top_right = 7
 corner_radius_bottom_left = 7
@@ -24,7 +24,7 @@ border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.435, 0.494, 0.326, 1)
+border_color = Color(0.513, 0.354, 0.262, 1)
 corner_radius_top_left = 7
 corner_radius_top_right = 7
 corner_radius_bottom_left = 7
@@ -39,6 +39,20 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 10
 script = ExtResource("Home")
+
+[node name="ToNeighborhood" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(188, 50)
+size_flags_horizontal = 8
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("Nav")
+theme_override_styles/hover = SubResource("NavHover")
+theme_override_styles/pressed = SubResource("NavHover")
+theme_override_styles/focus = SubResource("NavFocus")
+text = "SHELL_VISIT_NEIGHBORHOOD"
+mouse_default_cursor_shape = 2
+theme_type_variation = &"PrimaryButton"
 
 [node name="Content" type="ScrollContainer" parent="."]
 unique_name_in_owner = true
@@ -127,17 +141,3 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"Body"
 autowrap_mode = 3
-
-[node name="ToNeighborhood" type="Button" parent="."]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(188, 50)
-size_flags_horizontal = 4
-theme_override_font_sizes/font_size = 20
-theme_override_styles/normal = SubResource("Nav")
-theme_override_styles/hover = SubResource("NavHover")
-theme_override_styles/pressed = SubResource("NavHover")
-theme_override_styles/focus = SubResource("NavFocus")
-text = "SHELL_NEIGHBORHOOD"
-mouse_default_cursor_shape = 2
-theme_type_variation = &"PrimaryButton"

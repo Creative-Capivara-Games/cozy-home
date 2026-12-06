@@ -23,6 +23,8 @@ var _grab_offset := Vector2.ZERO
 var _drag_source := false
 var _moved := false
 var _saving := false
+var _web_canvas: JavaScriptObject
+var _web_cancel: JavaScriptObject
 
 
 func _ready() -> void:
@@ -32,6 +34,16 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_layout_room)
 	_layout_room()
 	visibility_changed.connect(cancel_interaction)
+	if OS.has_feature("web"):
+		# The Web template translates DOM touchcancel to a normal release.
+		_web_canvas = JavaScriptBridge.get_interface("document").querySelector("canvas")
+		_web_cancel = JavaScriptBridge.create_callback(func(_args: Array) -> void: cancel_interaction())
+		_web_canvas.addEventListener("touchcancel", _web_cancel, true)
+
+
+func _exit_tree() -> void:
+	if _web_canvas != null:
+		_web_canvas.removeEventListener("touchcancel", _web_cancel, true)
 
 
 func present(catalog: ContentCatalog, session: GameSession) -> void:
