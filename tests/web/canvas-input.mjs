@@ -52,6 +52,15 @@ export async function canvasLabels(page, labels, actions = [], language = 'eng',
       const fallback = scanLabels(png, missing, language, '6');
       for (const label of missing) matches.set(label, fallback.get(label));
     }
+    const topMissing = labels.filter(label => matches.get(label).length === 0);
+    const viewport = page.viewportSize();
+    if (!clip && topMissing.length && viewport && viewport.height > viewport.width * 1.4) {
+      // In portrait, the sparse pass can miss cards above a large blank area.
+      const top = { x: 0, y: 0, width: viewport.width, height: Math.ceil(viewport.height * 0.52) };
+      const cropped = await page.screenshot({ scale: 'css', timeout: 5_000, clip: top });
+      const fallback = scanLabels(cropped, topMissing, language, '11');
+      for (const label of topMissing) matches.set(label, fallback.get(label));
+    }
     const unresolved = labels.filter(label => matches.get(label).length === 0);
     if (clip) {
       for (const points of matches.values()) {

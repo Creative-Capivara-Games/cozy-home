@@ -145,7 +145,7 @@ async function enterActivity(page, isMobile, encounter) {
   const { width, height } = page.viewportSize();
   const cards = isMobile ? { x: 0, y: 0, width, height: Math.ceil(height * 0.47) } : undefined;
   await action(page, isMobile, encounter, cards);
-  await action(page, isMobile, 'Jogar');
+  await action(page, isMobile, 'Jogar', cards);
 }
 
 async function expectReward(page, id, reward) {

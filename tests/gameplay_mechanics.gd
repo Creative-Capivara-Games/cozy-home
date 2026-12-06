@@ -113,6 +113,26 @@ func _check_decoration(tree: SceneTree, expect: Callable) -> void:
 			and is_equal_approx(snapshot.placements.back().x, moved.placements.back().x)
 			and is_equal_approx(snapshot.placements.back().y, moved.placements.back().y),
 			"Reopening storage restores placement, order and inventory")
+
+	var poster_awarded := await reopened.complete_activity(PUZZLE_ID)
+	var figure_awarded := await reopened.complete_activity(SEARCH_ID)
+	var winner := reopened.snapshot()
+	var conflict: Error = await session.place_item(&"plant", &"floor", Vector2(0.5, 0.5))
+	expect.call(poster_awarded == OK and figure_awarded == OK and conflict == ERR_BUSY
+			and session.snapshot() == winner,
+			"A concurrent placement adopts new ownership and preserves the winning arrangement")
+	home.present(CATALOG, session)
+	await _frames(tree)
+	expect.call(slots.get_child_count() == 3
+			and slots.get_child(1).get_child(1).text == "ITEM_FRAMED_SHOW_POSTER"
+			and slots.get_child(2).get_child(1).text == "ITEM_VINTAGE_FIGURE",
+			"Earned keepsakes appear alongside the remaining unplaced starter item")
+	var poster: Error = await session.place_item(&"framed_show_poster", &"wall", Vector2(0.4, 0.3))
+	var figure: Error = await session.place_item(&"vintage_figure", &"shelf", Vector2(0.7, 0.5))
+	home.present(CATALOG, session)
+	await _frames(tree)
+	expect.call(poster == OK and figure == OK and slots.get_child_count() == 1
+			and room.placements.size() == 4, "Both earned keepsakes can be placed on their distinct surfaces")
 	host.queue_free()
 	await _frames(tree)
 
