@@ -1,0 +1,116 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/shell_illustration.gd" id="Art"]
+[ext_resource type="Script" path="res://scenes/ui/responsive_columns.gd" id="Columns"]
+
+[node name="Home" type="VBoxContainer"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 10
+
+[node name="Content" type="ScrollContainer" parent="."]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+follow_focus = true
+
+[node name="Columns" type="BoxContainer" parent="Content"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+script = ExtResource("Columns")
+
+[node name="RoomCard" type="PanelContainer" parent="Content/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 1.8
+
+[node name="RoomContent" type="VBoxContainer" parent="Content/Columns/RoomCard"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Title" type="Label" parent="Content/Columns/RoomCard/RoomContent"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+text = "SHELL_HOME"
+
+[node name="RoomStatus" type="Label" parent="Content/Columns/RoomCard/RoomContent"]
+layout_mode = 2
+theme_type_variation = &"Note"
+autowrap_mode = 3
+text = "SHELL_ROOM_STATUS"
+
+[node name="Room" type="Control" parent="Content/Columns/RoomCard/RoomContent"]
+layout_mode = 2
+custom_minimum_size = Vector2(94, 126)
+size_flags_vertical = 3
+mouse_filter = 2
+script = ExtResource("Art")
+illustration = 2
+
+[node name="InventoryCard" type="PanelContainer" parent="Content/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+custom_minimum_size = Vector2(144, 0)
+
+[node name="InventoryContent" type="VBoxContainer" parent="Content/Columns/InventoryCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Content/Columns/InventoryCard/InventoryContent"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+text = "SHELL_INVENTORY"
+
+[node name="InventoryStatus" type="Label" parent="Content/Columns/InventoryCard/InventoryContent"]
+layout_mode = 2
+theme_type_variation = &"Body"
+autowrap_mode = 3
+text = "SHELL_INVENTORY_STATUS"
+
+[node name="Slots" type="HBoxContainer" parent="Content/Columns/InventoryCard/InventoryContent"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Slot1" type="PanelContainer" parent="Content/Columns/InventoryCard/InventoryContent/Slots"]
+layout_mode = 2
+theme_type_variation = &"Inlay"
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(24, 36)
+mouse_filter = 2
+
+[node name="Slot2" type="PanelContainer" parent="Content/Columns/InventoryCard/InventoryContent/Slots"]
+layout_mode = 2
+theme_type_variation = &"Inlay"
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(24, 36)
+mouse_filter = 2
+
+[node name="Slot3" type="PanelContainer" parent="Content/Columns/InventoryCard/InventoryContent/Slots"]
+layout_mode = 2
+theme_type_variation = &"Inlay"
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(24, 36)
+mouse_filter = 2
+
+[node name="Spacer" type="Control" parent="Content/Columns/InventoryCard/InventoryContent"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="ToNeighborhood" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(188, 50)
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 17
+text = "SHELL_VISIT_NEIGHBORHOOD"
+mouse_default_cursor_shape = 2
+theme_type_variation = &"PrimaryButton"

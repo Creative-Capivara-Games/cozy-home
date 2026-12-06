@@ -1,0 +1,75 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/shell_illustration.gd" id="Art"]
+
+[node name="MainMenu" type="ScrollContainer"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_scroll_mode = 0
+follow_focus = true
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Card" type="PanelContainer" parent="Center"]
+layout_mode = 2
+custom_minimum_size = Vector2(300, 0)
+
+[node name="Content" type="VBoxContainer" parent="Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="House" type="Control" parent="Center/Card/Content"]
+layout_mode = 2
+size_flags_horizontal = 4
+custom_minimum_size = Vector2(44, 44)
+mouse_filter = 2
+script = ExtResource("Art")
+illustration = 1
+
+[node name="Title" type="Label" parent="Center/Card/Content"]
+layout_mode = 2
+theme_type_variation = &"Brand"
+horizontal_alignment = 1
+text = "SHELL_TITLE"
+
+[node name="Welcome" type="Label" parent="Center/Card/Content"]
+layout_mode = 2
+theme_type_variation = &"Body"
+horizontal_alignment = 1
+text = "SHELL_WELCOME"
+
+[node name="NewGameButton" type="Button" parent="Center/Card/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 50)
+text = "SHELL_NEW_GAME"
+mouse_default_cursor_shape = 2
+theme_type_variation = &"PrimaryButton"
+
+[node name="ContinueButton" type="Button" parent="Center/Card/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 50)
+text = "SHELL_CONTINUE"
+disabled = true
+
+[node name="NoSave" type="Label" parent="Center/Card/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Note"
+horizontal_alignment = 1
+text = "SHELL_NO_SAVE"
+
+[node name="SettingsButton" type="Button" parent="Center/Card/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 50)
+text = "SHELL_SETTINGS"
+mouse_default_cursor_shape = 2

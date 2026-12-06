@@ -1,0 +1,100 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/responsive_columns.gd" id="Columns"]
+
+[sub_resource type="ButtonGroup" id="Encounters"]
+
+[node name="Neighborhood" type="VBoxContainer"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 10
+
+[node name="Town" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="ToHome" type="LinkButton" parent="Town"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(114, 50)
+theme_override_font_sizes/font_size = 17
+text = "SHELL_BACK_HOME"
+focus_mode = 2
+mouse_default_cursor_shape = 2
+
+[node name="Title" type="Label" parent="Town"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+size_flags_horizontal = 3
+text = "SHELL_NEIGHBORHOOD"
+
+[node name="Cards" type="ScrollContainer" parent="."]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Encounters" type="BoxContainer" parent="Cards"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+script = ExtResource("Columns")
+
+[node name="Davi" type="PanelContainer" parent="Cards/Encounters"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Encounter" type="VBoxContainer" parent="Cards/Encounters/Davi"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Name" type="Label" parent="Cards/Encounters/Davi/Encounter"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+autowrap_mode = 3
+text = "SHELL_DAVI"
+
+[node name="Activity" type="Button" parent="Cards/Encounters/Davi/Encounter"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 50)
+mouse_default_cursor_shape = 2
+toggle_mode = true
+button_group = SubResource("Encounters")
+text = "SHELL_DAVI_ACTIVITY"
+
+[node name="Availability" type="Label" parent="Cards/Encounters/Davi/Encounter"]
+layout_mode = 2
+theme_type_variation = &"Note"
+text = "SHELL_ENCOUNTER_STATUS"
+
+[node name="Nataliana" type="PanelContainer" parent="Cards/Encounters"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Encounter" type="VBoxContainer" parent="Cards/Encounters/Nataliana"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Name" type="Label" parent="Cards/Encounters/Nataliana/Encounter"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+autowrap_mode = 3
+text = "SHELL_NATALIANA"
+
+[node name="Activity" type="Button" parent="Cards/Encounters/Nataliana/Encounter"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 50)
+mouse_default_cursor_shape = 2
+toggle_mode = true
+button_group = SubResource("Encounters")
+text = "SHELL_NATALIANA_ACTIVITY"
+
+[node name="Availability" type="Label" parent="Cards/Encounters/Nataliana/Encounter"]
+layout_mode = 2
+theme_type_variation = &"Note"
+text = "SHELL_ENCOUNTER_STATUS"
