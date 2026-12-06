@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { packedEntryScene, packedShellLocale } from '../../tools/hosting/entry-scene.mjs';
 import { canvasLabels, tapOrClick } from './canvas-input.mjs';
-import { databaseName, seedCorruptPrimary } from './ch02-storage.mjs';
+import { databaseName, readCurrentSave, seedCorruptPrimary, starterItems } from './ch02-storage.mjs';
 
-test.skip(Boolean(process.env.HOSTING_URL), 'Failure injection is confined to loopback');
+test.skip(Boolean(process.env.HOSTING_URL), 'Storage tests run on loopback; HTTPS checks Continue after reload');
 test.use({ locale: 'en-US' });
 
 async function openPtBrShell(page) {
@@ -23,6 +23,26 @@ async function openPtBrShell(page) {
     await expect(page.locator('canvas')).toBeVisible();
   };
 }
+
+test('a new game persists its starter state and can continue after reload', async ({ page, isMobile }) => {
+  const open = await openPtBrShell(page);
+  const homeLabels = ['Casa', 'Inventário', 'Vizinhança'];
+  await open();
+  const fresh = await canvasLabels(page, ['Nenhum jogo salvo', 'Novo jogo'], ['Novo jogo'], 'por');
+  await tapOrClick(page, isMobile, fresh('Novo jogo'));
+  await canvasLabels(page, homeLabels, [], 'por');
+  const state = JSON.parse(await readCurrentSave(page));
+  expect(state.schema_version).toBe(1);
+  expect(Number.isSafeInteger(state.revision) && state.revision >= 1).toBe(true);
+  expect([...state.owned_item_ids].sort()).toEqual([...starterItems].sort());
+  expect(state.completed_activity_ids).toEqual([]);
+  expect(state.placements).toEqual([]);
+
+  await open();
+  const saved = await canvasLabels(page, ['Continuar', 'Novo jogo'], ['Continuar'], 'por');
+  await tapOrClick(page, isMobile, saved('Continuar'));
+  await canvasLabels(page, homeLabels, [], 'por');
+});
 
 test('a corrupt primary save recovers the verified backup', async ({ page, isMobile }) => {
   const open = await openPtBrShell(page);

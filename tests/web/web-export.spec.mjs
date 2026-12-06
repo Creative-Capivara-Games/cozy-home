@@ -1,7 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { packedEntryScene, packedShellLocale } from '../../tools/hosting/entry-scene.mjs';
-import { readCurrentSave, starterItems } from './ch02-storage.mjs';
 import { canvasLabels, tapOrClick } from './canvas-input.mjs';
 
 const shellLabels = {
@@ -54,14 +53,6 @@ async function shellFlow(page, isMobile, testInfo, menu, labels) {
   await tapOrClick(page, isMobile, reopened(labels.newGame));
   const homeLabels = [labels.home, labels.inventory, labels.neighborhood];
   const home = await scan(homeLabels, [labels.neighborhood]);
-  if (labels.missingSave) {
-    const state = JSON.parse(await readCurrentSave(page));
-    expect(state.schema_version).toBe(1);
-    expect(Number.isSafeInteger(state.revision) && state.revision >= 1).toBe(true);
-    expect([...state.owned_item_ids].sort()).toEqual([...starterItems].sort());
-    expect(state.completed_activity_ids).toEqual([]);
-    expect(state.placements).toEqual([]);
-  }
   await tapOrClick(page, isMobile, home(labels.neighborhood));
   const encounterLabels = ['Davi', 'Dona Nataliana', labels.home];
   if (isMobile) {
@@ -169,13 +160,8 @@ test('export boots, handles input and keeps versions coherent', async ({ page, i
     const repeat = await measuredStep(timings, 'Reload and verify initial screen', async () => {
       await page.goto('/');
       await page.waitForURL('**/' + info.entrypoint);
-      const menu = await canvasLabels(page, initialLabels, labels?.missingSave ? [labels.resume] : [], labels?.language);
-      const resources = await resourceStats(page);
-      if (labels?.missingSave) {
-        await tapOrClick(page, isMobile, menu(labels.resume));
-        await canvasLabels(page, [labels.home, labels.inventory, labels.neighborhood], [], labels.language);
-      }
-      return resources;
+      await canvasLabels(page, initialLabels, labels?.missingSave ? [labels.resume] : [], labels?.language);
+      return resourceStats(page);
     });
     for (const resources of [cold, repeat]) {
       expect(resources.some(entry => entry.path === directory + 'index.wasm')).toBe(true);
