@@ -24,6 +24,7 @@ msgstr "Configurações"
 msgid "SHELL_HOME"
 msgstr "Casa"
 
+# CH-03 room and inventory
 msgid "SHELL_ROOM_STATUS"
 msgstr "Prévia do cômodo"
 
@@ -123,8 +124,38 @@ msgstr "Uma lembrança do cartaz que você montou com Davi."
 msgid "MEMORY_LAKE_CREATURE"
 msgstr "Uma lembrança da história que Dona Nataliana contou sobre o lago."
 
+# CH-04 puzzle
 msgid "ACTIVITY_DAVI_INTRO"
 msgstr "Davi precisa de ajuda para montar o cartaz do espetáculo."
 
+# CH-05 hidden objects
 msgid "ACTIVITY_NATALIANA_INTRO"
 msgstr "Dona Nataliana quer ajuda para encontrar objetos da sua história sobre o lago."
+
+# Shared activity flow
+msgid "SHELL_ACTIVITY_BACK"
+msgstr "Voltar"
+
+msgid "SHELL_ACTIVITY_PLAY"
+msgstr "Jogar"
+
+msgid "SHELL_ACTIVITY_UNAVAILABLE"
+msgstr "Esta atividade está indisponível."
+
+msgid "SHELL_ACTIVITY_SAVING"
+msgstr "Salvando o progresso…"
+
+msgid "SHELL_ACTIVITY_REWARD"
+msgstr "Você ganhou: %s"
+
+msgid "SHELL_ACTIVITY_ALREADY_REWARDED"
+msgstr "Você já ganhou a lembrança desta atividade."
+
+msgid "SHELL_ACTIVITY_NO_SESSION"
+msgstr "Volte ao menu para abrir um jogo salvo."
+
+msgid "SHELL_ACTIVITY_SAVE_FAILED"
+msgstr "Não foi possível salvar o progresso."
+
+msgid "SHELL_ACTIVITY_RETRY"
+msgstr "Tentar salvar"

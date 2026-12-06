@@ -27,7 +27,7 @@ func continue_game() -> Error:
 	var error := await _repository.load_state()
 	_state = _repository.loaded_state if error == OK else null
 	if error == ERR_BUSY:
-		await _reload_after_conflict()
+		await _reload_active_snapshot()
 	_busy = false
 	return error
 
@@ -42,7 +42,7 @@ func start_new_game(confirmed_token: String = "") -> Error:
 	_busy = true
 	var error := await _start_new_game(confirmed_token)
 	if error == ERR_BUSY:
-		await _reload_after_conflict()
+		await _reload_active_snapshot()
 	_busy = false
 	return error
 
@@ -80,10 +80,16 @@ func complete_activity(activity_id: StringName) -> Error:
 	var activity := _catalog.find_activity(activity_id)
 	if activity == null:
 		return ERR_INVALID_PARAMETER
-	if _state.completed_activity_ids.has(activity_id):
-		return ERR_ALREADY_EXISTS
 
 	_busy = true
+	if _state.completed_activity_ids.has(activity_id):
+		# Another tab may have replaced the save since this session earned it.
+		await _reload_active_snapshot()
+		_busy = false
+		if _state != null and _state.completed_activity_ids.has(activity_id):
+			return ERR_ALREADY_EXISTS
+		return ERR_BUSY
+
 	var next := SaveState.decode(_state.encode(), _catalog)
 	next.revision += 1
 	next.completed_activity_ids.append(activity_id)
@@ -92,12 +98,12 @@ func complete_activity(activity_id: StringName) -> Error:
 	if error == OK:
 		_state = next
 	elif error == ERR_BUSY:
-		await _reload_after_conflict()
+		await _reload_active_snapshot()
 	_busy = false
 	return error
 
 
-func _reload_after_conflict() -> void:
+func _reload_active_snapshot() -> void:
 	var was_active := _state != null
 	var result := await _repository.load_state(false)
 	_state = _repository.loaded_state if was_active and result == OK else null

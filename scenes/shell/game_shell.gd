@@ -9,7 +9,8 @@ signal continue_requested
 @onready var _header: PanelContainer = %Header
 @onready var _menu: Control = %MainMenu
 @onready var _home: Control = %Home
-@onready var _neighborhood: Control = %Neighborhood
+@onready var _neighborhood: NeighborhoodView = %Neighborhood
+@onready var _activity_flow: ActivityFlow = %ActivityFlow
 @onready var _settings: Control = %SettingsPanel
 @onready var _continue_button: Button = _menu.get_node("%ContinueButton")
 @onready var _new_game_button: Button = _menu.get_node("%NewGameButton")
@@ -35,6 +36,9 @@ func _ready() -> void:
 	_continue_button.pressed.connect(_continue_game)
 	_home.get_node("%ToNeighborhood").pressed.connect(_show_screen.bind(_neighborhood, "%ToHome"))
 	_neighborhood.get_node("%ToHome").pressed.connect(show_home)
+	_neighborhood.populate(catalog.activities)
+	_neighborhood.activity_requested.connect(_open_activity)
+	_activity_flow.exit_requested.connect(_close_activity)
 	var header_settings: Button = _header.get_node("Bar/SettingsButton")
 	_menu_settings.pressed.connect(_open_settings.bind(_menu_settings))
 	header_settings.pressed.connect(_open_settings.bind(header_settings))
@@ -58,6 +62,31 @@ func set_continue_available(available: bool) -> void:
 
 func show_home() -> void:
 	_show_screen(_home, "%ToNeighborhood")
+
+
+func _open_activity(activity_id: StringName) -> void:
+	if _current_screen != _neighborhood:
+		return
+	var activity := catalog.find_activity(activity_id)
+	if activity == null or activity.minigame_scene == null:
+		return
+	var reward := catalog.find_item(activity.reward_item_id)
+	if reward == null:
+		return
+	_activity_flow.present(activity, reward, _session)
+	_show_screen(_activity_flow, "%Primary")
+
+
+func _close_activity(activity_id: StringName) -> void:
+	if not _session.snapshot().is_empty():
+		_show_screen(_neighborhood, "%ToHome")
+		_neighborhood.focus_activity(activity_id)
+		return
+	_show_screen(_menu, "%NewGameButton")
+	_set_menu_busy()
+	await _session.refresh_save()
+	_update_save_status()
+	(_menu_settings if _new_game_button.disabled else _new_game_button).grab_focus()
 
 
 func _request_new_game() -> void:
@@ -181,6 +210,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _settings.visible and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_close_settings()
+	elif _current_screen == _activity_flow and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_activity_flow.request_back()
 
 
 func _resize_layout() -> void:
