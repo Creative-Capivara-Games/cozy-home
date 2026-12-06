@@ -1,6 +1,6 @@
 # Agent instructions — Cozy Home POC
 
-Scope: this dedicated repository. Do not modify other repositories, organization settings or shared assets without explicit approval. Follow Conventional Commits. Use English identifiers, code, commits and issue titles; user-facing text externalized. Read README and docs before implementing. Keep changes small; do not merge PRs automatically.
+Scope: this dedicated repository. Do not modify other repositories, organization settings or shared assets without explicit approval. Follow Conventional Commits. Use English identifiers, code, commits and issue titles. Brazilian Portuguese (`pt_BR`) is the game's default and source language from the next implementation task onward; externalize all user-facing text using stable keys. Do not create additional language translations or a language selector until the final localization stage. Read README and docs before implementing. Keep changes small; do not merge PRs automatically.
 
 ## Implementation rules
 - Godot 4.x, GDScript typed where practical; Compatibility renderer; test Web early.
@@ -8,6 +8,7 @@ Scope: this dedicated repository. Do not modify other repositories, organization
 - Touch and mouse share one interaction path; no hover-only or keyboard-only critical actions. Handle cancellation, resize and touch scrolling.
 - Each minigame owns its mechanics; reports completion through a stable contract, never modifies inventory/save directly. Unique reward granting is idempotent.
 - Stable IDs for content and save data; version save schema; validate IDs and coordinates.
+- Author UI, dialogue, item names, activity text and player-facing messages in natural Brazilian Portuguese. Use Godot translation catalogs and stable semantic keys, not localized strings as IDs or logic. Keep layouts flexible for future text expansion. Migrate the initial English shell to pt_BR at the next implementation gate with matching Web OCR assertions; stage protected test changes separately before the preview-eligible runtime change. Preserve existing smoke coverage and the bootstrap fixture.
 - Prefer the simplest working implementation; no speculative systems, plugin dependencies or over-generalization.
 - Do not add networking, ads, economy, open world, procedural stories or elaborate animation to week one.
 - Record all decisions that deviate from scope, including engine version, layout and tool selection.

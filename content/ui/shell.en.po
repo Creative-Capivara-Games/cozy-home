@@ -1,0 +1,67 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en\n"
+
+msgid "SHELL_TITLE"
+msgstr "Cozy Home"
+
+msgid "SHELL_WELCOME"
+msgstr "Welcome to Vila do Ipê"
+
+msgid "SHELL_NEW_GAME"
+msgstr "New Game"
+
+msgid "SHELL_CONTINUE"
+msgstr "Continue"
+
+msgid "SHELL_NO_SAVE"
+msgstr "No saved game yet"
+
+msgid "SHELL_SETTINGS"
+msgstr "Settings"
+
+msgid "SHELL_HOME"
+msgstr "Home"
+
+msgid "SHELL_ROOM_STATUS"
+msgstr "Room preview · Placeholder"
+
+msgid "SHELL_INVENTORY"
+msgstr "Inventory"
+
+msgid "SHELL_INVENTORY_STATUS"
+msgstr "Your keepsakes will appear here."
+
+msgid "SHELL_NEIGHBORHOOD"
+msgstr "Neighborhood"
+
+msgid "SHELL_DAVI"
+msgstr "Davi"
+
+msgid "SHELL_DAVI_ACTIVITY"
+msgstr "The Show Poster"
+
+msgid "SHELL_ENCOUNTER_STATUS"
+msgstr "Encounter preview"
+
+msgid "SHELL_NATALIANA"
+msgstr "Dona Nataliana"
+
+msgid "SHELL_NATALIANA_ACTIVITY"
+msgstr "The Lake Creature"
+
+msgid "SHELL_AUDIO"
+msgstr "Audio"
+
+msgid "SHELL_AUDIO_STATUS"
+msgstr "Music and sound controls are coming later."
+
+msgid "SHELL_CLOSE"
+msgstr "Close"
+
+msgid "SHELL_BACK_HOME"
+msgstr "Back to Home"
+
+msgid "SHELL_VISIT_NEIGHBORHOOD"
+msgstr "Visit Neighborhood"
