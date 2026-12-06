@@ -1,0 +1,123 @@
+[gd_resource type="Resource" script_class="ContentCatalog" load_steps=22 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/content_catalog.gd" id="Catalog"]
+[ext_resource type="Script" path="res://scripts/domain/item_definition.gd" id="Item"]
+[ext_resource type="Script" path="res://scripts/domain/surface_definition.gd" id="Surface"]
+[ext_resource type="Script" path="res://scripts/domain/room_definition.gd" id="Room"]
+[ext_resource type="Script" path="res://scripts/domain/activity_definition.gd" id="Activity"]
+[ext_resource type="Script" path="res://scripts/domain/puzzle_config.gd" id="Puzzle"]
+[ext_resource type="Script" path="res://scripts/domain/search_config.gd" id="Search"]
+
+[sub_resource type="Resource" id="sofa"]
+script = ExtResource("Item")
+item_id = &"sofa"
+name_key = &"ITEM_SOFA"
+size = Vector2i(52, 27)
+anchor = Vector2(26, 27)
+allowed_surface_types = Array[StringName]([&"floor"])
+
+[sub_resource type="Resource" id="fixed_shelf"]
+script = ExtResource("Item")
+item_id = &"fixed_shelf"
+name_key = &"ITEM_FIXED_SHELF"
+size = Vector2i(42, 15)
+anchor = Vector2(21, 15)
+allowed_surface_types = Array[StringName]([])
+
+[sub_resource type="Resource" id="plant"]
+script = ExtResource("Item")
+item_id = &"plant"
+name_key = &"ITEM_PLANT"
+size = Vector2i(16, 25)
+anchor = Vector2(8, 25)
+allowed_surface_types = Array[StringName]([&"floor", &"shelf"])
+
+[sub_resource type="Resource" id="floor_lamp"]
+script = ExtResource("Item")
+item_id = &"floor_lamp"
+name_key = &"ITEM_FLOOR_LAMP"
+size = Vector2i(16, 41)
+anchor = Vector2(8, 41)
+allowed_surface_types = Array[StringName]([&"floor"])
+
+[sub_resource type="Resource" id="framed_show_poster"]
+script = ExtResource("Item")
+item_id = &"framed_show_poster"
+name_key = &"ITEM_FRAMED_SHOW_POSTER"
+size = Vector2i(25, 33)
+anchor = Vector2(12, 0)
+allowed_surface_types = Array[StringName]([&"wall"])
+memory_key = &"MEMORY_SHOW_POSTER"
+
+[sub_resource type="Resource" id="vintage_figure"]
+script = ExtResource("Item")
+item_id = &"vintage_figure"
+name_key = &"ITEM_VINTAGE_FIGURE"
+size = Vector2i(12, 14)
+anchor = Vector2(6, 14)
+allowed_surface_types = Array[StringName]([&"shelf"])
+memory_key = &"MEMORY_LAKE_CREATURE"
+
+[sub_resource type="Resource" id="region_floor"]
+script = ExtResource("Surface")
+surface_id = &"floor"
+surface_type = &"floor"
+region = Rect2(0, 115, 180, 65)
+layer = 2
+
+[sub_resource type="Resource" id="region_wall"]
+script = ExtResource("Surface")
+surface_id = &"wall"
+surface_type = &"wall"
+region = Rect2(0, 0, 180, 115)
+layer = 0
+
+[sub_resource type="Resource" id="region_shelf"]
+script = ExtResource("Surface")
+surface_id = &"shelf"
+surface_type = &"shelf"
+region = Rect2(120, 80, 42, 8)
+layer = 1
+
+[sub_resource type="Resource" id="living_room"]
+script = ExtResource("Room")
+room_id = &"living_room"
+name_key = &"ROOM_LIVING_ROOM"
+bounds = Rect2(0, 0, 180, 180)
+starter_item_ids = Array[StringName]([&"sofa", &"fixed_shelf", &"plant", &"floor_lamp"])
+fixed_item_ids = Array[StringName]([&"fixed_shelf"])
+surfaces = Array[ExtResource("Surface")]([SubResource("region_floor"), SubResource("region_wall"), SubResource("region_shelf")])
+
+[sub_resource type="Resource" id="poster_puzzle"]
+script = ExtResource("Puzzle")
+pieces = Vector2i(3, 2)
+
+[sub_resource type="Resource" id="lake_search"]
+script = ExtResource("Search")
+required_target_ids = Array[StringName]([&"lantern", &"book", &"magnifying_glass"])
+
+[sub_resource type="Resource" id="davi_show_poster"]
+script = ExtResource("Activity")
+activity_id = &"davi_show_poster"
+npc_id = &"davi"
+npc_name_key = &"SHELL_DAVI"
+title_key = &"SHELL_DAVI_ACTIVITY"
+intro_key = &"ACTIVITY_DAVI_INTRO"
+reward_item_id = &"framed_show_poster"
+config = SubResource("poster_puzzle")
+
+[sub_resource type="Resource" id="nataliana_lake_creature"]
+script = ExtResource("Activity")
+activity_id = &"nataliana_lake_creature"
+npc_id = &"dona_nataliana"
+npc_name_key = &"SHELL_NATALIANA"
+title_key = &"SHELL_NATALIANA_ACTIVITY"
+intro_key = &"ACTIVITY_NATALIANA_INTRO"
+reward_item_id = &"vintage_figure"
+config = SubResource("lake_search")
+
+[resource]
+script = ExtResource("Catalog")
+room = SubResource("living_room")
+items = Array[ExtResource("Item")]([SubResource("sofa"), SubResource("fixed_shelf"), SubResource("plant"), SubResource("floor_lamp"), SubResource("framed_show_poster"), SubResource("vintage_figure")])
+activities = Array[ExtResource("Activity")]([SubResource("davi_show_poster"), SubResource("nataliana_lake_creature")])

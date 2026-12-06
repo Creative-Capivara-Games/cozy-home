@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scenes/shell/game_shell.gd" id="Shell"]
 [ext_resource type="Theme" path="res://scenes/ui/cozy_shell.tres" id="Theme"]
@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/home/home.tscn" id="Home"]
 [ext_resource type="PackedScene" path="res://scenes/activities/neighborhood.tscn" id="Neighborhood"]
 [ext_resource type="PackedScene" path="res://scenes/ui/settings_panel.tscn" id="Settings"]
+[ext_resource type="Resource" path="res://content/first_slice.tres" id="Catalog"]
 
 [node name="GameShell" type="Control"]
 layout_mode = 3
@@ -17,6 +18,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("Theme")
 script = ExtResource("Shell")
+catalog = ExtResource("Catalog")
 
 [node name="Backdrop" type="Control" parent="."]
 layout_mode = 1

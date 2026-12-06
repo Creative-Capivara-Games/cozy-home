@@ -3,6 +3,8 @@ extends Control
 signal new_game_requested
 signal continue_requested
 
+@export var catalog: ContentCatalog
+
 @onready var _layout: VBoxContainer = %Layout
 @onready var _header: PanelContainer = %Header
 @onready var _menu: Control = %MainMenu
@@ -10,25 +12,40 @@ signal continue_requested
 @onready var _neighborhood: Control = %Neighborhood
 @onready var _settings: Control = %SettingsPanel
 @onready var _continue_button: Button = _menu.get_node("%ContinueButton")
+@onready var _new_game_button: Button = _menu.get_node("%NewGameButton")
+@onready var _menu_settings: Button = _menu.get_node("%SettingsButton")
 @onready var _no_save: Label = _menu.get_node("%NoSave")
 
 var _current_screen: Control
 var _settings_opener: Button
+var _repository: SaveRepository
+var _session: GameSession
+var _reset_dialog: ConfirmationDialog
+var _reset_token := ""
+
+
+func _enter_tree() -> void:
+	TranslationServer.set_locale("pt_BR")
 
 
 func _ready() -> void:
-	_menu.get_node("%NewGameButton").pressed.connect(_start_new_game)
-	_continue_button.pressed.connect(continue_requested.emit)
+	_repository = SaveRepository.new(catalog)
+	_session = GameSession.new(catalog, _repository)
+	_new_game_button.pressed.connect(_request_new_game)
+	_continue_button.pressed.connect(_continue_game)
 	_home.get_node("%ToNeighborhood").pressed.connect(_show_screen.bind(_neighborhood, "%ToHome"))
 	_neighborhood.get_node("%ToHome").pressed.connect(show_home)
-	var menu_settings: Button = _menu.get_node("%SettingsButton")
 	var header_settings: Button = _header.get_node("Bar/SettingsButton")
-	menu_settings.pressed.connect(_open_settings.bind(menu_settings))
+	_menu_settings.pressed.connect(_open_settings.bind(_menu_settings))
 	header_settings.pressed.connect(_open_settings.bind(header_settings))
 	_settings.get_node("%CloseSettings").pressed.connect(_close_settings)
 	resized.connect(_resize_layout)
 	_resize_layout()
 	_show_screen(_menu, "%NewGameButton")
+	_set_menu_busy()
+	await _session.refresh_save()
+	_update_save_status()
+	(_menu_settings if _new_game_button.disabled else _new_game_button).grab_focus()
 
 
 func set_continue_available(available: bool) -> void:
@@ -43,9 +60,97 @@ func show_home() -> void:
 	_show_screen(_home, "%ToNeighborhood")
 
 
-func _start_new_game() -> void:
+func _request_new_game() -> void:
+	if _reset_dialog != null and _reset_dialog.visible:
+		return
+	_reset_token = _session.replacement_token()
+	if _reset_token.is_empty():
+		await _start_new_game()
+		return
+	if _reset_dialog == null:
+		_reset_dialog = ConfirmationDialog.new()
+		_reset_dialog.hide()
+		_reset_dialog.title = tr("SHELL_NEW_GAME")
+		_reset_dialog.dialog_text = tr("SHELL_RESET_PROMPT")
+		_reset_dialog.dialog_autowrap = true
+		_reset_dialog.ok_button_text = tr("SHELL_RESET_CONFIRM")
+		_reset_dialog.cancel_button_text = tr("SHELL_CANCEL")
+		_reset_dialog.confirmed.connect(_confirm_new_game)
+		_reset_dialog.canceled.connect(_cancel_new_game)
+		add_child(_reset_dialog)
+	_reset_dialog.popup_centered()
+	_reset_dialog.get_cancel_button().grab_focus()
+
+
+func _confirm_new_game() -> void:
+	var confirmed_token := _reset_token
+	_reset_token = ""
+	if not confirmed_token.is_empty():
+		await _start_new_game(confirmed_token)
+
+
+func _cancel_new_game() -> void:
+	_reset_token = ""
+	_new_game_button.grab_focus()
+
+
+func _start_new_game(confirmed_token: String = "") -> void:
 	new_game_requested.emit()
-	show_home()
+	_set_menu_busy()
+	var result := await _session.start_new_game(confirmed_token)
+	_finish_game_request(result)
+
+
+func _continue_game() -> void:
+	continue_requested.emit()
+	_set_menu_busy()
+	var result := await _session.continue_game()
+	_finish_game_request(result)
+
+
+func _finish_game_request(result: Error) -> void:
+	_update_save_status(result)
+	if result == OK:
+		show_home()
+
+
+func _set_menu_busy() -> void:
+	set_continue_available(false)
+	_new_game_button.disabled = true
+	_menu_settings.disabled = true
+	_no_save.text = "SHELL_SAVE_LOADING"
+
+
+func _update_save_status(result: Error = OK) -> void:
+	var status := _repository.status
+	set_continue_available(status in [SaveRepository.Status.READY, SaveRepository.Status.RECOVERED])
+	_menu_settings.disabled = false
+	_new_game_button.disabled = status == SaveRepository.Status.NEWER
+	_new_game_button.mouse_default_cursor_shape = (
+		Control.CURSOR_ARROW if _new_game_button.disabled else Control.CURSOR_POINTING_HAND
+	)
+	match status:
+		SaveRepository.Status.MISSING:
+			_no_save.text = "SHELL_NO_SAVE"
+		SaveRepository.Status.READY:
+			_no_save.text = "SHELL_SAVE_AVAILABLE"
+			_no_save.show()
+		SaveRepository.Status.RECOVERED:
+			_no_save.text = "SHELL_SAVE_RECOVERED"
+			_no_save.show()
+		SaveRepository.Status.CORRUPT:
+			_no_save.text = "SHELL_SAVE_CORRUPT"
+		SaveRepository.Status.NEWER:
+			_no_save.text = "SHELL_SAVE_NEWER"
+		SaveRepository.Status.UNAVAILABLE:
+			_no_save.text = "SHELL_SAVE_UNAVAILABLE"
+	if result in [ERR_UNAVAILABLE, ERR_CANT_OPEN, ERR_CANT_CREATE, ERR_FILE_CANT_WRITE]:
+		_no_save.text = "SHELL_SAVE_UNAVAILABLE"
+		_no_save.show()
+	elif result in [ERR_BUSY, ERR_ALREADY_EXISTS] \
+			and status not in [SaveRepository.Status.NEWER, SaveRepository.Status.UNAVAILABLE]:
+		_no_save.text = "SHELL_SAVE_CHANGED"
+		_no_save.show()
 
 
 func _show_screen(screen: Control, first_action: NodePath) -> void:

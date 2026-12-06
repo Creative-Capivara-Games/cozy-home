@@ -1,0 +1,130 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt_BR\n"
+
+msgid "SHELL_TITLE"
+msgstr "Cozy Home"
+
+msgid "SHELL_WELCOME"
+msgstr "Boas-vindas à Vila do Ipê"
+
+msgid "SHELL_NEW_GAME"
+msgstr "Novo jogo"
+
+msgid "SHELL_CONTINUE"
+msgstr "Continuar"
+
+msgid "SHELL_NO_SAVE"
+msgstr "Nenhum jogo salvo"
+
+msgid "SHELL_SETTINGS"
+msgstr "Configurações"
+
+msgid "SHELL_HOME"
+msgstr "Casa"
+
+msgid "SHELL_ROOM_STATUS"
+msgstr "Prévia do cômodo"
+
+msgid "SHELL_INVENTORY"
+msgstr "Inventário"
+
+msgid "SHELL_INVENTORY_STATUS"
+msgstr "Suas lembranças vão aparecer aqui."
+
+msgid "SHELL_NEIGHBORHOOD"
+msgstr "Vizinhança"
+
+msgid "SHELL_DAVI"
+msgstr "Davi"
+
+msgid "SHELL_DAVI_ACTIVITY"
+msgstr "O cartaz do espetáculo"
+
+msgid "SHELL_ENCOUNTER_STATUS"
+msgstr "Prévia do encontro"
+
+msgid "SHELL_NATALIANA"
+msgstr "Dona Nataliana"
+
+msgid "SHELL_NATALIANA_ACTIVITY"
+msgstr "A criatura do lago"
+
+msgid "SHELL_AUDIO"
+msgstr "Áudio"
+
+msgid "SHELL_AUDIO_STATUS"
+msgstr "Os controles de som chegam depois."
+
+msgid "SHELL_CLOSE"
+msgstr "Fechar"
+
+msgid "SHELL_BACK_HOME"
+msgstr "Casa"
+
+msgid "SHELL_VISIT_NEIGHBORHOOD"
+msgstr "Visitar vizinhança"
+
+msgid "SHELL_SAVE_LOADING"
+msgstr "Verificando o jogo salvo…"
+
+msgid "SHELL_SAVE_RECOVERED"
+msgstr "Progresso recuperado"
+
+msgid "SHELL_SAVE_AVAILABLE"
+msgstr "Jogo salvo neste dispositivo"
+
+msgid "SHELL_SAVE_CORRUPT"
+msgstr "O jogo salvo está danificado."
+
+msgid "SHELL_SAVE_NEWER"
+msgstr "Jogo salvo em uma versão mais recente."
+
+msgid "SHELL_SAVE_UNAVAILABLE"
+msgstr "Armazenamento indisponível"
+
+msgid "SHELL_SAVE_CHANGED"
+msgstr "O jogo salvo mudou. Tente novamente."
+
+msgid "SHELL_RESET_PROMPT"
+msgstr "Começar um novo jogo substitui o progresso salvo neste dispositivo."
+
+msgid "SHELL_RESET_CONFIRM"
+msgstr "Começar novo jogo"
+
+msgid "SHELL_CANCEL"
+msgstr "Cancelar"
+
+msgid "ROOM_LIVING_ROOM"
+msgstr "Sala"
+
+msgid "ITEM_SOFA"
+msgstr "Sofá"
+
+msgid "ITEM_FIXED_SHELF"
+msgstr "Prateleira"
+
+msgid "ITEM_PLANT"
+msgstr "Planta em vaso"
+
+msgid "ITEM_FLOOR_LAMP"
+msgstr "Luminária de piso"
+
+msgid "ITEM_FRAMED_SHOW_POSTER"
+msgstr "Cartaz emoldurado"
+
+msgid "ITEM_VINTAGE_FIGURE"
+msgstr "Estatueta antiga"
+
+msgid "MEMORY_SHOW_POSTER"
+msgstr "Uma lembrança do cartaz que você montou com Davi."
+
+msgid "MEMORY_LAKE_CREATURE"
+msgstr "Uma lembrança da história que Dona Nataliana contou sobre o lago."
+
+msgid "ACTIVITY_DAVI_INTRO"
+msgstr "Davi precisa de ajuda para montar o cartaz do espetáculo."
+
+msgid "ACTIVITY_NATALIANA_INTRO"
+msgstr "Dona Nataliana quer ajuda para encontrar objetos da sua história sobre o lago."
