@@ -114,6 +114,9 @@ func _update_save_status(result: Error = OK) -> void:
 	match status:
 		SaveRepository.Status.MISSING:
 			_no_save.text = "SHELL_NO_SAVE"
+		SaveRepository.Status.READY:
+			_no_save.text = "SHELL_SAVE_AVAILABLE"
+			_no_save.show()
 		SaveRepository.Status.RECOVERED:
 			_no_save.text = "SHELL_SAVE_RECOVERED"
 			_no_save.show()

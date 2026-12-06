@@ -72,6 +72,9 @@ msgstr "Verificando o jogo salvo…"
 msgid "SHELL_SAVE_RECOVERED"
 msgstr "Progresso recuperado"
 
+msgid "SHELL_SAVE_AVAILABLE"
+msgstr "Jogo salvo neste dispositivo"
+
 msgid "SHELL_SAVE_CORRUPT"
 msgstr "O jogo salvo está danificado."
 
