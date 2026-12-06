@@ -53,6 +53,9 @@ func _run() -> void:
 			await _check_continue()
 			var domain := preload("res://tests/ch02_domain.gd").new()
 			await domain.run(_expect)
+			preload("res://tests/placement_contract.gd").new().run(_expect)
+			var activity := preload("res://tests/activity_integration.gd").new()
+			await activity.run(self, _expect)
 	quit(1 if failures else 0)
 
 
