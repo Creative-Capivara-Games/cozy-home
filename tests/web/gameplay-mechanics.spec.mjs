@@ -90,16 +90,20 @@ test('room persists a valid mouse or touch drop across reload', async ({ page, i
   const errors = [];
   await start(page, errors);
   await action(page, isMobile, 'Novo jogo');
-  let room = await bounds(page, '69483c');
+  let room = await bounds(page, '6e4a3d');
   let grip = await bounds(page, 'b66664');
   const current = await readState(page);
   await drag(page, isMobile, at(grip, 0.5, 0.5), at(room, 0.43, 0.35));
   expect(await readState(page)).toEqual(current);
   if (isMobile) {
+    room = await bounds(page, '6e4a3d');
+    grip = await bounds(page, 'b66664');
     await drag(page, true, at(grip, 0.5, 0.5), at(room, 0.43, 0.86), { cancel: true });
     expect(await readState(page)).toEqual(current);
   }
 
+  room = await bounds(page, '6e4a3d');
+  grip = await bounds(page, 'b66664');
   await drag(page, isMobile, at(grip, 0.5, 0.5), at(room, 0.43, 0.86));
   await expect.poll(async () => (await readState(page)).placements).toMatchObject([
     { item_id: 'sofa', surface_id: 'floor', order: 0 },
@@ -109,9 +113,10 @@ test('room persists a valid mouse or touch drop across reload', async ({ page, i
   await info.attach('room-placed', { body: await page.screenshot(), contentType: 'image/png' });
 
   if (isMobile) await page.setViewportSize({ width: 844, height: 390 });
-  await page.goto('/');
+  await page.reload();
+  await expect(page.locator('canvas')).toBeVisible();
   await action(page, isMobile, 'Continuar');
-  room = await bounds(page, '69483c');
+  room = await bounds(page, '6e4a3d');
   grip = await bounds(page, 'b66664');
   expect(grip.top).toBeGreaterThan(room.top + room.height / 2);
   expect(grip.left + grip.width).toBeLessThan(room.left + room.width);
@@ -122,13 +127,14 @@ test('room persists a valid mouse or touch drop across reload', async ({ page, i
 test('room scrolls on touch outside the drag grips', async ({ page, isMobile }) => {
   test.skip(!isMobile || !runtime('scenes/home/decoration_home.gd'), 'CH-03 touch scroll needs a mobile runtime');
   const errors = [];
-  await page.setViewportSize({ width: 390, height: 620 });
+  await page.setViewportSize({ width: 844, height: 390 });
   await start(page, errors);
   await action(page, true, 'Novo jogo');
-  const name = (await canvasLabels(page, ['Sofá'], ['Sofá'], 'por'))('Sofá');
+  const sofa = at(await bounds(page, 'b66664'), 0.5, 0.5);
+  const name = { x: Math.round((sofa.x + 810) / 2), y: sofa.y };
   const untouched = await readState(page);
-  await drag(page, true, name, { x: name.x, y: name.y - 130 });
-  await canvasLabels(page, ['Luminária'], [], 'por');
+  await drag(page, true, name, { x: name.x, y: name.y - 135 });
+  await bounds(page, 'e6b866');
   expect(await readState(page)).toEqual(untouched);
   expect(errors).toEqual([]);
 });
