@@ -1,0 +1,74 @@
+import { spawnSync } from 'node:child_process';
+import { expect } from '@playwright/test';
+
+function normalize(text) {
+  return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+
+export async function canvasLabels(page, labels, actions = [], language = 'eng') {
+  const canvas = page.locator('canvas');
+  let matches;
+  await expect.poll(async () => {
+    // The Web canvas fills the viewport and can resize during startup.
+    const png = await page.screenshot({ scale: 'css', timeout: 5_000 });
+    const ocr = spawnSync('tesseract', ['stdin', 'stdout', '-l', language, '--psm', '11', 'tsv'], {
+      input: png, encoding: 'utf8', timeout: 5_000,
+    });
+    if (ocr.error) throw ocr.error;
+    expect(ocr.status, ocr.stderr).toBe(0);
+    const rows = ocr.stdout.split('\n').map(row => row.split('\t'));
+    const lines = new Map();
+    for (const row of rows.filter(row => row[0] === '5')) {
+      const label = normalize(row[11] ?? '');
+      if (!label) continue;
+      const key = row.slice(1, 5).join('/');
+      const line = lines.get(key) ?? [];
+      line.push({ label, x: Number(row[6]), y: Number(row[7]), w: Number(row[8]), h: Number(row[9]) });
+      lines.set(key, line);
+    }
+
+    matches = new Map(labels.map(label => [label, []]));
+    for (const line of lines.values()) {
+      const words = line.flatMap(box => box.label.split(' ').map(label => ({ ...box, label })));
+      for (const label of labels) {
+        const wanted = normalize(label).split(' ');
+        for (let i = 0; i <= words.length - wanted.length; i++) {
+          if (!wanted.every((word, j) => words[i + j].label === word)) continue;
+          const first = words[i];
+          const last = words[i + wanted.length - 1];
+          matches.get(label).push({ x: (first.x + last.x + last.w) / 2, y: first.y + first.h / 2 });
+        }
+      }
+    }
+    const unresolved = labels.filter(label => matches.get(label).length === 0);
+    if (unresolved.length) return unresolved;
+
+    // GDScript controls advertise their standard pointing-hand cursor on Web.
+    // Headings may share the same text; cursor probes never click the canvas.
+    for (const label of actions) {
+      const targets = [];
+      for (const point of matches.get(label)) {
+        await page.mouse.move(point.x, point.y);
+        const cursor = await canvas.evaluate(async element => {
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          return getComputedStyle(element).cursor;
+        });
+        if (cursor === 'pointer') targets.push(point);
+      }
+      if (targets.length !== 1) unresolved.push(`${label}: ${targets.length} interactive matches`);
+      matches.set(label, targets);
+    }
+    return unresolved;
+  }, { timeout: 20_000, message: 'Expected visible canvas labels and unambiguous actions' }).toEqual([]);
+  return label => {
+    const points = matches.get(label);
+    expect(points, `Expected one target for "${label}"`).toHaveLength(1);
+    return points[0];
+  };
+}
+
+export async function tapOrClick(page, isMobile, point) {
+  if (isMobile) await page.touchscreen.tap(point.x, point.y);
+  else await page.mouse.click(point.x, point.y);
+}

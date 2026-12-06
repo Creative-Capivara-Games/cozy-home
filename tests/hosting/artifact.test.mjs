@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { packedEntryScene } from '../../tools/hosting/entry-scene.mjs';
+import { packedEntryScene, packedShellLocale } from '../../tools/hosting/entry-scene.mjs';
 
 const artifact = fileURLToPath(new URL('../../tools/hosting/artifact.mjs', import.meta.url));
 const bootstrap = 'scenes/shell/bootstrap.tscn';
@@ -58,6 +58,22 @@ test('rejects unknown, ambiguous and non-runtime packed scenes', () => {
   assert.throws(() => packedEntryScene(fixturePack(shell, ['experiments/concept.png'])), /Non-runtime resource/);
   assert.throws(() => packedEntryScene(fixturePack(shell, ['tests/fixture.tscn'])), /Non-runtime resource/);
   assert.throws(() => packedEntryScene(fixturePack(bootstrap).subarray(0, -1)), /Invalid pack path length/);
+});
+
+test('requires the Portuguese shell and first-slice content to ship together', () => {
+  const english = 'content/ui/shell.en.po';
+  const portuguese = 'content/ui/shell.pt_BR.po';
+  const catalog = 'content/first_slice.tres';
+  assert.equal(packedShellLocale(fixturePack(shell, [english])), 'en');
+  for (const path of [catalog, catalog + '.remap']) {
+    assert.equal(packedShellLocale(fixturePack(shell, [portuguese, path])), 'pt_BR');
+  }
+  for (const paths of [[], [english, portuguese, catalog]]) {
+    assert.throws(() => packedShellLocale(fixturePack(shell, paths)), /exactly one supported shell catalog/);
+  }
+  for (const paths of [[portuguese], [english, catalog]]) {
+    assert.throws(() => packedShellLocale(fixturePack(shell, paths)), /must ship together/);
+  }
 });
 
 test('trusted verifier rejects relabeling a shell artifact as bootstrap even with a matching manifest', t => {

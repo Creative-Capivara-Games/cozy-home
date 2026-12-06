@@ -2,6 +2,9 @@ extends SceneTree
 
 const BOOTSTRAP_SCENE := "res://scenes/shell/bootstrap.tscn"
 const SHELL_SCENE := "res://scenes/shell/game_shell.tscn"
+const ENGLISH_CATALOG := "res://content/ui/shell.en.po"
+const PORTUGUESE_CATALOG := "res://content/ui/shell.pt_BR.po"
+const FIRST_SLICE := "res://content/first_slice.tres"
 
 var failures: int = 0
 
@@ -29,10 +32,27 @@ func _run() -> void:
 		return
 	_check_bootstrap()
 	if entry == SHELL_SCENE:
+		var translations: PackedStringArray = ProjectSettings.get_setting(
+				"internationalization/locale/translations", PackedStringArray())
+		var has_saves := translations == PackedStringArray([PORTUGUESE_CATALOG])
+		var expected := PORTUGUESE_CATALOG if has_saves else ENGLISH_CATALOG
+		if translations != PackedStringArray([expected]) or not FileAccess.file_exists(expected) \
+				or ResourceLoader.exists(FIRST_SLICE) != has_saves:
+			push_error("The shell must select either the CH-01 catalog or the CH-02 catalog with first-slice content.")
+			quit(1)
+			return
+		if has_saves and not _has_isolated_profile():
+			push_error("Run tools/build.sh test to give save tests a temporary user directory.")
+			quit(1)
+			return
 		if not await _open_scene(SHELL_SCENE):
 			quit(1)
 			return
 		await _check_shell()
+		if has_saves:
+			await _check_continue()
+			var domain := preload("res://tests/ch02_domain.gd").new()
+			await domain.run(_expect)
 	quit(1 if failures else 0)
 
 
@@ -107,6 +127,23 @@ func _check_shell() -> void:
 	_expect(_visible("Neighborhood") and not _visible("Home"), "Home leads to Neighborhood")
 	await _click(_button("ToHome"))
 	_expect(_visible("Home") and not _visible("Neighborhood"), "Neighborhood leads back to Home")
+
+
+func _has_isolated_profile() -> bool:
+	var test_profile := OS.get_environment("COZY_HOME_TEST_PROFILE")
+	return not test_profile.is_empty() and OS.get_user_data_dir().begins_with(test_profile + "/") \
+			and not FileAccess.file_exists("user://player_save.json") \
+			and not FileAccess.file_exists("user://player_save.backup.json")
+
+
+func _check_continue() -> void:
+	_expect(FileAccess.file_exists("user://player_save.json"), "New Game writes the default save")
+	if not await _open_scene(SHELL_SCENE):
+		_expect(false, "The shell reopens with the save on disk")
+		return
+	_expect(_visible("MainMenu"), "The shell still opens on the menu with a save")
+	await _click(_button("ContinueButton"))
+	_expect(_visible("Home") and not _visible("MainMenu"), "Continue restores the saved game")
 
 
 func _check_settings(origin: String) -> void:
