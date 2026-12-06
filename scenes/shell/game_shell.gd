@@ -147,7 +147,8 @@ func _update_save_status(result: Error = OK) -> void:
 	if result in [ERR_UNAVAILABLE, ERR_CANT_OPEN, ERR_CANT_CREATE, ERR_FILE_CANT_WRITE]:
 		_no_save.text = "SHELL_SAVE_UNAVAILABLE"
 		_no_save.show()
-	elif result in [ERR_BUSY, ERR_ALREADY_EXISTS]:
+	elif result in [ERR_BUSY, ERR_ALREADY_EXISTS] \
+			and status not in [SaveRepository.Status.NEWER, SaveRepository.Status.UNAVAILABLE]:
 		_no_save.text = "SHELL_SAVE_CHANGED"
 		_no_save.show()
 
