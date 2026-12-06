@@ -6,8 +6,8 @@ const baseURL = remote || 'http://127.0.0.1:8766';
 export default defineConfig({
   testDir: './tests/web',
   fullyParallel: true,
-  // Keep independent WebGL boots from competing during the hosted smoke test.
-  workers: remote ? 1 : 2,
+  // Serialize software WebGL sessions to avoid screenshot timeouts on shared CI runners.
+  workers: 1,
   timeout: 60_000,
   forbidOnly: !!process.env.CI,
   reporter: [['list'], ['html', { open: 'never' }]],
