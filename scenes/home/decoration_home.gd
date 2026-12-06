@@ -60,7 +60,7 @@ func _refresh() -> void:
 func _layout_room() -> void:
 	cancel_interaction()
 	var viewport := get_viewport_rect().size
-	_room.custom_minimum_size.y = 182.0 if viewport.x < 580.0 and viewport.y > 415.0 else 125.0
+	_room.custom_minimum_size.y = 182.0 if viewport.x < 580.0 and viewport.y > 415.0 else 106.0
 
 
 func _add_inventory_item(item: ItemDefinition) -> void:

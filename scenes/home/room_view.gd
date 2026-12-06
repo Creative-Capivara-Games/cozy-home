@@ -79,7 +79,7 @@ func _draw() -> void:
 		return
 	var frame := image_rect()
 	var bounds := catalog.room.bounds
-	draw_rect(frame.grow(2.0), BORDER)
+	draw_rect(frame.grow(2.0), Color("#6e4a3d"))
 	var scale_factor := frame.size / bounds.size
 	draw_set_transform(frame.position - bounds.position * scale_factor, 0.0, scale_factor)
 	if catalog.room.background != null:
