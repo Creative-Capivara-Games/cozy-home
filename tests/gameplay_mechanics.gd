@@ -1,0 +1,314 @@
+extends RefCounted
+
+const CATALOG := preload("res://content/first_slice.tres")
+const HOME_CONTROLLER := "res://scenes/home/decoration_home.gd"
+const HOME_SCENE := "res://scenes/home/home.tscn"
+const PUZZLE_ID := &"davi_show_poster"
+const SEARCH_ID := &"nataliana_lake_creature"
+
+
+class FailingRepository extends SaveRepository:
+	var fail := false
+
+	func save(state: SaveState) -> Error:
+		if fail:
+			return ERR_CANT_CREATE
+		return await super.save(state)
+
+
+func run(tree: SceneTree, expect: Callable) -> void:
+	tree.current_scene.hide()
+	if ResourceLoader.exists(HOME_CONTROLLER):
+		await _check_decoration(tree, expect)
+	else:
+		print("SKIP: CH-03 decoration runtime not present")
+	for id in [PUZZLE_ID, SEARCH_ID]:
+		var definition := CATALOG.find_activity(id)
+		if definition.minigame_scene == null:
+			print("SKIP: gameplay template not registered for ", id)
+		else:
+			await _check_minigame(tree, definition, expect)
+	tree.current_scene.show()
+
+
+func _check_decoration(tree: SceneTree, expect: Callable) -> void:
+	var directory := "user://gameplay-decoration"
+	DirAccess.make_dir_recursive_absolute(directory)
+	var repository := FailingRepository.new(CATALOG, directory)
+	var session: Variant = GameSession.new(CATALOG, repository)
+	expect.call(await session.start_new_game() == OK, "Decoration starts with a saved starter inventory")
+	var initial: Dictionary = session.snapshot()
+	expect.call(await session.place_item(&"fixed_shelf", &"shelf", Vector2(0.5, 0.5)) == ERR_INVALID_PARAMETER
+			and await session.place_item(&"sofa", &"wall", Vector2(0.5, 0.5)) == ERR_INVALID_PARAMETER
+			and await session.place_item(&"vintage_figure", &"shelf", Vector2(0.5, 0.5)) == ERR_INVALID_PARAMETER
+			and await session.place_item(&"sofa", &"floor", Vector2(-0.1, 0.5)) == ERR_INVALID_PARAMETER
+			and session.snapshot() == initial, "Invalid placement preserves the authoritative inventory and revision")
+
+	var host := _host(tree)
+	var scene := load(HOME_SCENE) as PackedScene
+	var home := scene.instantiate()
+	host.add_child(home)
+	home.present(CATALOG, session)
+	await _frames(tree)
+	var room: Control = home.get_node("%Room")
+	var slots: Control = home.get_node("%Slots")
+	expect.call(slots.get_child_count() == 3, "Only the three movable starter items appear in unplaced inventory")
+	var grip: Control = slots.get_child(0).get_child(0)
+	var source := grip.get_global_rect().get_center()
+	var wall := _room_point(room, Vector2(65, 55))
+	var floor := _room_point(room, Vector2(65, 150))
+	_drag(source, wall, false)
+	await _frames(tree)
+	expect.call(session.snapshot() == initial, "An incompatible mouse drop leaves the room and save unchanged")
+
+	_press(source, true, true)
+	_move(floor, true)
+	_press(floor, false, true, true)
+	await _frames(tree)
+	expect.call(session.snapshot() == initial, "Touch cancellation discards the pending placement")
+	_drag(source, floor, true)
+	await _frames(tree)
+	var placed: Dictionary = session.snapshot()
+	expect.call(placed.placements.size() == 1 and slots.get_child_count() == 2
+			and placed.revision == initial.revision + 1, "A touch drag commits once and removes the item from inventory")
+	if placed.placements.size() != 1:
+		host.queue_free()
+		await _frames(tree)
+		return
+
+	var item := _room_point(room, Vector2(65, 136))
+	var next_item := _room_point(room, Vector2(105, 151))
+	_press(item, true, false)
+	_move(next_item, false)
+	room.size.x -= 3.0
+	_press(next_item, false, false)
+	await _frames(tree)
+	expect.call(session.snapshot() == placed, "Resize cancels a move and keeps the already placed item")
+
+	repository.fail = true
+	expect.call(await session.place_item(&"plant", &"shelf", Vector2(0.5, 0.5)) == ERR_CANT_CREATE
+			and session.snapshot() == placed, "A failed placement save leaves the previous arrangement committed")
+	repository.fail = false
+	var home_plant: Button = slots.get_child(0).get_child(1)
+	home_plant.pressed.emit()
+	_click(_room_point(room, Vector2(140, 84)), false)
+	await _frames(tree)
+	var with_plant: Dictionary = session.snapshot()
+	expect.call(with_plant.placements.size() == 2 and room.placements.front().item_id == &"plant",
+			"Tap-to-place chooses a compatible shelf and draws it behind floor items")
+
+	_drag(_room_point(room, Vector2(65, 136)), _room_point(room, Vector2(110, 151)), false)
+	await _frames(tree)
+	var moved: Dictionary = session.snapshot()
+	expect.call(moved.revision == with_plant.revision + 1 and moved.placements.back().item_id == &"sofa"
+			and moved.placements.back().x > 0.55, "Mouse reposition preserves the anchor and places the item on top")
+	var reopened := GameSession.new(CATALOG, SaveRepository.new(CATALOG, directory))
+	var restored := await reopened.continue_game()
+	var snapshot := reopened.snapshot()
+	expect.call(restored == OK and snapshot.revision == moved.revision
+			and snapshot.owned_item_ids == moved.owned_item_ids
+			and snapshot.placements.size() == 2
+			and snapshot.placements.back().item_id == moved.placements.back().item_id
+			and snapshot.placements.back().order == moved.placements.back().order
+			and is_equal_approx(snapshot.placements.back().x, moved.placements.back().x)
+			and is_equal_approx(snapshot.placements.back().y, moved.placements.back().y),
+			"Reopening storage restores placement, order and inventory")
+	host.queue_free()
+	await _frames(tree)
+
+
+func _check_minigame(tree: SceneTree, definition: ActivityDefinition, expect: Callable) -> void:
+	var host := _host(tree)
+	var flow := preload("res://scenes/activities/activity_flow.tscn").instantiate()
+	flow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	host.add_child(flow)
+	var directory := "user://gameplay-" + String(definition.activity_id)
+	DirAccess.make_dir_recursive_absolute(directory)
+	var session := GameSession.new(CATALOG, SaveRepository.new(CATALOG, directory))
+	expect.call(await session.start_new_game() == OK, "Gameplay fixture starts a save for " + String(definition.activity_id))
+	var reward := CATALOG.find_item(definition.reward_item_id)
+	var primary: Button = flow.get_node("%Primary")
+	var message: Label = flow.get_node("%Message")
+	var game_host: Control = flow.get_node("%GameHost")
+	var before := session.snapshot()
+	var cancelled := await _enter(tree, flow, primary, definition, reward, session)
+	expect.call(cancelled != null, "ActivityFlow can host the real game " + String(definition.activity_id))
+	if cancelled == null:
+		host.queue_free()
+		await _frames(tree)
+		return
+	flow.request_back()
+	await _frames(tree)
+	expect.call(game_host.get_child_count() == 0 and session.snapshot() == before,
+			"Back cancels the real template without changing the save")
+
+	var game := await _enter(tree, flow, primary, definition, reward, session)
+	var wrong := definition.duplicate() as ActivityDefinition
+	wrong.config = ActivityConfig.new()
+	var unused := definition.minigame_scene.instantiate() as Minigame
+	expect.call(unused.configure(wrong) == ERR_INVALID_PARAMETER,
+			"Real template rejects an incompatible activity config")
+	unused.free()
+	if definition.activity_id == PUZZLE_ID:
+		await _check_puzzle_gestures(tree, game, expect)
+	else:
+		await _check_search_gestures(tree, game, expect)
+	await _solve(tree, game, definition.activity_id)
+	var acquired := session.snapshot()
+	expect.call(acquired.owned_item_ids.count(reward.item_id) == 1
+			and acquired.completed_activity_ids.count(definition.activity_id) == 1
+			and message.text.contains(tr(reward.name_key)),
+			"Real mechanics drive completion and persisted reward through ActivityFlow")
+
+	flow.request_back()
+	game = await _enter(tree, flow, primary, definition, reward, session)
+	var no_progress: bool = game._placed.count(1) == 0 if definition.activity_id == PUZZLE_ID else game._found.is_empty()
+	expect.call(no_progress, "Replaying the real template starts with a fresh board")
+	await _solve(tree, game, definition.activity_id)
+	expect.call(session.snapshot() == acquired and message.text == "SHELL_ACTIVITY_ALREADY_REWARDED",
+			"Completing a replay keeps the reward and revision unchanged")
+	host.queue_free()
+	await _frames(tree)
+
+
+func _enter(tree: SceneTree, flow: Node, primary: Button, definition: ActivityDefinition,
+		reward: ItemDefinition, session: GameSession) -> Minigame:
+	flow.present(definition, reward, session)
+	primary.pressed.emit()
+	await _frames(tree)
+	var game_host: Control = flow.get_node("%GameHost")
+	return game_host.get_child(0) as Minigame if game_host.get_child_count() > 0 else null
+
+
+func _check_puzzle_gestures(tree: SceneTree, game: Minigame, expect: Callable) -> void:
+	var board: Control = game.get_node("%Board")
+	var start := _canvas(board, game._tray_slot(0).get_center())
+	var wrong := _canvas(board, game._slot(game._solution, 2).get_center())
+	var right := _canvas(board, game._slot(game._solution, 0).get_center())
+	_drag(start, wrong, false)
+	expect.call(game._placed.count(1) == 0, "Puzzle rejects a wrong mouse drop")
+	_press(start, true, true)
+	_move(right, true)
+	_press(right, false, true, true)
+	expect.call(game._placed.count(1) == 0, "Puzzle ignores a cancelled touch")
+	_press(start, true, false)
+	_move(right, false)
+	var previous := board.size
+	board.size.x -= 6.0
+	_press(right, false, false)
+	expect.call(game._placed.count(1) == 0, "Puzzle resize cancels the in-progress drag")
+	board.size = previous
+	await _frames(tree)
+	_click(_canvas(board, game._tray_slot(0).get_center()), true)
+	_click(_canvas(board, game._slot(game._solution, 0).get_center()), true)
+	expect.call(game._placed[0] == 1 and game._placed.count(1) == 1, "Puzzle accepts two taps on a touch screen")
+
+
+func _check_search_gestures(tree: SceneTree, game: Minigame, expect: Callable) -> void:
+	var canvas: Control = game.get_node("%Image")
+	var area: Rect2 = game._display_region(game._targets[0])
+	var hit := _canvas(canvas, area.get_center())
+	_click(_canvas(canvas, game._scene_rect.position + Vector2(3, 3)), false)
+	_press(hit, true, true)
+	_press(hit, false, true, true)
+	expect.call(game._found.is_empty(), "Search ignores empty positions and cancelled touch")
+	_press(hit, true, true)
+	_move(hit + Vector2(35, 0), true)
+	_move(hit, true)
+	_press(hit, false, true)
+	expect.call(game._found.is_empty(), "Search ignores a swipe that ends on the start target")
+	_press(hit, true, false)
+	var previous := canvas.size
+	canvas.size.x -= 6.0
+	_press(hit, false, false)
+	expect.call(game._found.is_empty(), "Search resize cancels a pending press")
+	canvas.size = previous
+	await _frames(tree)
+	area = game._display_region(game._targets[0])
+	_click(_canvas(canvas, area.get_center() - Vector2(area.size.x * 0.5 + 5.0, 0)), true)
+	_click(_canvas(canvas, area.get_center()), false)
+	expect.call(game._found == [&"lantern"], "Search accepts a forgiving touch and marks the target only once")
+
+
+func _solve(tree: SceneTree, game: Minigame, id: StringName) -> void:
+	if id == PUZZLE_ID:
+		var board: Control = game.get_node("%Board")
+		for i in game._placed.size():
+			if not game._placed[i]:
+				_drag(_canvas(board, game._tray_slot(i).get_center()),
+						_canvas(board, game._slot(game._solution, i).get_center()), i % 2 == 0)
+	else:
+		var image: Control = game.get_node("%Image")
+		for i in game._targets.size():
+			var target: Resource = game._targets[i]
+			if not game._found.has(target.target_id):
+				_click(_canvas(image, game._display_region(target).get_center()), i % 2 == 0)
+	await _frames(tree)
+
+
+func _host(tree: SceneTree) -> Control:
+	var host := Control.new()
+	host.size = Vector2(640, 560)
+	tree.root.add_child(host)
+	return host
+
+
+func _room_point(room: Control, logical: Vector2) -> Vector2:
+	var frame: Rect2 = room.image_rect()
+	return _canvas(room, frame.position + logical / CATALOG.room.bounds.size * frame.size)
+
+
+func _canvas(control: Control, point: Vector2) -> Vector2:
+	return control.get_global_transform_with_canvas() * point
+
+
+func _frames(tree: SceneTree) -> void:
+	await tree.process_frame
+	await tree.process_frame
+	await tree.process_frame
+
+
+func _press(point: Vector2, pressed: bool, touch: bool, cancelled := false) -> void:
+	var event: InputEvent
+	if touch:
+		var input := InputEventScreenTouch.new()
+		input.index = 0
+		input.position = point
+		input.pressed = pressed
+		input.canceled = cancelled
+		event = input
+	else:
+		var input := InputEventMouseButton.new()
+		input.button_index = MOUSE_BUTTON_LEFT
+		input.position = point
+		input.global_position = point
+		input.pressed = pressed
+		event = input
+	(Engine.get_main_loop() as SceneTree).root.push_input(event, true)
+
+
+func _move(point: Vector2, touch: bool) -> void:
+	var event: InputEvent
+	if touch:
+		var input := InputEventScreenDrag.new()
+		input.index = 0
+		input.position = point
+		event = input
+	else:
+		var input := InputEventMouseMotion.new()
+		input.position = point
+		input.global_position = point
+		input.button_mask = MOUSE_BUTTON_MASK_LEFT
+		event = input
+	(Engine.get_main_loop() as SceneTree).root.push_input(event, true)
+
+
+func _drag(from: Vector2, to: Vector2, touch: bool) -> void:
+	_press(from, true, touch)
+	_move(to, touch)
+	_press(to, false, touch)
+
+
+func _click(point: Vector2, touch: bool) -> void:
+	_press(point, true, touch)
+	_press(point, false, touch)
