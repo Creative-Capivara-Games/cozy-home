@@ -23,6 +23,11 @@ var _grab_offset := Vector2.ZERO
 var _drag_source := false
 var _moved := false
 var _saving := false
+var _inventory_touch := INACTIVE
+var _inventory_start := Vector2.ZERO
+var _inventory_offset := 0
+var _inventory_moved := false
+var _inventory_item: ItemDefinition
 var _web_canvas: JavaScriptObject
 var _web_cancel: JavaScriptObject
 
@@ -82,7 +87,8 @@ func _add_inventory_item(item: ItemDefinition) -> void:
 	var grip := PanelContainer.new()
 	grip.custom_minimum_size = Vector2(50, 50)
 	grip.theme_type_variation = &"Inlay"
-	grip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	grip.mouse_filter = Control.MOUSE_FILTER_STOP
+	grip.mouse_default_cursor_shape = CURSOR_DRAG
 	row.add_child(grip)
 	grip.draw.connect(_draw_grip.bind(grip, item))
 	_grips[grip] = item
@@ -114,14 +120,60 @@ func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or _session == null or _saving:
 		return
 	if event is InputEventScreenTouch:
-		_pointer_button(event.index, event.position, event.pressed, event.canceled)
+		if _handle_inventory_touch(event):
+			get_viewport().set_input_as_handled()
+		else:
+			_pointer_button(event.index, event.position, event.pressed, event.canceled)
 	elif event is InputEventScreenDrag:
-		_move_pointer(event.index, event.position)
-	elif event.device != InputEvent.DEVICE_ID_EMULATION:
-		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if _inventory_touch == event.index:
+			var distance: float = event.position.y - _inventory_start.y
+			_inventory_moved = _inventory_moved or absf(distance) >= TAP_SLOP
+			if _inventory_moved:
+				_inventory_scroll.scroll_vertical = _inventory_offset - roundi(distance)
+			get_viewport().set_input_as_handled()
+		else:
+			_move_pointer(event.index, event.position)
+	elif event is InputEventMouse:
+		if event.device == InputEvent.DEVICE_ID_EMULATION:
+			if _pointer >= 0 or _inventory_touch >= 0 or _inventory_contains(event.position):
+				get_viewport().set_input_as_handled()
+		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 			_pointer_button(MOUSE, event.position, event.pressed, event.canceled)
 		elif event is InputEventMouseMotion:
 			_move_pointer(MOUSE, event.position)
+
+
+func _handle_inventory_touch(event: InputEventScreenTouch) -> bool:
+	if event.pressed and _pointer == INACTIVE and _inventory_touch == INACTIVE:
+		if _inventory_contains(event.position) and _inventory_item_at(event.position) == null:
+			_inventory_touch = event.index
+			_inventory_start = event.position
+			_inventory_offset = _inventory_scroll.scroll_vertical
+			_inventory_item = _inventory_name_at(event.position)
+			return true
+	elif not event.pressed and event.index == _inventory_touch:
+		var item := _inventory_item
+		var tap := not event.canceled and not _inventory_moved \
+				and _inventory_start.distance_to(event.position) < TAP_SLOP
+		_reset_inventory_touch()
+		if tap and item != null and item == _inventory_name_at(event.position):
+			_select_item(item)
+		return true
+	return false
+
+
+func _inventory_contains(point: Vector2) -> bool:
+	return _inventory_scroll.get_global_rect().intersection(_scroll.get_global_rect()).has_point(point)
+
+
+func _inventory_name_at(point: Vector2) -> ItemDefinition:
+	if not _inventory_contains(point):
+		return null
+	for grip in _grips:
+		var name_button := grip.get_parent().get_child(1) as Button
+		if name_button.get_global_rect().has_point(point):
+			return _grips[grip]
+	return null
 
 
 func _pointer_button(id: int, point: Vector2, pressed: bool, cancelled: bool) -> void:
@@ -175,7 +227,7 @@ func _move_pointer(id: int, point: Vector2) -> void:
 
 
 func _inventory_item_at(point: Vector2) -> ItemDefinition:
-	if not _inventory_scroll.get_global_rect().has_point(point):
+	if not _inventory_contains(point):
 		return null
 	for grip in _grips:
 		if grip.get_global_rect().has_point(point):
@@ -219,7 +271,14 @@ func _cancel_active_gesture() -> void:
 		cancel_interaction()
 
 
+func _reset_inventory_touch() -> void:
+	_inventory_touch = INACTIVE
+	_inventory_item = null
+	_inventory_moved = false
+
+
 func cancel_interaction() -> void:
+	_reset_inventory_touch()
 	_pointer = INACTIVE
 	_item = null
 	_grab_offset = Vector2.ZERO
