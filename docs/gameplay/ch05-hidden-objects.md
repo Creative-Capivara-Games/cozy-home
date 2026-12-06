@@ -7,3 +7,5 @@ A tap or mouse click must begin and end inside the scene with limited movement. 
 The 240 × 160 nataliana_room.png is an original static placeholder drawn for this PR with Pillow 13.0.0 using fixed pixel coordinates and colors, without a model, prompt, random seed or third-party art. Final replacement and artistic approval belong to CH-06. New artwork must update the normalized regions to match target locations.
 
 The pinned Web template translates DOM touchcancel to a release. The view clears the active gesture in capture phase before Godot handles the event. Native events still use Godot cancellation and resize notifications.
+
+Exact target rectangles must have no positive-area intersection. Adjacent rectangles may share an edge. The template rejects ambiguous configurations before play, while the existing forgiveness margin still uses the nearest eligible target when only padded regions overlap.

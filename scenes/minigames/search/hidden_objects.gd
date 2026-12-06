@@ -32,6 +32,9 @@ func configure(definition: ActivityDefinition) -> Error:
 				or not target.region.is_finite() or not target.region.has_area()
 				or not IMAGE_BOUNDS.encloses(target.region) or by_id.has(target.target_id)):
 			return ERR_INVALID_PARAMETER
+		for existing: SearchTarget in by_id.values():
+			if target.region.intersects(existing.region):
+				return ERR_INVALID_PARAMETER
 		by_id[target.target_id] = target
 
 	var targets: Array[SearchTarget] = []
