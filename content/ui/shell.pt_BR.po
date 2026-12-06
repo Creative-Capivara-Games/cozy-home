@@ -61,7 +61,7 @@ msgid "SHELL_CLOSE"
 msgstr "Fechar"
 
 msgid "SHELL_BACK_HOME"
-msgstr "Voltar para casa"
+msgstr "Casa"
 
 msgid "SHELL_VISIT_NEIGHBORHOOD"
 msgstr "Visitar vizinhança"
