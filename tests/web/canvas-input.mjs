@@ -39,12 +39,12 @@ function scanLabels(png, labels, language, mode) {
   return matches;
 }
 
-export async function canvasLabels(page, labels, actions = [], language = 'eng') {
+export async function canvasLabels(page, labels, actions = [], language = 'eng', clip) {
   const canvas = page.locator('canvas');
   let matches;
   await expect.poll(async () => {
     // The Web canvas fills the viewport and can resize during startup.
-    const png = await page.screenshot({ scale: 'css', timeout: 5_000 });
+    const png = await page.screenshot({ scale: 'css', timeout: 5_000, clip });
     matches = scanLabels(png, labels, language, '11');
     const missing = labels.filter(label => matches.get(label).length === 0);
     if (missing.length) {
@@ -53,6 +53,14 @@ export async function canvasLabels(page, labels, actions = [], language = 'eng')
       for (const label of missing) matches.set(label, fallback.get(label));
     }
     const unresolved = labels.filter(label => matches.get(label).length === 0);
+    if (clip) {
+      for (const points of matches.values()) {
+        for (const point of points) {
+          point.x += clip.x;
+          point.y += clip.y;
+        }
+      }
+    }
     if (unresolved.length) return unresolved;
 
     // GDScript controls advertise their standard pointing-hand cursor on Web.

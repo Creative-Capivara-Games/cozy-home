@@ -9,8 +9,8 @@ const readState = async page => JSON.parse(await readSaveSlot(page));
 
 test.skip(Boolean(process.env.HOSTING_URL), 'Mechanics checks run against the local CI artifact');
 
-async function action(page, isMobile, label) {
-  const find = await canvasLabels(page, [label], [label], 'por');
+async function action(page, isMobile, label, clip) {
+  const find = await canvasLabels(page, [label], [label], 'por', clip);
   await tapOrClick(page, isMobile, find(label));
 }
 
@@ -142,7 +142,9 @@ test('room scrolls on touch outside the drag grips', async ({ page, isMobile }) 
 async function enterActivity(page, isMobile, encounter) {
   await action(page, isMobile, 'Novo jogo');
   await action(page, isMobile, 'Vizinhança');
-  await action(page, isMobile, encounter);
+  const { width, height } = page.viewportSize();
+  const cards = isMobile ? { x: 0, y: 0, width, height: Math.ceil(height * 0.47) } : undefined;
+  await action(page, isMobile, encounter, cards);
   await action(page, isMobile, 'Jogar');
 }
 
