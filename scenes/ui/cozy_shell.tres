@@ -125,6 +125,8 @@ border_color = Color(0.5373, 0.5961, 0.3725, 1.0000)
 
 [resource]
 default_font_size = 16
+AcceptDialog/styles/panel = SubResource("Paper")
+AcceptDialog/constants/buttons_min_height = 44
 PanelContainer/styles/panel = SubResource("Paper")
 Inlay/base_type = &"PanelContainer"
 Inlay/styles/panel = SubResource("Inlay")

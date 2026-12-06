@@ -21,6 +21,7 @@ var _settings_opener: Button
 var _repository: SaveRepository
 var _session: GameSession
 var _reset_dialog: ConfirmationDialog
+var _reset_token := ""
 
 
 func _enter_tree() -> void:
@@ -60,26 +61,43 @@ func show_home() -> void:
 
 
 func _request_new_game() -> void:
-	if _repository.status in [SaveRepository.Status.READY, SaveRepository.Status.RECOVERED, SaveRepository.Status.CORRUPT]:
-		if _reset_dialog == null:
-			_reset_dialog = ConfirmationDialog.new()
-			_reset_dialog.hide()
-			_reset_dialog.title = tr("SHELL_NEW_GAME")
-			_reset_dialog.dialog_text = tr("SHELL_RESET_PROMPT")
-			_reset_dialog.dialog_autowrap = true
-			_reset_dialog.ok_button_text = tr("SHELL_RESET_CONFIRM")
-			_reset_dialog.cancel_button_text = tr("SHELL_CANCEL")
-			_reset_dialog.confirmed.connect(_start_new_game.bind(true))
-			add_child(_reset_dialog)
-		_reset_dialog.popup_centered()
-	else:
-		await _start_new_game(false)
+	if _reset_dialog != null and _reset_dialog.visible:
+		return
+	_reset_token = _session.replacement_token()
+	if _reset_token.is_empty():
+		await _start_new_game()
+		return
+	if _reset_dialog == null:
+		_reset_dialog = ConfirmationDialog.new()
+		_reset_dialog.hide()
+		_reset_dialog.title = tr("SHELL_NEW_GAME")
+		_reset_dialog.dialog_text = tr("SHELL_RESET_PROMPT")
+		_reset_dialog.dialog_autowrap = true
+		_reset_dialog.ok_button_text = tr("SHELL_RESET_CONFIRM")
+		_reset_dialog.cancel_button_text = tr("SHELL_CANCEL")
+		_reset_dialog.confirmed.connect(_confirm_new_game)
+		_reset_dialog.canceled.connect(_cancel_new_game)
+		add_child(_reset_dialog)
+	_reset_dialog.popup_centered()
+	_reset_dialog.get_cancel_button().grab_focus()
 
 
-func _start_new_game(replace_existing: bool) -> void:
+func _confirm_new_game() -> void:
+	var confirmed_token := _reset_token
+	_reset_token = ""
+	if not confirmed_token.is_empty():
+		await _start_new_game(confirmed_token)
+
+
+func _cancel_new_game() -> void:
+	_reset_token = ""
+	_new_game_button.grab_focus()
+
+
+func _start_new_game(confirmed_token: String = "") -> void:
 	new_game_requested.emit()
 	_set_menu_busy()
-	var result := await _session.start_new_game(replace_existing)
+	var result := await _session.start_new_game(confirmed_token)
 	_finish_game_request(result)
 
 

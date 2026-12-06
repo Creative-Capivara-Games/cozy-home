@@ -8,3 +8,6 @@ extends Resource
 @export var intro_key: StringName
 @export var reward_item_id: StringName
 @export var config: ActivityConfig
+## The scene root must extend Minigame and accept this activity's config.
+## Leave this empty while the activity is unavailable in the shell.
+@export var minigame_scene: PackedScene

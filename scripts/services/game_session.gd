@@ -26,35 +26,47 @@ func continue_game() -> Error:
 	_busy = true
 	var error := await _repository.load_state()
 	_state = _repository.loaded_state if error == OK else null
+	if error == ERR_BUSY:
+		await _reload_after_conflict()
 	_busy = false
 	return error
 
 
-func start_new_game(replace_existing: bool = false) -> Error:
+func replacement_token() -> String:
+	return _repository.replacement_token()
+
+
+func start_new_game(confirmed_token: String = "") -> Error:
 	if _busy:
 		return ERR_BUSY
 	_busy = true
-	var error := await _start_new_game(replace_existing)
+	var error := await _start_new_game(confirmed_token)
+	if error == ERR_BUSY:
+		await _reload_after_conflict()
 	_busy = false
 	return error
 
 
-func _start_new_game(replace_existing: bool) -> Error:
-	if _state != null and not replace_existing:
-		return ERR_ALREADY_EXISTS
-	var result := await _repository.load_state()
-	match _repository.status:
-		SaveRepository.Status.READY, SaveRepository.Status.RECOVERED, SaveRepository.Status.CORRUPT:
-			if not replace_existing:
+func _start_new_game(confirmed_token: String) -> Error:
+	if confirmed_token.is_empty():
+		if _state != null:
+			return ERR_ALREADY_EXISTS
+		var result := await _repository.load_state(false)
+		match _repository.status:
+			SaveRepository.Status.READY, SaveRepository.Status.RECOVERED, SaveRepository.Status.CORRUPT:
 				return ERR_ALREADY_EXISTS
-		SaveRepository.Status.MISSING:
-			pass
-		_:
-			return result
+			SaveRepository.Status.MISSING:
+				pass
+			_:
+				return result
+	elif confirmed_token != replacement_token():
+		return ERR_BUSY
+	# Keep the slots that were inspected for confirmation. The commit compares
+	# them again inside the storage transaction before changing either slot.
 	var state := SaveState.initial(_catalog)
 	if _repository.loaded_state != null:
 		state.revision = _repository.loaded_state.revision + 1
-	result = await _repository.save(state)
+	var result := await _repository.save(state)
 	if result == OK:
 		_state = state
 	return result
@@ -79,8 +91,16 @@ func complete_activity(activity_id: StringName) -> Error:
 	var error := await _repository.save(next)
 	if error == OK:
 		_state = next
+	elif error == ERR_BUSY:
+		await _reload_after_conflict()
 	_busy = false
 	return error
+
+
+func _reload_after_conflict() -> void:
+	var was_active := _state != null
+	var result := await _repository.load_state(false)
+	_state = _repository.loaded_state if was_active and result == OK else null
 
 
 func snapshot() -> Dictionary:

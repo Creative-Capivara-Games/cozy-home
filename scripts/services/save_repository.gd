@@ -22,10 +22,11 @@ func _init(catalog: ContentCatalog, directory: String = "user://") -> void:
 		_web = WebStorage.new()
 
 
-func load_state() -> Error:
+func load_state(repair_backup: bool = true) -> Error:
 	loaded_state = null
 	var slots: Variant = await _read_slots()
 	if slots == null:
+		_slots.clear()
 		status = Status.UNAVAILABLE
 		return ERR_UNAVAILABLE
 	_slots = slots
@@ -43,11 +44,12 @@ func load_state() -> Error:
 		return ERR_FILE_UNRECOGNIZED
 	var recovered := SaveState.decode(backup, _catalog)
 	if recovered != null:
-		var repaired := {"current": slots["backup"], "backup": slots["backup"]}
-		var error := await _commit(repaired)
-		if error != OK:
-			status = Status.UNAVAILABLE
-			return error
+		if repair_backup:
+			var repaired := {"current": slots["backup"], "backup": slots["backup"]}
+			var error := await _commit(repaired)
+			if error != OK:
+				status = Status.UNAVAILABLE
+				return error
 		loaded_state = recovered
 		status = Status.RECOVERED
 		return OK
@@ -56,6 +58,12 @@ func load_state() -> Error:
 		return ERR_FILE_NOT_FOUND
 	status = Status.CORRUPT
 	return ERR_FILE_CORRUPT
+
+
+func replacement_token() -> String:
+	if status in [Status.READY, Status.RECOVERED, Status.CORRUPT]:
+		return JSON.stringify(_slots).sha256_text()
+	return ""
 
 
 func save(state: SaveState) -> Error:
@@ -68,7 +76,8 @@ func save(state: SaveState) -> Error:
 	if SaveState.decode(data, _catalog) == null:
 		return ERR_INVALID_DATA
 	var next := {"current": JSON.stringify(data), "backup": _slots["backup"]}
-	if loaded_state != null:
+	# A read-only recovery may still have a damaged primary.
+	if status == Status.READY:
 		next["backup"] = _slots["current"]
 	var error := await _commit(next)
 	if error == OK:
@@ -107,7 +116,12 @@ func _read_native() -> Variant:
 
 
 func _write_native(next: Dictionary) -> Error:
-	if _read_native() != _slots:
+	if not DirAccess.dir_exists_absolute(_directory):
+		return ERR_CANT_OPEN
+	var current: Variant = _read_native()
+	if current == null:
+		return ERR_CANT_OPEN
+	if current != _slots:
 		return ERR_BUSY
 	# Keep the previous valid primary available before replacing the current file.
 	if next["backup"] != _slots["backup"]:
