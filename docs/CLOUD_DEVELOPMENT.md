@@ -102,7 +102,7 @@ A preview channel uses `pr-NUMBER` with a three-day expiry and retains one previ
 
 ### Run the browser harness locally
 
-Use Node 24.22.3 and Tesseract with English data. From the repository root:
+Use Node 24.22.3 and Tesseract with English and Portuguese data (`tesseract-ocr-eng` and `tesseract-ocr-por` on Ubuntu). From the repository root:
 
 ```sh
 npm ci --ignore-scripts
@@ -114,6 +114,19 @@ npm run test:web
 ```
 
 OCR reads individual labels and control positions from the Godot canvas without adding test code to the game. Tests exercise desktop mouse, emulated touch, mobile rotation, missing assets, MIME and cache headers. The loopback fixture offers gzip and measures first and repeat Chromium loads. Use `HOSTING_URL=https://YOUR_HOST.web.app npm run test:web` against an HTTPS deployment produced by this harness. Reports include loading, interaction and reload durations, transfer sizes, encoded and decoded bodies, and the source identity. Loopback and HTTPS runs use one Playwright worker so the two software WebGL sessions and their downloads do not compete on the runner.
+
+### CH-02 test cutover
+
+The protected test changes land while the CH-01 English shell is live. The browser suite validates the entry scene against the PCK, then selects English or Brazilian Portuguese from the single shell catalog packed at `content/ui/shell.en.po` or `content/ui/shell.pt_BR.po`. The Portuguese catalog and `content/first_slice.tres` must ship together. The headless runner checks the project translation setting and catalog on disk. Verify the English live build with the updated HTTPS job after this test PR merges, then base the runtime PR on that main commit. The existing preview rules apply to both PRs.
+
+The Brazilian Portuguese suite expects `Novo jogo`, `Continuar`, `Configurações`, `Fechar`, `Casa`, `Inventário` and `Vizinhança`. Chromium uses an English browser locale to exercise the game's default. The smoke test starts with `Nenhum jogo salvo`, creates a game, verifies the stored starter state, reloads, and uses Continue. Loopback tests also cover corrupt-primary recovery (`Progresso recuperado`) and blocked storage (`Armazenamento indisponível`). The latter tests use fresh browser contexts and run locally and in Web CI. HTTPS runs the normal save/reload path. Until the runtime lands, the CH-01 navigation and bootstrap fixture remain active, and the CH-02 browser failure cases report explicit skips.
+
+The save checks use these integration points:
+
+- JSON schema v1 carries `schema_version`, a positive integer `revision`, and the arrays `owned_item_ids`, `completed_activity_ids` and `placements`. Starter IDs are `sofa`, `fixed_shelf`, `plant` and `floor_lamp`. Activity `davi_show_poster` grants `framed_show_poster` once.
+- The Web test reads the stored JSON string from IndexedDB database `cozy-home-saves`, object store `slots`, key `current`. Recovery tests seed the same format at key `backup`. The smoke test reads storage after the game confirms New Game.
+- Run native tests through `./tools/build.sh test` or `all`. The runner uses a disposable `user://` profile. It checks that `player_save.json` persists from the shell and supplies per-test directories for `player_save.json` and `player_save.backup.json` to the repository.
+- The native contract instantiates `SaveRepository(catalog, directory)` and `GameSession(catalog, repository)` from `scripts/services/`. It awaits `start_new_game()`, `continue_game()` and `complete_activity(activity_id)`. The methods return `Error`, with `OK` for an accepted operation. Completion is successful after the new state is durable. Duplicate or unknown completions and failures to write return a non-success result. The test reopens the data and retries to verify that behavior across sessions.
 
 ### Spark and Actions usage
 

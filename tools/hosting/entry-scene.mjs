@@ -5,9 +5,8 @@ const scenes = new Map([
   ['res://scenes/shell/game_shell.tscn', 'shell'],
 ]);
 
-// Read the pinned Godot 4.7.2 standalone Web pack as data. Only the unencrypted
-// v4 directory and the ECFG String setting for the entry scene are needed.
-export function packedEntryScene(pack) {
+// Read the unencrypted v4 directory from the pinned standalone Web pack.
+function packedFiles(pack) {
   assert(pack.length >= 112 && pack.toString('ascii', 0, 4) === 'GDPC', 'Invalid Godot pack header');
   assert.equal(pack.readUInt32LE(4), 4, 'Unsupported Godot pack format');
   assert.equal(pack.readUInt32LE(20), 2, 'Expected a standalone unencrypted Godot pack');
@@ -40,13 +39,18 @@ export function packedEntryScene(pack) {
     files.set(path, pack.subarray(offset, offset + length));
   }
 
+  return files;
+}
+
+export function packedEntryScene(pack) {
+  const files = packedFiles(pack);
   assert(!files.has('override.cfg') && !files.has('project.godot'), 'Unexpected project settings override');
   const config = files.get('project.binary');
   assert(config?.length >= 8 && config.toString('ascii', 0, 4) === 'ECFG', 'Missing binary project settings');
   const mainKey = 'application/run/main_scene';
   const properties = config.readUInt32LE(4);
   let mainScene;
-  cursor = 8;
+  let cursor = 8;
   assert(properties <= (config.length - cursor) / 8, 'Invalid project settings count');
 
   for (let i = 0; i < properties; i++) {
@@ -77,4 +81,14 @@ export function packedEntryScene(pack) {
   const resource = mainScene.slice('res://'.length);
   assert(files.has(resource) || files.has(resource + '.remap'), 'Packed entry scene is missing');
   return scenes.get(mainScene);
+}
+
+export function packedShellLocale(pack) {
+  const files = packedFiles(pack);
+  const english = files.has('content/ui/shell.en.po');
+  const portuguese = files.has('content/ui/shell.pt_BR.po');
+  assert(english !== portuguese, 'Expected exactly one supported shell catalog');
+  const hasContent = files.has('content/first_slice.tres') || files.has('content/first_slice.tres.remap');
+  assert(portuguese === hasContent, 'The pt_BR shell and CH-02 content must ship together');
+  return portuguese ? 'pt_BR' : 'en';
 }

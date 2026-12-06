@@ -19,10 +19,14 @@ touch build/.gdignore
 
 log_file="$(mktemp "$project_root/build/.godot.XXXXXX")"
 staged_web=""
+test_profile=""
 cleanup() {
     rm -f -- "$log_file"
     if [[ -n "$staged_web" ]]; then
         rm -rf -- "$staged_web"
+    fi
+    if [[ -n "$test_profile" ]]; then
+        rm -rf -- "$test_profile"
     fi
 }
 trap cleanup EXIT
@@ -41,7 +45,9 @@ run_godot() {
 run_godot 180s --editor --import
 
 if [[ "$task" == all || "$task" == test ]]; then
-    run_godot 60s --script res://tests/run_tests.gd
+    test_profile="$(mktemp -d "$project_root/build/.test-profile.XXXXXX")"
+    XDG_DATA_HOME="$test_profile" COZY_HOME_TEST_PROFILE="$test_profile" \
+        run_godot 60s --script res://tests/run_tests.gd
 fi
 
 if [[ "$task" == all || "$task" == web ]]; then
