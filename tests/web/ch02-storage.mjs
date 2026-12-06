@@ -2,8 +2,8 @@ export const databaseName = 'cozy-home-saves';
 export const storeName = 'slots';
 export const starterItems = ['sofa', 'fixed_shelf', 'plant', 'floor_lamp'];
 
-export function readCurrentSave(page) {
-  return page.evaluate(({ databaseName, storeName }) => new Promise((resolve, reject) => {
+export function readSaveSlot(page, slot = 'current') {
+  return page.evaluate(({ databaseName, storeName, slot }) => new Promise((resolve, reject) => {
     const open = indexedDB.open(databaseName);
     open.onupgradeneeded = () => open.transaction.abort();
     open.onerror = () => reject(open.error);
@@ -15,7 +15,7 @@ export function readCurrentSave(page) {
         return;
       }
       const read = db.transaction(storeName, 'readonly');
-      const request = read.objectStore(storeName).get('current');
+      const request = read.objectStore(storeName).get(slot);
       read.oncomplete = () => {
         db.close();
         resolve(request.result);
@@ -25,14 +25,14 @@ export function readCurrentSave(page) {
         reject(read.error);
       };
     };
-  }), { databaseName, storeName });
+  }), { databaseName, storeName, slot });
 }
 
-export async function seedCorruptPrimary(page) {
+export async function seedSaveSlots(page, { current, backup }) {
   const route = '**/__cozy_home_test_storage__';
   await page.route(route, request => request.fulfill({ contentType: 'text/html', body: '<!doctype html>' }));
   await page.goto('/__cozy_home_test_storage__');
-  await page.evaluate(({ databaseName, storeName, starterItems }) => new Promise((resolve, reject) => {
+  await page.evaluate(({ databaseName, storeName, current, backup }) => new Promise((resolve, reject) => {
     const open = indexedDB.open(databaseName, 1);
     open.onupgradeneeded = () => open.result.createObjectStore(storeName);
     open.onerror = () => reject(open.error);
@@ -40,10 +40,8 @@ export async function seedCorruptPrimary(page) {
       const db = open.result;
       const write = db.transaction(storeName, 'readwrite');
       const store = write.objectStore(storeName);
-      store.put('{', 'current');
-      store.put(JSON.stringify({
-        schema_version: 1, revision: 1, owned_item_ids: starterItems, completed_activity_ids: [], placements: [],
-      }), 'backup');
+      store.put(current, 'current');
+      store.put(backup, 'backup');
       write.oncomplete = () => {
         db.close();
         resolve();
@@ -53,6 +51,6 @@ export async function seedCorruptPrimary(page) {
         reject(write.error);
       };
     };
-  }), { databaseName, storeName, starterItems });
+  }), { databaseName, storeName, current, backup });
   await page.unroute(route);
 }
