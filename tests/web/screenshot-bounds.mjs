@@ -31,3 +31,10 @@ export function screenshotColorBounds(png, colors) {
     left, top, width: right - left + 1, height: bottom - top + 1, count,
   }));
 }
+
+export function cropScreenshot(png, { x, y, width, height }) {
+  const source = PNG.sync.read(png);
+  const crop = new PNG({ width, height });
+  PNG.bitblt(source, crop, x, y, width, height, 0, 0);
+  return PNG.sync.write(crop, { deflateLevel: 1 });
+}
