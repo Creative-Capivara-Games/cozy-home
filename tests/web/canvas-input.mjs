@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { expect } from '@playwright/test';
+import { cropScreenshot } from './screenshot-bounds.mjs';
 
 function normalize(text) {
   return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
@@ -39,13 +40,15 @@ function scanLabels(png, labels, language, mode) {
   return matches;
 }
 
-export async function canvasLabels(page, labels, actions = [], language = 'eng', { clip, onMatch } = {}) {
+export async function canvasLabels(page, labels, actions = [], language = 'eng', { clip, onMatch, capture } = {}) {
   const canvas = page.locator('canvas');
+  const takeScreenshot = capture ?? (region => page.screenshot({ scale: 'css', timeout: 5_000, clip: region }));
   let matches;
   let matchedImage;
   await expect.poll(async () => {
-    // The Web canvas fills the viewport and can resize during startup.
-    const png = await page.screenshot({ scale: 'css', timeout: 5_000, clip });
+    // The generated Godot loader removes its overlay once the game starts.
+    if (await page.locator('#status').count()) return ['Waiting for the Godot loading overlay'];
+    const png = await takeScreenshot(clip);
     matches = scanLabels(png, labels, language, '11');
     const missing = labels.filter(label => matches.get(label).length === 0);
     if (missing.length) {
@@ -58,7 +61,7 @@ export async function canvasLabels(page, labels, actions = [], language = 'eng',
     if (!clip && topMissing.length && viewport) {
       // The sparse pass can miss cards above a large blank area.
       const top = { x: 0, y: 0, width: viewport.width, height: Math.ceil(viewport.height * 0.58) };
-      const cropped = await page.screenshot({ scale: 'css', timeout: 5_000, clip: top });
+      const cropped = cropScreenshot(png, top);
       const fallback = scanLabels(cropped, topMissing, language, '11');
       for (const label of topMissing) matches.set(label, fallback.get(label));
     }
