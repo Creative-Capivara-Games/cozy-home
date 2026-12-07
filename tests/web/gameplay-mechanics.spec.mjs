@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test';
 import { packedEntryScene } from '../../tools/hosting/entry-scene.mjs';
 import { canvasLabels, tapOrClick } from './canvas-input.mjs';
 import { readSaveSlot } from './ch02-storage.mjs';
+import { screenshotColorBounds } from './screenshot-bounds.mjs';
 
 // These RGB samples identify the CH-03 to CH-05 placeholders. See README.md before replacing the art.
 const placeholderColors = {
@@ -36,38 +37,19 @@ async function start(page, errors) {
   await page.waitForURL('**/' + info.entrypoint);
 }
 
-async function bounds(page, hex) {
-  const rgb = hex.match(/../g).map(value => parseInt(value, 16));
-  let result;
+async function visualBounds(page, colors) {
+  let matches;
   await expect.poll(async () => {
-    const png = (await page.screenshot({ scale: 'css' })).toString('base64');
-    result = await page.evaluate(async ({ png, rgb }) => {
-      const image = await createImageBitmap(await (await fetch('data:image/png;base64,' + png)).blob());
-      const canvas = new OffscreenCanvas(image.width, image.height);
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(image, 0, 0);
-      const { width, height } = image;
-      const { data } = ctx.getImageData(0, 0, width, height);
-      let left = width;
-      let top = height;
-      let right = 0;
-      let bottom = 0;
-      let count = 0;
-      for (let i = 0; i < width * height; i++) {
-        if (data[4 * i] !== rgb[0] || data[4 * i + 1] !== rgb[1] || data[4 * i + 2] !== rgb[2]) continue;
-        const x = i % width;
-        const y = Math.floor(i / width);
-        left = Math.min(left, x);
-        top = Math.min(top, y);
-        right = Math.max(right, x);
-        bottom = Math.max(bottom, y);
-        count++;
-      }
-      return { left, top, width: right - left + 1, height: bottom - top + 1, count };
-    }, { png, rgb });
-    return result.count;
-  }, { message: 'Expected the visible game area for #' + hex }).toBeGreaterThan(20);
-  return result;
+    const png = await page.screenshot({ scale: 'css' });
+    matches = screenshotColorBounds(png, colors);
+    return colors.filter((_, index) => matches[index].count <= 20);
+  }, { message: 'Expected the visible game areas for ' + colors.map(hex => '#' + hex).join(', ') }).toEqual([]);
+  return matches;
+}
+
+async function bounds(page, hex) {
+  const [match] = await visualBounds(page, [hex]);
+  return match;
 }
 
 function at(rect, x, y) {
@@ -100,20 +82,18 @@ test('room persists a valid mouse or touch drop across reload', async ({ page, i
   const errors = [];
   await start(page, errors);
   await action(page, isMobile, 'Novo jogo');
-  let room = await bounds(page, placeholderColors.roomFrame);
-  let grip = await bounds(page, placeholderColors.sofa);
+  const roomAndSofa = () => visualBounds(page, [placeholderColors.roomFrame, placeholderColors.sofa]);
+  let [room, grip] = await roomAndSofa();
   const current = await readState(page);
   await drag(page, isMobile, at(grip, 0.5, 0.5), at(room, 0.43, 0.35));
   expect(await readState(page)).toEqual(current);
   if (isMobile) {
-    room = await bounds(page, placeholderColors.roomFrame);
-    grip = await bounds(page, placeholderColors.sofa);
+    [room, grip] = await roomAndSofa();
     await drag(page, true, at(grip, 0.5, 0.5), at(room, 0.43, 0.86), { cancel: true });
     expect(await readState(page)).toEqual(current);
   }
 
-  room = await bounds(page, placeholderColors.roomFrame);
-  grip = await bounds(page, placeholderColors.sofa);
+  [room, grip] = await roomAndSofa();
   await drag(page, isMobile, at(grip, 0.5, 0.5), at(room, 0.43, 0.86));
   await expect.poll(async () => (await readState(page)).placements).toMatchObject([
     { item_id: 'sofa', surface_id: 'floor', order: 0 },
@@ -126,8 +106,7 @@ test('room persists a valid mouse or touch drop across reload', async ({ page, i
   await page.reload();
   await expect(page.locator('canvas')).toBeVisible();
   await action(page, isMobile, 'Continuar');
-  room = await bounds(page, placeholderColors.roomFrame);
-  grip = await bounds(page, placeholderColors.sofa);
+  [room, grip] = await roomAndSofa();
   expect(grip.top).toBeGreaterThan(room.top + room.height / 2);
   expect(grip.left + grip.width).toBeLessThan(room.left + room.width);
   expect(await readState(page)).toEqual(committed);
