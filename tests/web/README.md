@@ -4,7 +4,7 @@ The headless assertions cover placement, navigation during a suspended save, con
 
 ## Placeholder dependencies for CH-06
 
-`gameplay-mechanics.spec.mjs` uses exact RGB samples to locate canvas geometry. It does not compare whole-screen screenshots. Keep these probes in sync with the visible art when replacing the placeholders.
+`gameplay-mechanics.spec.mjs` uses exact RGB samples to locate canvas geometry. It does not compare whole-screen screenshots. Keep these probes in sync with the visible art when replacing the placeholders. Screenshots use CSS-pixel coordinates and are decoded and scanned in the Node test worker with the PNG decoder bundled by the pinned Playwright version. Room and sofa bounds come from the same screenshot. Each requested color must still match more than 20 exact pixels before the five-second polling deadline. When upgrading Playwright, verify the bundled decoder import and rerun the canvas mechanics scenarios.
 
 | Probe | RGB | What the test locates |
 | --- | --- | --- |
