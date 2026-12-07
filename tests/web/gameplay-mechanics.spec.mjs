@@ -14,6 +14,7 @@ const placeholderColors = {
   lamp: 'e6b866',
   puzzleSolution: '70515e',
   puzzleTray: '765246',
+  puzzleSelection: '75432e',
   searchFrame: '69483c',
 };
 
@@ -165,8 +166,8 @@ test('poster puzzle completes by dragging its six pieces', async ({ page, visual
   const errors = [];
   await visual.step('Load the shell', () => start(page, errors));
   await enterActivity(page, visual, isMobile, 'espetáculo');
-  const boardFrame = name => visual.bounds(name, [placeholderColors.puzzleSolution, placeholderColors.puzzleTray]);
-  let board = await boardFrame('Locate the puzzle grid and tray');
+  const boardColors = [placeholderColors.puzzleSolution, placeholderColors.puzzleTray];
+  let board = await visual.bounds('Locate the puzzle grid and tray', boardColors);
   let [solution, tray] = board.matches;
   const center = (rect, index) => at(rect, ((index % 3) + 0.5) / 3, (Math.floor(index / 3) + 0.5) / 2);
   const from = index => center(tray, (index + 3) % 6);
@@ -175,17 +176,34 @@ test('poster puzzle completes by dragging its six pieces', async ({ page, visual
   await drag(page, visual, isMobile, from(0), to(2));
   expect(await readState(page)).toEqual(before);
   if (isMobile) {
-    await drag(page, visual, true, from(0), to(0), {
+    const target = to(0);
+    await drag(page, visual, true, from(0), target, {
       beforeRelease: async () => {
+        await visual.bounds('Verify the active drag reaches the solution', [placeholderColors.puzzleSelection], {
+          matchesFrame: ([outline]) => outline.left < target.x && target.x < outline.left + outline.width
+            && outline.top < target.y && target.y < outline.top + outline.height,
+        });
         await page.setViewportSize({ width: 844, height: 390 });
-        await visual.paint();
+        board = await visual.bounds('Verify the rotated board and canceled drag before release', boardColors, {
+          absent: [placeholderColors.puzzleSelection],
+          matchesFrame: ([grid, pieces]) => grid.left + grid.width <= pieces.left
+            && grid.top < pieces.top + pieces.height && pieces.top < grid.top + grid.height,
+        });
       },
     });
-    board = await boardFrame('Locate the rotated puzzle grid and tray');
     [solution, tray] = board.matches;
   }
   await info.attach('puzzle', { body: board.png, contentType: 'image/png' });
-  for (let index = 0; index < 6; index++) await drag(page, visual, isMobile, from(index), to(index));
+  const place = index => drag(page, visual, isMobile, from(index), to(index));
+  if (!isMobile) await place(0);
+  for (let index = 1; index < 6; index++) await place(index);
+  if (isMobile) {
+    await visual.step('Verify the released piece did not snap during rotation', async () => {
+      await canvasLabels(page, ['5 de 6'], [], 'por', { capture: visual.capture });
+      expect(await readState(page)).toEqual(before);
+    });
+    await place(0);
+  }
   await expectReward(page, 'davi_show_poster', 'framed_show_poster');
   expect(errors).toEqual([]);
 });

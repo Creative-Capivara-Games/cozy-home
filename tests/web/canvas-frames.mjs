@@ -51,21 +51,25 @@ export async function withCanvasFrames({ page }, use, info) {
     });
   }
 
-  async function bounds(name, colors) {
+  async function bounds(name, colors, { absent = [], matchesFrame = () => true } = {}) {
     return step(name, async () => {
       await paint();
+      const probes = [...colors, ...absent];
       let frame;
       await expect.poll(async () => {
         const png = await capture();
         const start = performance.now();
-        const matches = screenshotColorBounds(png, colors);
-        const missing = colors.filter((_, index) => matches[index].count <= 20);
+        const matches = screenshotColorBounds(png, probes);
+        const missing = colors.filter((_, index) => matches[index].count <= 20).map(hex => 'Missing #' + hex);
+        const unexpected = absent.filter((_, index) => matches[colors.length + index].count > 0);
+        const problems = [...missing, ...unexpected.map(hex => 'Still visible #' + hex)];
+        if (!missing.length && !matchesFrame(matches)) problems.push('Unexpected bounds');
         Object.assign(captures.at(-1), {
           scanMs: elapsed(start),
-          pixels: Object.fromEntries(colors.map((hex, index) => ['#' + hex, matches[index].count])),
+          pixels: Object.fromEntries(probes.map((hex, index) => ['#' + hex, matches[index].count])),
         });
         frame = { png, matches };
-        return missing;
+        return problems;
       }, { message: 'Expected the visible game areas for ' + colors.map(hex => '#' + hex).join(', ') }).toEqual([]);
       return frame;
     });
