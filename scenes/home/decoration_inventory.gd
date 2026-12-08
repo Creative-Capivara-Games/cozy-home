@@ -9,7 +9,7 @@ const NO_TOUCH := -1
 
 @onready var _scroll: ScrollContainer = $InventoryScroll
 @onready var _slots: BoxContainer = $InventoryScroll/Slots
-@onready var _empty: Label = $Empty
+@onready var _empty: Control = $Empty
 
 var _grips: Dictionary[Control, ItemDefinition] = {}
 var _selected: ItemDefinition
