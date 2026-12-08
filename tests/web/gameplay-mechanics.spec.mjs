@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { test as base, expect } from '@playwright/test';
 import { packedEntryScene } from '../../tools/hosting/entry-scene.mjs';
 import { canvasLabels, decorationHudClip, tapOrClick } from './canvas-input.mjs';
-import { readSaveSlot } from './ch02-storage.mjs';
+import { readSaveSlot, seedSaveSlots, starterItems } from './ch02-storage.mjs';
 import { withCanvasFrames } from './canvas-frames.mjs';
 
 const test = base.extend({ visual: withCanvasFrames });
@@ -10,6 +10,14 @@ const test = base.extend({ visual: withCanvasFrames });
 // These RGB samples identify the CH-03 to CH-05 placeholders. See README.md before replacing the art.
 const placeholderColors = {
   roomFrame: '6e4a3d',
+  wall: 'f3d6a0',
+  floor: 'c78b65',
+  horizon: '96674d',
+  shelf: '9b6447',
+  poster: 'c98166',
+  rejected: 'ae5753',
+  valid: 'e7ecc0',
+  feedback: 'fff1d2',
   sofa: 'b66664',
   lamp: 'e6b866',
   plant: '71845e',
@@ -61,6 +69,22 @@ function at(rect, x, y) {
   return { x: Math.round(rect.left + x * rect.width), y: Math.round(rect.top + y * rect.height) };
 }
 
+function logicalRoom(page) {
+  const { width, height } = page.viewportSize();
+  const side = Math.min(width, height);
+  return { left: (width - side) / 2, top: (height - side) / 2, width: side, height: side };
+}
+
+function stageMatches(page, [wall, floor, horizon]) {
+  const room = logicalRoom(page);
+  const acrossViewport = area => area.left === 0 && area.width === page.viewportSize().width;
+  return [wall, floor, horizon].every(acrossViewport) && wall.top === 0
+    && floor.top + floor.height === page.viewportSize().height
+    && Math.abs(horizon.top + (horizon.height - 1) / 2 - at(room, 0, 115 / 180).y) <= 2;
+}
+
+const stageColors = [placeholderColors.wall, placeholderColors.floor, placeholderColors.horizon];
+
 async function drag(page, visual, isMobile, from, to, { cancel = false, beforeRelease } = {}) {
   if (isMobile) {
     const client = await visual.session();
@@ -86,7 +110,13 @@ test('room persists a valid mouse or touch drop across reload', async ({ page, v
   const errors = [];
   await visual.step('Load the shell', () => start(page, errors));
   const current = await newGame(page, visual, isMobile);
-  const roomAndSofa = name => visual.bounds(name, [placeholderColors.roomFrame, placeholderColors.sofa]);
+  const roomAndSofa = async name => {
+    if (!roomFirst) return visual.bounds(name, [placeholderColors.roomFrame, placeholderColors.sofa]);
+    const { matches } = await visual.bounds(name, [...stageColors, placeholderColors.sofa], {
+      matchesFrame: visible => stageMatches(page, visible),
+    });
+    return { matches: [logicalRoom(page), matches.at(-1)] };
+  };
   let { matches: [room, grip] } = await roomAndSofa('Locate the room and inventory sofa');
 
   await visual.step('Reject the wall drop', async () => {
@@ -163,6 +193,128 @@ test('room scrolls on touch outside the drag grips', async ({ page, visual, isMo
     await visual.bounds('Verify the lamp scrolled into view', [placeholderColors.lamp]);
   }
   expect(await readState(page)).toEqual(untouched);
+  expect(errors).toEqual([]);
+});
+
+test('seamless room stays fixed and blocks a covered effective anchor', async ({ page, visual, isMobile }) => {
+  test.skip(!roomFirst, 'Room-first runtime lands separately from its tests');
+  await page.setViewportSize({ width: 844, height: 390 });
+  const errors = [];
+  const save = {
+    schema_version: 1, revision: 4, owned_item_ids: [...starterItems, 'framed_show_poster'],
+    completed_activity_ids: ['davi_show_poster'],
+    placements: [
+      { item_id: 'sofa', room_id: 'living_room', surface_id: 'floor', x: 0.53, y: 0.57, order: 0 },
+      { item_id: 'framed_show_poster', room_id: 'living_room', surface_id: 'wall', x: 0.52, y: 0.5, order: 1 },
+    ],
+  };
+  await seedSaveSlots(page, { current: JSON.stringify(save), backup: JSON.stringify(save) });
+  await start(page, errors);
+  await action(page, visual, isMobile, 'Continuar');
+  const { roomFrame, shelf, poster, sofa, lamp, valid, rejected, feedback } = placeholderColors;
+  const landmarks = [...stageColors, shelf, poster, sofa];
+  const { matches: expanded } = await visual.bounds('Observe seamless decoration and expanded tray', [...landmarks, lamp], {
+    absent: [roomFrame], matchesFrame: matches => stageMatches(page, matches),
+  });
+  const geometry = expanded.slice(0, landmarks.length);
+  const sameGeometry = matches => stageMatches(page, matches)
+    && geometry.slice(stageColors.length).every((box, index) => {
+      const actual = matches[stageColors.length + index];
+      return ['left', 'top', 'width', 'height'].every(key => box[key] === actual[key]);
+    });
+  const hud = () => decorationHudClip(page);
+  await action(page, visual, isMobile, 'Inventário', hud());
+  await visual.bounds('Collapsed tray keeps the wall, shelf and furniture stationary', landmarks, {
+    absent: [roomFrame, lamp], matchesFrame: sameGeometry,
+  });
+  await action(page, visual, isMobile, 'Inventário', hud());
+  await visual.bounds('Reopened tray keeps the stage fixed', [...landmarks, lamp], { matchesFrame: sameGeometry });
+
+  const find = await canvasLabels(page, ['Ver sala'], ['Ver sala'], 'por', { clip: hud(), capture: visual.capture });
+  const target = find('Ver sala');
+  const placement = logicalRoom(page);
+  const savedAnchor = at(placement, 0.52, 0.5 * 115 / 180);
+  const grab = at(geometry[stageColors.length + 1], 0.52, 0.77);
+  const release = { x: target.x + grab.x - savedAnchor.x, y: target.y + grab.y - savedAnchor.y };
+  expect(release.y).toBeGreaterThan(62);
+  await drag(page, visual, isMobile, grab, release, {
+    beforeRelease: () => visual.bounds('Exposed pointer previews a rejected anchor beneath the HUD', [rejected], {
+      absent: [valid],
+    }),
+  });
+  expect(await readState(page)).toEqual(save);
+
+  await tapOrClick(page, isMobile, target);
+  await visual.bounds('Room view keeps the same geometry and dismisses temporary feedback', landmarks, {
+    absent: [roomFrame, lamp, feedback], matchesFrame: sameGeometry,
+  });
+  await drag(page, visual, isMobile, grab, release, {
+    beforeRelease: () => visual.bounds('The same offset anchor is valid with the HUD hidden', [valid], { absent: [rejected] }),
+  });
+  let moved;
+  await expect.poll(async () => (moved = await readState(page)).revision).toBe(save.revision + 1);
+  const posted = moved.placements.find(entry => entry.item_id === 'framed_show_poster');
+  expect(posted.surface_id).toBe('wall');
+  expect(posted.x).toBeCloseTo((target.x - placement.left) / placement.width, 2);
+  expect(posted.y).toBeCloseTo((target.y - placement.top) / (placement.height * 115 / 180), 2);
+  expect(moved.placements.find(entry => entry.item_id === 'sofa')).toEqual(save.placements[0]);
+
+  const { width, height } = page.viewportSize();
+  const scale = Math.min(width, height) / 360;
+  // The only HUD control in room view is anchored to the bottom-left corner.
+  await tapOrClick(page, isMobile, { x: Math.round(35 * scale), y: height - Math.round(33 * scale) });
+  await visual.bounds('Leaving room view restores the expanded tray', [lamp]);
+  expect(errors).toEqual([]);
+});
+
+test('decoration cancels active drags on orientation and visibility changes', async ({ page, visual, isMobile }) => {
+  test.skip(!roomFirst, 'Room-first runtime lands separately from its tests');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const errors = [];
+  await start(page, errors);
+  const before = await newGame(page, visual, isMobile);
+  const { sofa, plant, valid, rejected } = placeholderColors;
+  const stageAndGrip = async () => {
+    const { matches } = await visual.bounds('Locate inventory sofa and the continuous environment', [...stageColors, sofa], {
+      matchesFrame: matches => stageMatches(page, matches),
+    });
+    return at(matches.at(-1), 0.5, 0.5);
+  };
+  let source = await stageAndGrip();
+  let destination = at(logicalRoom(page), 0.49, 0.84);
+  if (!isMobile) {
+    await action(page, visual, false, 'Inventário', decorationHudClip(page));
+    await action(page, visual, false, 'Inventário', decorationHudClip(page));
+    source = await stageAndGrip();
+    await drag(page, visual, false, source, destination, {
+      beforeRelease: async () => {
+        await visual.bounds('Placement preview is active before the focused inventory toggle', [valid]);
+        await page.keyboard.press('Space');
+        await visual.bounds('The inventory toggle clears both the tray and active preview', stageColors, {
+          absent: [valid, rejected, sofa, plant], matchesFrame: matches => stageMatches(page, matches),
+        });
+      },
+    });
+    expect(await readState(page)).toEqual(before);
+    await action(page, visual, false, 'Inventário', decorationHudClip(page));
+    source = await stageAndGrip();
+  }
+  await drag(page, visual, isMobile, source, destination, {
+    beforeRelease: async () => {
+      await visual.bounds('Placement preview is active before the resize', [valid]);
+      await page.setViewportSize({ width: 844, height: 390 });
+      await visual.bounds('The new layout rendered and the drag was canceled before release', [...stageColors, sofa], {
+        absent: [valid, rejected], matchesFrame: matches => stageMatches(page, matches)
+          && matches.at(-1).left > page.viewportSize().width / 2,
+      });
+    },
+  });
+  expect(await readState(page)).toEqual(before);
+
+  source = await stageAndGrip();
+  destination = at(logicalRoom(page), 0.49, 0.84);
+  await drag(page, visual, isMobile, source, destination);
+  await expect.poll(async () => (await readState(page)).revision).toBe(before.revision + 1);
   expect(errors).toEqual([]);
 });
 

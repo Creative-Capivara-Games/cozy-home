@@ -5,6 +5,8 @@ const HOME_CONTROLLER := "res://scenes/home/decoration_home.gd"
 const HOME_SCENE := "res://scenes/home/home.tscn"
 const PUZZLE_ID := &"davi_show_poster"
 const SEARCH_ID := &"nataliana_lake_creature"
+const DECORATION_VIEWPORTS := [Vector2(320, 568), Vector2(390, 844), Vector2(844, 390),
+		Vector2(740, 320), Vector2(768, 1024), Vector2(1366, 768)]
 
 
 class PlacementRepository extends SaveRepository:
@@ -28,6 +30,8 @@ func run(tree: SceneTree, expect: Callable) -> void:
 		await _check_restored_geometry(tree, expect)
 		if ResourceLoader.exists("res://scenes/home/decoration_inventory.gd"):
 			await _check_overlays(tree, expect)
+			await _check_furniture_access(tree, expect)
+			await _check_room_view_feedback(tree, expect)
 	else:
 		print("SKIP: CH-03 decoration runtime not present")
 	for id in [PUZZLE_ID, SEARCH_ID]:
@@ -285,8 +289,7 @@ func _check_overlays(tree: SceneTree, expect: Callable) -> void:
 	var room_view: Button = home.get_node("%RoomViewButton")
 	var edit: Button = home.get_node("%EditRoom")
 
-	for screen: Vector2 in [Vector2(320, 568), Vector2(390, 844), Vector2(844, 390),
-			Vector2(740, 320), Vector2(768, 1024), Vector2(1366, 768)]:
+	for screen: Vector2 in DECORATION_VIEWPORTS:
 		var css_scale := minf(screen.x, screen.y) / 360.0
 		host.size = screen / css_scale
 		await _frames(tree)
@@ -299,7 +302,7 @@ func _check_overlays(tree: SceneTree, expect: Callable) -> void:
 					and control.size.y * css_scale >= 44.0
 		expect.call(contained and slots.vertical == landscape and room.size.is_equal_approx(host.size)
 				and is_equal_approx(frame.size.x, frame.size.y)
-				and is_equal_approx(frame.size.x, minf(host.size.x, host.size.y) - 4.0),
+				and is_equal_approx(frame.size.x, minf(host.size.x, host.size.y)),
 				"Room and floating controls fit viewport %s" % screen)
 		var in_edit := _reachable_anchors(home, room)
 		inventory.button_pressed = false
@@ -430,6 +433,29 @@ func _check_overlays(tree: SceneTree, expect: Callable) -> void:
 	home._pointer_button(-1, floor, false, false)
 	expect.call(session.snapshot() == placed and room.selected == null,
 			"The HUD also blocks grabbing an already placed item underneath")
+	room_view.pressed.emit()
+	_drag(wall + Vector2(0, 16), wall + Vector2(0, 96), false)
+	await _frames(tree)
+	edit.pressed.emit()
+	await _frames(tree)
+	home.get_node("%HUD").set_status("")
+	var raised: Dictionary = session.snapshot()
+	var grab := wall + Vector2(0, 96)
+	var release := wall + Vector2(0, 16)
+	expect.call(home._room_is_open_at(grab) and not home._room_is_open_at(wall)
+			and not raised.is_empty() and raised.revision == placed.revision + 1,
+			"Offset fixture moves the poster away from the HUD")
+	# Grab lower on the poster. Releasing below the HUD puts its anchor under it.
+	grab.y += 32.0
+	release.y += 16.0
+	_press(grab, true, false)
+	_move(release, false)
+	expect.call(home._room_is_open_at(release) and room.ghost.is_finite() and not room.ghost_valid
+			and room.drop_surface(poster, room.ghost) != null,
+			"An unobstructed pointer previews an invalid offset anchor beneath the HUD")
+	_press(release, false, false)
+	await _frames(tree)
+	expect.call(session.snapshot() == raised, "Releasing an offset anchor beneath the HUD keeps the saved placement")
 	host.queue_free()
 	await _frames(tree)
 
@@ -442,6 +468,153 @@ func _reachable_anchors(home: Control, room: Control) -> int:
 		if home._room_is_open_at(_room_point(room, anchors[index])):
 			result |= 1 << index
 	return result
+
+
+func _check_furniture_access(tree: SceneTree, expect: Callable) -> void:
+	var host := _host(tree)
+	var home := (load(HOME_SCENE) as PackedScene).instantiate()
+	home.theme = preload("res://scenes/ui/cozy_shell.tres")
+	host.add_child(home)
+	var room: Control = home.get_node("%Room")
+	var view: Button = home.get_node("%RoomViewButton")
+	var edit: Button = home.get_node("%EditRoom")
+	var inventory: Button = home.get_node("%InventoryButton")
+	for screen: Vector2 in DECORATION_VIEWPORTS:
+		host.size = screen * (360.0 / minf(screen.x, screen.y))
+		await _frames(tree)
+		for item: ItemDefinition in CATALOG.items:
+			for surface: SurfaceDefinition in CATALOG.room.surfaces:
+				if not item.allowed_surface_types.has(surface.surface_type):
+					continue
+				var directory := "user://access-%d-%d-%s-%s" % [screen.x, screen.y, item.item_id, surface.surface_id]
+				DirAccess.make_dir_recursive_absolute(directory)
+				var session := GameSession.new(CATALOG, SaveRepository.new(CATALOG, directory))
+				await session.start_new_game()
+				await session.complete_activity(PUZZLE_ID)
+				await session.complete_activity(SEARCH_ID)
+				home.present(CATALOG, session)
+				inventory.button_pressed = true
+				await _frames(tree)
+				var slots: Control = home.get_node("%Slots")
+				for slot in slots.get_children():
+					var button: Button = slot.get_child(1)
+					if button.text == item.name_key:
+						var scroll: ScrollContainer = home.get_node("%InventoryScroll")
+						scroll.ensure_control_visible(button)
+						await _frames(tree)
+						_click(button.get_global_rect().get_center(), true)
+						break
+				inventory.button_pressed = false
+				await _frames(tree)
+				var selected: bool = room.selected == item
+				var first := _accessible_anchor(home, room, item, surface)
+				if not first.is_finite():
+					view.pressed.emit()
+					await _frames(tree)
+					first = _accessible_anchor(home, room, item, surface)
+				var revision: int = session.snapshot().revision
+				if first.is_finite():
+					_click(room.canvas_point(first), false)
+					await _frames(tree)
+				var initial := session.snapshot()
+				var context := "%s on %s at %s" % [item.item_id, surface.surface_id, screen]
+				var placed := selected and _matches_anchor(initial, surface, first, revision + 1)
+				expect.call(placed, "Inventory selection and placement work for " + context)
+				if not placed:
+					continue
+				if not edit.visible:
+					view.pressed.emit()
+					await _frames(tree)
+				var offset := Vector2(item.size) * 0.5 - item.anchor
+				var second := _accessible_anchor(home, room, item, surface, offset, first)
+				if second.is_finite():
+					_drag(room.canvas_point(first + offset), room.canvas_point(second + offset), false)
+					await _frames(tree)
+				expect.call(_matches_anchor(session.snapshot(), surface, second, revision + 2),
+						"Offset repositioning keeps the chosen anchor for " + context)
+	host.queue_free()
+	await _frames(tree)
+
+
+func _accessible_anchor(home: Control, room: Control, item: ItemDefinition, surface: SurfaceDefinition,
+		offset := Vector2.ZERO, exclude := Vector2.INF) -> Vector2:
+	var bounds := CATALOG.room.bounds
+	var footprint := Rect2(bounds.position + item.anchor, bounds.size - Vector2(item.size))
+	var legal := surface.region.intersection(footprint)
+	for y: float in [0.5, 0.25, 0.75]:
+		for x: float in [0.25, 0.75, 0.5]:
+			var candidate := legal.position + Vector2(x, y) * legal.size
+			if candidate.distance_to(exclude) > 4.0 and room.drop_surface(item, candidate) == surface \
+					and home._room_is_open_at(room.canvas_point(candidate)) \
+					and home._room_is_open_at(room.canvas_point(candidate + offset)):
+				return candidate
+	return Vector2.INF
+
+
+func _matches_anchor(snapshot: Dictionary, surface: SurfaceDefinition, anchor: Vector2, revision: int) -> bool:
+	if snapshot.revision != revision or snapshot.placements.size() != 1 or not anchor.is_finite():
+		return false
+	var entry: Dictionary = snapshot.placements[0]
+	return entry.surface_id == surface.surface_id \
+			and surface.anchor_at(Vector2(entry.x, entry.y)).distance_to(anchor) < 0.1
+
+
+func _check_room_view_feedback(tree: SceneTree, expect: Callable) -> void:
+	var directory := "user://room-view-feedback"
+	DirAccess.make_dir_recursive_absolute(directory)
+	var repo := PlacementRepository.new(CATALOG, directory)
+	var session := GameSession.new(CATALOG, repo)
+	await session.start_new_game()
+	var home := (load(HOME_SCENE) as PackedScene).instantiate()
+	home.theme = preload("res://scenes/ui/cozy_shell.tres")
+	var host := _host(tree)
+	host.size = Vector2(830, 360)
+	host.add_child(home)
+	home.present(CATALOG, session)
+	await _frames(tree)
+	var hud: Control = home.get_node("%HUD")
+	var room: Control = home.get_node("%Room")
+	var view: Button = home.get_node("%RoomViewButton")
+	var status: Label = home.get_node("%Status")
+	var panel: Control = status.get_parent()
+	var timer: Timer = hud.get_node("FeedbackTimer")
+	var sofa: ItemDefinition = CATALOG.find_item(&"sofa")
+	var floor_point: Vector2 = room.canvas_point(Vector2(90, 145))
+	home._select_item(sofa)
+	view.pressed.emit()
+	await _frames(tree)
+	expect.call(not panel.visible, "Room view hides the permanent selection prompt")
+	_click(Vector2(10, 180), false)
+	await _frames(tree)
+	expect.call(status.text == "DECOR_INVALID" and panel.visible and not timer.is_stopped(),
+			"Room view reports a tap outside the logical decoration area")
+	timer.timeout.emit()
+	expect.call(not panel.visible and status.text.is_empty(), "Transient room-view feedback clears")
+	home._select_item(sofa)
+	repo.suspended = true
+	repo.fail = true
+	_click(floor_point, false)
+	await _frames(tree)
+	expect.call(status.text == "DECOR_SAVING" and panel.visible and timer.is_stopped(),
+			"Room view shows pending saves until the write completes")
+	repo.suspended = false
+	repo.released.emit()
+	await _frames(tree)
+	expect.call(status.text == "DECOR_SAVE_FAILED" and panel.visible and not timer.is_stopped()
+			and session.snapshot().placements.is_empty(),
+			"Room view reports save failures and keeps the previous arrangement")
+	repo.fail = false
+	var competitor := GameSession.new(CATALOG, SaveRepository.new(CATALOG, directory))
+	await competitor.continue_game()
+	await competitor.complete_activity(PUZZLE_ID)
+	home._select_item(sofa)
+	_click(floor_point, false)
+	await _frames(tree)
+	expect.call(status.text == "SHELL_SAVE_CHANGED" and panel.visible and not timer.is_stopped()
+			and session.snapshot() == competitor.snapshot(),
+			"Room view reports CAS conflicts and adopts the winning snapshot")
+	host.queue_free()
+	await _frames(tree)
 
 
 func _check_search_regions(definition: ActivityDefinition, expect: Callable) -> void:
