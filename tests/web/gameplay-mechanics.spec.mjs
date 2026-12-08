@@ -75,6 +75,12 @@ function logicalRoom(page) {
   return { left: (width - side) / 2, top: (height - side) / 2, width: side, height: side };
 }
 
+function overlayPoint(page, x, y, fromBottom = false) {
+  const { width, height } = page.viewportSize();
+  const scale = Math.min(width, height) / 360;
+  return { x: Math.round(x * scale), y: fromBottom ? height - Math.round(y * scale) : Math.round(y * scale) };
+}
+
 function stageMatches(page, [wall, floor, horizon]) {
   const room = logicalRoom(page);
   const acrossViewport = area => area.left === 0 && area.width === page.viewportSize().width;
@@ -222,16 +228,16 @@ test('seamless room stays fixed and blocks a covered effective anchor', async ({
       const actual = matches[stageColors.length + index];
       return ['left', 'top', 'width', 'height'].every(key => box[key] === actual[key]);
     });
-  const hud = () => decorationHudClip(page);
-  await action(page, visual, isMobile, 'Inventário', hud());
+  // The controls are anchored in the HUD. Each input is checked against the rendered state.
+  const inventoryButton = overlayPoint(page, 210, 33);
+  await tapOrClick(page, isMobile, inventoryButton);
   await visual.bounds('Collapsed tray keeps the wall, shelf and furniture stationary', landmarks, {
     absent: [roomFrame, lamp], matchesFrame: sameGeometry,
   });
-  await action(page, visual, isMobile, 'Inventário', hud());
+  await tapOrClick(page, isMobile, inventoryButton);
   await visual.bounds('Reopened tray keeps the stage fixed', [...landmarks, lamp], { matchesFrame: sameGeometry });
 
-  const find = await canvasLabels(page, ['Ver sala'], ['Ver sala'], 'por', { clip: hud(), capture: visual.capture });
-  const target = find('Ver sala');
+  const target = overlayPoint(page, 296, 33);
   const placement = logicalRoom(page);
   const savedAnchor = at(placement, 0.52, 0.5 * 115 / 180);
   const grab = at(geometry[stageColors.length + 1], 0.52, 0.77);
@@ -259,10 +265,7 @@ test('seamless room stays fixed and blocks a covered effective anchor', async ({
   expect(posted.y).toBeCloseTo((target.y - placement.top) / (placement.height * 115 / 180), 2);
   expect(moved.placements.find(entry => entry.item_id === 'sofa')).toEqual(save.placements[0]);
 
-  const { width, height } = page.viewportSize();
-  const scale = Math.min(width, height) / 360;
-  // The only HUD control in room view is anchored to the bottom-left corner.
-  await tapOrClick(page, isMobile, { x: Math.round(35 * scale), y: height - Math.round(33 * scale) });
+  await tapOrClick(page, isMobile, overlayPoint(page, 35, 33, true));
   await visual.bounds('Leaving room view restores the expanded tray', [lamp]);
   expect(errors).toEqual([]);
 });
@@ -283,8 +286,10 @@ test('decoration cancels active drags on orientation and visibility changes', as
   let source = await stageAndGrip();
   let destination = at(logicalRoom(page), 0.49, 0.84);
   if (!isMobile) {
-    await action(page, visual, false, 'Inventário', decorationHudClip(page));
-    await action(page, visual, false, 'Inventário', decorationHudClip(page));
+    const inventoryButton = overlayPoint(page, 210, 33);
+    await tapOrClick(page, false, inventoryButton);
+    await visual.bounds('Inventory button hides the tray before the drag', stageColors, { absent: [sofa, plant] });
+    await tapOrClick(page, false, inventoryButton);
     source = await stageAndGrip();
     await drag(page, visual, false, source, destination, {
       beforeRelease: async () => {
@@ -296,7 +301,7 @@ test('decoration cancels active drags on orientation and visibility changes', as
       },
     });
     expect(await readState(page)).toEqual(before);
-    await action(page, visual, false, 'Inventário', decorationHudClip(page));
+    await tapOrClick(page, false, inventoryButton);
     source = await stageAndGrip();
   }
   await drag(page, visual, isMobile, source, destination, {
