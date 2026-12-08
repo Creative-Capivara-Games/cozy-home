@@ -210,3 +210,16 @@ msgstr "Livro"
 
 msgid "SEARCH_MAGNIFIER"
 msgstr "Lupa"
+
+# CH-03A floating decoration controls
+msgid "DECOR_EMPTY_SHORT"
+msgstr "Todos os objetos estão na sala."
+
+msgid "DECOR_ROOM_VIEW"
+msgstr "Ver sala"
+
+msgid "DECOR_EDIT_ROOM"
+msgstr "Editar sala"
+
+msgid "DECOR_SETTINGS"
+msgstr "Ajustes"
