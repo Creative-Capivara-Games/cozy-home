@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { packedEntryScene, packedShellLocale } from '../../tools/hosting/entry-scene.mjs';
-import { canvasLabels, tapOrClick } from './canvas-input.mjs';
+import { canvasLabels, homeLabelOptions, portugueseHomeLabels, tapOrClick } from './canvas-input.mjs';
 
 const shellLabels = {
   en: {
@@ -52,12 +52,11 @@ async function settingsFlow(page, isMobile, menu, labels) {
   await scan([labels.newGame, labels.resume, labels.settings], [labels.newGame]);
 }
 
-async function shellFlow(page, isMobile, testInfo, menu, labels, timings) {
+async function shellFlow(page, isMobile, testInfo, menu, labels, timings, homeLabels) {
   const scan = (words, actions, options) => canvasLabels(page, words, actions, labels.language, options);
   await tapOrClick(page, isMobile, menu(labels.newGame));
-  const homeLabels = [labels.home, labels.inventory, labels.neighborhood];
   const home = await measuredStep(timings, 'Find Home navigation',
-    () => scan(homeLabels, [labels.neighborhood]));
+    () => scan(homeLabels, [labels.neighborhood], homeLabelOptions(page, homeLabels)));
   await tapOrClick(page, isMobile, home(labels.neighborhood));
   const encounterLabels = ['Davi', 'Dona Nataliana', labels.home];
   if (isMobile) {
@@ -71,7 +70,7 @@ async function shellFlow(page, isMobile, testInfo, menu, labels, timings) {
   const neighborhood = await measuredStep(timings, 'Find Neighborhood return control',
     () => scan(encounterLabels, [labels.home]));
   await tapOrClick(page, isMobile, neighborhood(labels.home));
-  await measuredStep(timings, 'Verify return to Home', () => scan(homeLabels));
+  await measuredStep(timings, 'Verify return to Home', () => scan(homeLabels, [], homeLabelOptions(page, homeLabels)));
 }
 
 async function measuredStep(timings, name, run) {
@@ -150,6 +149,8 @@ async function withExport(page, testInfo, actions, run) {
         const missing = await page.request.get(directory + 'missing.wasm');
         expect(missing.status()).toBe(404);
         const labels = info.scene === 'shell' ? shellLabels[packedShellLocale(pack)] : null;
+        const homeLabels = labels?.language === 'por' ? portugueseHomeLabels(pack)
+          : labels ? [labels.home, labels.inventory, labels.neighborhood] : [];
         const initialLabels = labels
           ? ['Cozy Home', labels.newGame, labels.resume, labels.settings]
           : ['Cozy Home', 'Phase 0', 'Count 0', 'Increase'];
@@ -157,7 +158,7 @@ async function withExport(page, testInfo, actions, run) {
         const initial = await canvasLabels(page, freshLabels, labels ? actions(labels) : [], labels?.language);
 
         const cold = await resourceStats(page);
-        return { info, directory, labels, initialLabels, initial, cold };
+        return { info, directory, labels, initialLabels, initial, cold, homeLabels };
       });
     await run(loaded, timings);
   } finally {
@@ -183,21 +184,21 @@ test('export boots, verifies transport and handles Settings', async ({ page, isM
 });
 
 test('export handles input and mobile rotation', async ({ page, isMobile }, testInfo) => {
-  await withExport(page, testInfo, newGameActions, async ({ info, labels, initial }, timings) => {
+  await withExport(page, testInfo, newGameActions, async ({ info, labels, initial, homeLabels }, timings) => {
     const interaction = info.scene === 'shell' ? shellFlow : bootstrapFlow;
     await measuredStep(timings, info.scene + ' input and resize', async () => {
-      await interaction(page, isMobile, testInfo, initial, labels, timings);
+      await interaction(page, isMobile, testInfo, initial, labels, timings, homeLabels);
       await testInfo.attach('interaction', { body: await page.screenshot(), contentType: 'image/png' });
     });
   });
 });
 
 test('export reload restores the expected initial screen and save', async ({ page, isMobile }, testInfo) => {
-  await withExport(page, testInfo, newGameActions, async ({ info, directory, labels, initialLabels, initial, cold }, timings) => {
+  await withExport(page, testInfo, newGameActions, async ({ info, directory, labels, initialLabels, initial, cold, homeLabels }, timings) => {
     await measuredStep(timings, 'Change game state before reload', async () => {
       if (labels) {
         await tapOrClick(page, isMobile, initial(labels.newGame));
-        await canvasLabels(page, [labels.home, labels.inventory, labels.neighborhood], [], labels.language);
+        await canvasLabels(page, homeLabels, [], labels.language, homeLabelOptions(page, homeLabels));
       } else {
         await tapOrClick(page, isMobile, initial('Increase'));
         await canvasLabels(page, ['Count 1', 'Increase']);

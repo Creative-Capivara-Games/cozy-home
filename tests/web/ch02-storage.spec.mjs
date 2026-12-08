@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { packedEntryScene, packedShellLocale } from '../../tools/hosting/entry-scene.mjs';
-import { canvasLabels, tapOrClick } from './canvas-input.mjs';
+import { canvasLabels, homeLabelOptions, portugueseHomeLabels, tapOrClick } from './canvas-input.mjs';
 import { databaseName, readSaveSlot, seedSaveSlots, starterItems } from './ch02-storage.mjs';
 
 test.skip(Boolean(process.env.HOSTING_URL), 'Storage tests run on loopback; HTTPS checks Continue after reload');
@@ -27,20 +27,20 @@ async function openPtBrShell(page) {
   expect(packedEntryScene(pack)).toBe(info.scene);
   test.skip(info.scene === 'bootstrap' || packedShellLocale(pack) === 'en', 'Pre-CH-02 artifact');
 
-  return async () => {
+  const open = async () => {
     await page.goto('/');
     await page.waitForURL('**/' + info.entrypoint);
     await expect(page.locator('canvas')).toBeVisible();
   };
+  return { open, homeLabels: portugueseHomeLabels(pack) };
 }
 
 test('a new game persists its starter state and can continue after reload', async ({ page, isMobile }) => {
-  const open = await openPtBrShell(page);
-  const homeLabels = ['Casa', 'Inventário', 'Vizinhança'];
+  const { open, homeLabels } = await openPtBrShell(page);
   await open();
   const fresh = await canvasLabels(page, ['Nenhum jogo salvo', 'Novo jogo'], ['Novo jogo'], 'por');
   await tapOrClick(page, isMobile, fresh('Novo jogo'));
-  await canvasLabels(page, homeLabels, [], 'por');
+  await canvasLabels(page, homeLabels, [], 'por', homeLabelOptions(page, homeLabels));
   const state = JSON.parse(await readSaveSlot(page));
   expect(state.schema_version).toBe(1);
   expect(Number.isSafeInteger(state.revision) && state.revision >= 1).toBe(true);
@@ -51,16 +51,16 @@ test('a new game persists its starter state and can continue after reload', asyn
   await open();
   const saved = await canvasLabels(page, ['Continuar', 'Novo jogo'], ['Continuar'], 'por');
   await tapOrClick(page, isMobile, saved('Continuar'));
-  await canvasLabels(page, homeLabels, [], 'por');
+  await canvasLabels(page, homeLabels, [], 'por', homeLabelOptions(page, homeLabels));
 });
 
 test('a corrupt primary restores the full progressed backup', async ({ page, isMobile }) => {
-  const open = await openPtBrShell(page);
+  const { open, homeLabels } = await openPtBrShell(page);
   await seedSaveSlots(page, { current: '{', backup: JSON.stringify(progressedSave) });
   await open();
   const menu = await canvasLabels(page, ['Progresso recuperado', 'Continuar'], ['Continuar'], 'por');
   await tapOrClick(page, isMobile, menu('Continuar'));
-  await canvasLabels(page, ['Casa', 'Inventário', 'Vizinhança'], [], 'por');
+  await canvasLabels(page, homeLabels, [], 'por', homeLabelOptions(page, homeLabels));
   const recovered = JSON.parse(await readSaveSlot(page));
   expect({ ...recovered, owned_item_ids: [...recovered.owned_item_ids].sort() }).toEqual({
     ...progressedSave, owned_item_ids: [...progressedSave.owned_item_ids].sort(),
@@ -68,7 +68,7 @@ test('a corrupt primary restores the full progressed backup', async ({ page, isM
 });
 
 test('a future primary schema preserves both slots and blocks Continue', async ({ page, isMobile }) => {
-  const open = await openPtBrShell(page);
+  const { open } = await openPtBrShell(page);
   const current = JSON.stringify({ ...progressedSave, schema_version: 99, future_field: 'Preserve this data' });
   const backup = JSON.stringify(starterSave);
   await seedSaveSlots(page, { current, backup });
@@ -82,7 +82,7 @@ test('a future primary schema preserves both slots and blocks Continue', async (
 });
 
 test('blocked save storage does not confirm a new game', async ({ page, isMobile }) => {
-  const open = await openPtBrShell(page);
+  const { open } = await openPtBrShell(page);
   await page.addInitScript(name => {
     const original = IDBFactory.prototype.open;
     IDBFactory.prototype.open = function (database, ...args) {

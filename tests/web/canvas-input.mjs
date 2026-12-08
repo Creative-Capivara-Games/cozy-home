@@ -40,7 +40,35 @@ function scanLabels(png, labels, language, mode) {
   return matches;
 }
 
-export async function canvasLabels(page, labels, actions = [], language = 'eng', { clip, onMatch, capture } = {}) {
+export function portugueseHomeLabels(pack) {
+  // Read the actual artifact. A hosted PR can run against a verifier from an older main.
+  const roomFirst = pack.includes(Buffer.from('msgid "DECOR_ROOM_VIEW"'));
+  return [roomFirst ? 'Ver sala' : 'Casa', 'Inventário', 'Vizinhança'];
+}
+
+export function decorationHudClip(page) {
+  const { width, height } = page.viewportSize();
+  const scale = Math.min(width, height) / 360;
+  return { x: 0, y: Math.floor(16 * scale), width, height: Math.ceil(33 * scale) };
+}
+
+export function homeLabelOptions(page, labels) {
+  if (labels[0] !== 'Ver sala') return {};
+  const clip = decorationHudClip(page);
+  const { width, height } = page.viewportSize();
+  const scale = Math.min(width, height) / 360;
+  const x = Math.floor(8 * scale);
+  return {
+    clip,
+    // The inset crops the wall background. Reuse the same frame if full-row OCR joins two words.
+    inset: {
+      x, y: Math.floor(18 * scale) - clip.y,
+      width: Math.floor(331 * scale) - x, height: Math.ceil(28 * scale),
+    },
+  };
+}
+
+export async function canvasLabels(page, labels, actions = [], language = 'eng', { clip, inset, onMatch, capture } = {}) {
   const canvas = page.locator('canvas');
   const takeScreenshot = capture ?? (region => page.screenshot({ scale: 'css', timeout: 5_000, clip: region }));
   let matches;
@@ -55,6 +83,13 @@ export async function canvasLabels(page, labels, actions = [], language = 'eng',
       // Sparse OCR may omit legible controls next to a dense illustration.
       const fallback = scanLabels(png, missing, language, '6');
       for (const label of missing) matches.set(label, fallback.get(label));
+    }
+    const insetMissing = labels.filter(label => matches.get(label).length === 0);
+    if (inset && insetMissing.length) {
+      const fallback = scanLabels(cropScreenshot(png, inset), insetMissing, language, '11');
+      for (const label of insetMissing) {
+        matches.set(label, fallback.get(label).map(point => ({ x: point.x + inset.x, y: point.y + inset.y })));
+      }
     }
     const topMissing = labels.filter(label => matches.get(label).length === 0);
     const viewport = page.viewportSize();
