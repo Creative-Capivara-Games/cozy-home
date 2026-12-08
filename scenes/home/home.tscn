@@ -160,5 +160,13 @@ theme_override_font_sizes/font_size = 14
 text = "DECOR_EDIT_ROOM"
 mouse_default_cursor_shape = 2
 
+[node name="ReturnItem" type="Button" parent="HUD"]
+visible = false
+custom_minimum_size = Vector2(50, 45)
+layout_mode = 0
+theme_override_font_sizes/font_size = 14
+text = "DECOR_RETURN_ITEM"
+mouse_default_cursor_shape = 2
+
 [node name="FeedbackTimer" type="Timer" parent="HUD"]
 one_shot = true
