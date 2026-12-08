@@ -148,7 +148,8 @@ test('room scrolls on touch outside the drag grips', async ({ page, visual, isMo
     });
     await page.setViewportSize({ width: 844, height: 390 });
     const { matches: [rotatedGrip, rotatedPlant] } = await visual.bounds('Locate the rotated tray', gripColors, {
-      matchesFrame: ([grip]) => grip.left > 660,
+      matchesFrame: ([grip, nextGrip]) => grip.left > page.viewportSize().width / 2
+        && nextGrip.top > grip.top + grip.height,
     });
     const rotatedName = at(rotatedGrip, 2.25, 0.5);
     await drag(page, visual, true, rotatedName, { x: rotatedName.x, y: rotatedName.y - 135 });
