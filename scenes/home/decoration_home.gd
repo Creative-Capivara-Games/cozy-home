@@ -6,6 +6,7 @@ signal session_lost
 const MOUSE := -1
 const INACTIVE := -2
 const TAP_SLOP := 8.0
+const TOUCH_CLEARANCE := 10.0
 
 @export_range(0.0, 96.0) var touch_drag_offset := 48.0
 @export_range(0.0, 32.0) var snap_tolerance := 14.0
@@ -170,7 +171,7 @@ func _start_pointer(id: int, point: Vector2) -> void:
 	if grip_item == null and _room_is_open_at(point):
 		# An armed inventory item owns tap-to-place even over existing furniture.
 		if _item == null or not _room.placement_of(_item).is_empty():
-			var tolerance := _room.room_distance(selection_tolerance) if _item == null else 0.0
+			var tolerance := _room.room_distance(selection_tolerance)
 			_placed_source = _room.find_item(room_point, tolerance)
 			placement = _room.placement_of(_placed_source)
 	if grip_item == null and _placed_source == null and (_item == null or not _stage_is_open_at(point)):
@@ -207,15 +208,29 @@ func _anchor_is_open(anchor: Vector2) -> bool:
 
 
 func _resolve_target(pointer: Vector2) -> PlacementResolver.Result:
-	var offset := Vector2.ZERO
+	var desired := _room.room_point(pointer) + _grab_offset
 	if _pointer >= 0 and _moved and _drag_source:
-		offset.y = -touch_drag_offset
-	var desired := _room.room_point(pointer + offset) + _grab_offset
+		var top_left := desired - _item.anchor
+		var start := _room.canvas_point(top_left)
+		var end := _room.canvas_point(top_left + Vector2(_item.size))
+		var lift := _adaptive_touch_lift(pointer.y, Rect2(start, end - start),
+				_room.get_global_rect(), touch_drag_offset)
+		desired = _room.room_point(pointer - Vector2(0.0, lift)) + _grab_offset
 	if not _stage_is_open_at(pointer) or not _anchor_is_open(desired):
 		return PlacementResolver.Result.new(desired)
 	return PlacementResolver.resolve(_catalog.room, _item, desired, _room.room_distance(snap_tolerance),
 			_anchor_is_open)
 
+
+static func _adaptive_touch_lift(pointer_y: float, footprint: Rect2, stage: Rect2, preferred: float) -> float:
+	if preferred <= 0.0:
+		return 0.0
+	var lift := maxf(preferred, footprint.end.y - pointer_y + TOUCH_CLEARANCE)
+	var ramp := 2.0 * lift
+	# Each ramp has slope magnitude at most 0.75 / lift; their product
+	# gives a continuous anchor speed in [0.25, 1.75] viewport units per unit.
+	return lift * smoothstep(0.0, ramp, footprint.position.y - stage.position.y) \
+			* smoothstep(0.0, ramp, stage.end.y - pointer_y)
 
 func _move_pointer(id: int, point: Vector2) -> void:
 	if _pointer != id:
