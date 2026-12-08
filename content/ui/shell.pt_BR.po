@@ -61,6 +61,12 @@ msgstr "Suas lembranças vão aparecer aqui."
 msgid "SHELL_NEIGHBORHOOD"
 msgstr "Vizinhança"
 
+msgid "PUZZLE_INSTRUCTIONS"
+msgstr "Arraste as peças para montar o pôster. Você também pode tocar na peça e depois no espaço."
+
+msgid "PUZZLE_PROGRESS"
+msgstr "Peças encaixadas: %d de %d"
+
 msgid "SHELL_DAVI"
 msgstr "Davi"
 
