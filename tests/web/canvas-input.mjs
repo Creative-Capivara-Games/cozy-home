@@ -40,6 +40,22 @@ function scanLabels(png, labels, language, mode) {
   return matches;
 }
 
+export function portugueseHomeLabels(pack) {
+  // Read the actual artifact. A hosted PR can run against a verifier from an older main.
+  const roomFirst = pack.includes(Buffer.from('msgid "DECOR_ROOM_VIEW"'));
+  return [roomFirst ? 'Ver sala' : 'Casa', 'Inventário', 'Vizinhança'];
+}
+
+export function decorationHudClip(page) {
+  const { width, height } = page.viewportSize();
+  const scale = Math.min(width, height) / 360;
+  return { x: 0, y: Math.floor(16 * scale), width, height: Math.ceil(33 * scale) };
+}
+
+export function homeLabelOptions(page, labels) {
+  return labels[0] === 'Ver sala' ? { clip: decorationHudClip(page) } : {};
+}
+
 export async function canvasLabels(page, labels, actions = [], language = 'eng', { clip, onMatch, capture } = {}) {
   const canvas = page.locator('canvas');
   const takeScreenshot = capture ?? (region => page.screenshot({ scale: 'css', timeout: 5_000, clip: region }));

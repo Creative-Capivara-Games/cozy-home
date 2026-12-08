@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { packedEntryScene, packedShellLocale } from '../../tools/hosting/entry-scene.mjs';
-import { canvasLabels, tapOrClick } from './canvas-input.mjs';
+import { canvasLabels, homeLabelOptions, portugueseHomeLabels, tapOrClick } from './canvas-input.mjs';
 
 const shellLabels = {
   en: {
@@ -56,7 +56,7 @@ async function shellFlow(page, isMobile, testInfo, menu, labels, timings, homeLa
   const scan = (words, actions, options) => canvasLabels(page, words, actions, labels.language, options);
   await tapOrClick(page, isMobile, menu(labels.newGame));
   const home = await measuredStep(timings, 'Find Home navigation',
-    () => scan(homeLabels, [labels.neighborhood]));
+    () => scan(homeLabels, [labels.neighborhood], homeLabelOptions(page, homeLabels)));
   await tapOrClick(page, isMobile, home(labels.neighborhood));
   const encounterLabels = ['Davi', 'Dona Nataliana', labels.home];
   if (isMobile) {
@@ -70,7 +70,7 @@ async function shellFlow(page, isMobile, testInfo, menu, labels, timings, homeLa
   const neighborhood = await measuredStep(timings, 'Find Neighborhood return control',
     () => scan(encounterLabels, [labels.home]));
   await tapOrClick(page, isMobile, neighborhood(labels.home));
-  await measuredStep(timings, 'Verify return to Home', () => scan(homeLabels));
+  await measuredStep(timings, 'Verify return to Home', () => scan(homeLabels, [], homeLabelOptions(page, homeLabels)));
 }
 
 async function measuredStep(timings, name, run) {
@@ -149,11 +149,8 @@ async function withExport(page, testInfo, actions, run) {
         const missing = await page.request.get(directory + 'missing.wasm');
         expect(missing.status()).toBe(404);
         const labels = info.scene === 'shell' ? shellLabels[packedShellLocale(pack)] : null;
-        // The Hosting verifier may be from main while the tested export is from a PR.
-        const roomFirst = pack.includes(Buffer.from('msgid "DECOR_ROOM_VIEW"'));
-        const homeLabels = labels
-          ? [roomFirst ? 'Ver sala' : labels.home, labels.inventory, labels.neighborhood]
-          : [];
+        const homeLabels = labels?.language === 'por' ? portugueseHomeLabels(pack)
+          : labels ? [labels.home, labels.inventory, labels.neighborhood] : [];
         const initialLabels = labels
           ? ['Cozy Home', labels.newGame, labels.resume, labels.settings]
           : ['Cozy Home', 'Phase 0', 'Count 0', 'Increase'];
@@ -201,7 +198,7 @@ test('export reload restores the expected initial screen and save', async ({ pag
     await measuredStep(timings, 'Change game state before reload', async () => {
       if (labels) {
         await tapOrClick(page, isMobile, initial(labels.newGame));
-        await canvasLabels(page, homeLabels, [], labels.language);
+        await canvasLabels(page, homeLabels, [], labels.language, homeLabelOptions(page, homeLabels));
       } else {
         await tapOrClick(page, isMobile, initial('Increase'));
         await canvasLabels(page, ['Count 1', 'Increase']);

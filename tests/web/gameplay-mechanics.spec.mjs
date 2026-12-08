@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { test as base, expect } from '@playwright/test';
 import { packedEntryScene } from '../../tools/hosting/entry-scene.mjs';
-import { canvasLabels, tapOrClick } from './canvas-input.mjs';
+import { canvasLabels, decorationHudClip, tapOrClick } from './canvas-input.mjs';
 import { readSaveSlot } from './ch02-storage.mjs';
 import { withCanvasFrames } from './canvas-frames.mjs';
 
@@ -136,22 +136,23 @@ test('room scrolls on touch outside the drag grips', async ({ page, visual, isMo
   if (!roomFirst) await page.setViewportSize({ width: 844, height: 390 });
   await visual.step('Load the shell', () => start(page, errors));
   const untouched = await newGame(page, visual, true);
-  const sofa = placeholderColors.sofa;
-  const { matches: [initialGrip] } = await visual.bounds('Locate the first inventory item', [sofa]);
+  const { sofa, lamp } = placeholderColors;
+  const gripColors = roomFirst ? [sofa, lamp] : [sofa];
+  const { matches: [initialGrip, initialLamp] } = await visual.bounds('Locate inventory grips', gripColors);
   if (roomFirst) {
     const name = at(initialGrip, 2.25, 0.5);
     await drag(page, visual, true, name, { x: name.x - 135, y: name.y });
-    await visual.bounds('Verify the portrait tray scrolled horizontally', [sofa], {
-      matchesFrame: ([grip]) => grip.left < initialGrip.left - 5,
+    await visual.bounds('Verify the portrait tray scrolled horizontally', [lamp], {
+      matchesFrame: ([grip]) => grip.left < initialLamp.left - 5,
     });
     await page.setViewportSize({ width: 844, height: 390 });
-    const { matches: [rotatedGrip] } = await visual.bounds('Locate the rotated tray', [sofa], {
+    const { matches: [rotatedGrip, rotatedLamp] } = await visual.bounds('Locate the rotated tray', gripColors, {
       matchesFrame: ([grip]) => grip.left > 660,
     });
     const rotatedName = at(rotatedGrip, 2.25, 0.5);
     await drag(page, visual, true, rotatedName, { x: rotatedName.x, y: rotatedName.y - 135 });
-    await visual.bounds('Verify the landscape tray scrolled vertically', [sofa], {
-      matchesFrame: ([grip]) => grip.top < rotatedGrip.top - 3,
+    await visual.bounds('Verify the landscape tray scrolled vertically', [lamp], {
+      matchesFrame: ([grip]) => grip.top < rotatedLamp.top - 3,
     });
   } else {
     const grip = at(initialGrip, 0.5, 0.5);
@@ -165,7 +166,7 @@ test('room scrolls on touch outside the drag grips', async ({ page, visual, isMo
 
 async function enterActivity(page, visual, isMobile, encounter) {
   await newGame(page, visual, isMobile);
-  await action(page, visual, isMobile, 'Vizinhança');
+  await action(page, visual, isMobile, 'Vizinhança', roomFirst ? decorationHudClip(page) : undefined);
   const { width, height } = page.viewportSize();
   const cards = isMobile ? { x: 0, y: 0, width, height: Math.ceil(height * 0.47) } : undefined;
   await action(page, visual, isMobile, encounter, cards);
