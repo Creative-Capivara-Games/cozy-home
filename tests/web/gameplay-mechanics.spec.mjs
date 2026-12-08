@@ -12,6 +12,7 @@ const placeholderColors = {
   roomFrame: '6e4a3d',
   sofa: 'b66664',
   lamp: 'e6b866',
+  plant: '71845e',
   puzzleSolution: '70515e',
   puzzleTray: '765246',
   puzzleSelection: '75432e',
@@ -136,23 +137,23 @@ test('room scrolls on touch outside the drag grips', async ({ page, visual, isMo
   if (!roomFirst) await page.setViewportSize({ width: 844, height: 390 });
   await visual.step('Load the shell', () => start(page, errors));
   const untouched = await newGame(page, visual, true);
-  const { sofa, lamp } = placeholderColors;
-  const gripColors = roomFirst ? [sofa, lamp] : [sofa];
-  const { matches: [initialGrip, initialLamp] } = await visual.bounds('Locate inventory grips', gripColors);
+  const { sofa, lamp, plant } = placeholderColors;
+  const gripColors = roomFirst ? [sofa, plant] : [sofa];
+  const { matches: [initialGrip, initialPlant] } = await visual.bounds('Locate inventory grips', gripColors);
   if (roomFirst) {
     const name = at(initialGrip, 2.25, 0.5);
     await drag(page, visual, true, name, { x: name.x - 135, y: name.y });
-    await visual.bounds('Verify the portrait tray scrolled horizontally', [lamp], {
-      matchesFrame: ([grip]) => grip.left < initialLamp.left - 5,
+    await visual.bounds('Verify the portrait tray scrolled horizontally', [plant], {
+      matchesFrame: ([grip]) => grip.left < initialPlant.left - 5,
     });
     await page.setViewportSize({ width: 844, height: 390 });
-    const { matches: [rotatedGrip, rotatedLamp] } = await visual.bounds('Locate the rotated tray', gripColors, {
+    const { matches: [rotatedGrip, rotatedPlant] } = await visual.bounds('Locate the rotated tray', gripColors, {
       matchesFrame: ([grip]) => grip.left > 660,
     });
     const rotatedName = at(rotatedGrip, 2.25, 0.5);
     await drag(page, visual, true, rotatedName, { x: rotatedName.x, y: rotatedName.y - 135 });
-    await visual.bounds('Verify the landscape tray scrolled vertically', [lamp], {
-      matchesFrame: ([grip]) => grip.top < rotatedLamp.top - 3,
+    await visual.bounds('Verify the landscape tray scrolled vertically', [plant], {
+      matchesFrame: ([grip]) => grip.top < rotatedPlant.top - 3,
     });
   } else {
     const grip = at(initialGrip, 0.5, 0.5);
