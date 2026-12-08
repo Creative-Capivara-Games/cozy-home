@@ -26,6 +26,10 @@ func run(tree: SceneTree, expect: Callable) -> void:
 	_resolver(load(RESOLVER), expect)
 	await _return_contract(expect)
 	await _gestures(tree, expect)
+	if load("res://scenes/home/decoration_home.gd").has_method("_adaptive_touch_lift"):
+		await _adaptive_matrix(tree, expect)
+		await _adaptive_reposition(tree, expect)
+		await _selection_priority(tree, expect)
 
 
 func _resolver(resolver: Variant, expect: Callable) -> void:
@@ -274,8 +278,11 @@ func _gestures(tree: SceneTree, expect: Callable) -> void:
 		start = room.canvas_point(source_anchor - Vector2(-6, 12))
 		var pointer: Vector2 = room.canvas_point(desired - Vector2(-6, 12)) + Vector2(0, 48)
 		_press(home, start, true, true)
-		_move(home, pointer, true)
-		var valid_touch: bool = room.preview != null and room.preview.is_valid() and room.preview.anchor.is_equal_approx(desired)
+		if home.has_method("_adaptive_touch_lift"):
+			pointer = _seek_touch(home, room, desired, Vector2(-6, 12))
+		else:
+			_move(home, pointer, true)
+		var valid_touch: bool = room.preview != null and room.preview.is_valid() and room.preview.anchor.distance_to(desired) < 0.01
 		home.get_node("%HUD/EditRoom").pressed.emit()
 		_press(home, pointer, false, true)
 		await _frames(tree)
@@ -378,6 +385,268 @@ func _gestures(tree: SceneTree, expect: Callable) -> void:
 	host.queue_free()
 	await _frames(tree)
 
+
+# Invert the observed preview by sending in-viewport events. The fixture uses the
+# gesture's monotone response rather than duplicating its displacement formula.
+func _seek_touch(home: Control, room: Variant, requested: Vector2, grab: Vector2) -> Vector2:
+	var stage: Rect2 = room.get_global_rect()
+	var x: float = room.canvas_point(requested - grab).x
+	var lo := stage.position.y + 0.001
+	var hi := stage.end.y - 0.001
+	var pointer := Vector2(x, (lo + hi) * 0.5)
+	for step in range(19):
+		pointer.y = (lo + hi) * 0.5
+		_move(home, pointer, true)
+		if room.preview.desired_anchor.y < requested.y:
+			lo = pointer.y
+		else:
+			hi = pointer.y
+	return pointer
+
+
+func _adaptive_matrix(tree: SceneTree, expect: Callable) -> void:
+	var directory := "user://ch03b-adaptive"
+	DirAccess.make_dir_recursive_absolute(directory)
+	var session := GameSession.new(CATALOG, SaveRepository.new(CATALOG, directory))
+	await session.start_new_game()
+	await session.complete_activity(PUZZLE)
+	await session.complete_activity(SEARCH)
+	var home := HOME.instantiate()
+	var host := _attach(tree, home, Vector2(390, 844))
+	var room: Variant = home.get_node("%Room")
+	var inventory: Control = home.get_node("%Inventory")
+	var slots: Control = home.get_node("%Slots")
+	var controller: Variant = home.get_script()
+	var resolver: Variant = load(RESOLVER)
+	var pairs := [[&"sofa", &"floor"], [&"plant", &"floor"], [&"plant", &"shelf"],
+			[&"floor_lamp", &"floor"], [&"framed_show_poster", &"wall"], [&"vintage_figure", &"shelf"]]
+	for screen: Vector2 in [Vector2(320, 568), Vector2(390, 844), Vector2(844, 390),
+			Vector2(740, 320), Vector2(768, 1024), Vector2(1366, 768)]:
+		host.size = screen
+		for pair in pairs:
+			var item := CATALOG.find_item(pair[0])
+			var surface := CATALOG.room.find_surface(pair[1])
+			home.present(CATALOG, session)
+			var only_item: Array[ItemDefinition] = [item]
+			inventory.show_items(only_item)
+			await _frames(tree)
+			var legal: Rect2 = resolver.legal_anchors(CATALOG.room, item, surface)
+			var stage: Rect2 = room.get_global_rect()
+			var scale: float = room.canvas_point(Vector2(0, 1)).y - room.canvas_point(Vector2.ZERO).y
+			var geometry_ok := true
+			for grab_y: float in [0.0, item.anchor.y - item.size.y * 0.1, item.anchor.y - item.size.y * 0.7]:
+				var prior := -INF
+				var span := 0.0
+				var first := 0.0
+				var last := 0.0
+				for pixel in range(1, floori(stage.size.y)):
+					var y := stage.position.y + pixel
+					var base := y + (grab_y - item.anchor.y) * scale
+					var footprint := Rect2(0, base, float(item.size.x) * scale, float(item.size.y) * scale)
+					var lift: float = controller._adaptive_touch_lift(y, footprint, stage, 48.0)
+					var anchor := y + grab_y * scale - lift
+					var direct: Vector2 = room.room_point(Vector2(stage.get_center().x, anchor))
+					if pixel == 1:
+						first = direct.y
+					else:
+						span = anchor - prior
+						geometry_ok = geometry_ok and span >= 0.249 and span <= 1.751
+					last = direct.y
+					prior = anchor
+					geometry_ok = geometry_ok and lift >= 0.0 and lift <= maxf(0.0, base - stage.position.y) + 0.001
+				geometry_ok = geometry_ok and first <= legal.position.y + 0.6 and last >= legal.end.y - 0.6
+			expect.call(geometry_ok, "%s/%s reachability and monotone footprint mapping at %s" % [item.item_id, surface.surface_id, screen])
+
+			var grip: Control = slots.get_child(0).get_child(0)
+			var source := grip.get_global_rect().get_center()
+			var before := session.snapshot()
+			_press(home, source, true, true)
+			var reached := 0
+			var covered := 0
+			var last_open := Vector2.ZERO
+			for f: float in [0.02, 0.5, 0.98]:
+				var goal := Vector2(legal.get_center().x, legal.position.y + legal.size.y * f)
+				var target := _seek_touch(home, room, goal, Vector2.ZERO)
+				if not home._stage_is_open_at(target) or not home._anchor_is_open(goal):
+					if inventory.covers(target) or inventory.covers(room.canvas_point(goal)):
+						covered += 1
+					continue
+				var preview: Variant = room.preview
+				if preview.is_valid() and not preview.snapped and preview.surface == surface 						and preview.anchor.distance_to(goal) < 0.01:
+					reached += 1
+					last_open = target
+			expect.call(reached >= 2 and reached + covered == 3 and session.snapshot() == before,
+					"%s/%s upper, middle and lower in-viewport touch destinations at %s (%s open, %s tray-blocked)" % [
+						item.item_id, surface.surface_id, screen, reached, covered])
+			_move(home, last_open, true)
+			var preview: Variant = room.preview
+			_press(home, last_open, false, true)
+			await _frames(tree)
+			var placed: Dictionary = room.placement_of(item)
+			expect.call(not placed.is_empty() and placed.surface_id == surface.surface_id
+					and surface.anchor_at(Vector2(placed.x, placed.y)).distance_to(preview.anchor) < 0.01
+					and session.snapshot().revision == before.revision + 1,
+					"%s/%s preview commits exactly once at %s" % [item.item_id, surface.surface_id, screen])
+			await (session as Variant).return_item(item.item_id)
+	host.queue_free()
+	await _frames(tree)
+
+
+func _adaptive_reposition(tree: SceneTree, expect: Callable) -> void:
+	var directory := "user://ch03b-adaptive-move"
+	DirAccess.make_dir_recursive_absolute(directory)
+	var session := GameSession.new(CATALOG, SaveRepository.new(CATALOG, directory))
+	await session.start_new_game()
+	await session.complete_activity(PUZZLE)
+	await session.complete_activity(SEARCH)
+	await session.place_item(&"sofa", &"floor", Vector2(0.45, 0.55))
+	await session.place_item(&"floor_lamp", &"floor", Vector2(0.76, 0.60))
+	await session.place_item(&"framed_show_poster", &"wall", Vector2(0.56, 0.39))
+	await session.place_item(&"vintage_figure", &"shelf", Vector2(0.5, 0.5))
+	var home := HOME.instantiate()
+	var host := _attach(tree, home, Vector2(844, 390))
+	home.present(CATALOG, session)
+	await _frames(tree)
+	var room: Variant = home.get_node("%Room")
+	var before := session.snapshot()
+	var floor_surface := CATALOG.room.find_surface(&"floor")
+	var sofa := CATALOG.find_item(&"sofa")
+	var grab := Vector2(-7, 15)
+	var sofa_source: Vector2 = room.canvas_point(floor_surface.anchor_at(Vector2(0.45, 0.55)) - grab)
+	_press(home, sofa_source, true, true)
+	var boundary := _seek_touch(home, room, Vector2(94, 178), grab)
+	var low: Variant = room.preview
+	expect.call(low.is_valid() and not low.snapped and low.anchor.distance_to(Vector2(94, 178)) < 0.01
+			and room.drag_source == sofa and session.snapshot() == before,
+			"An off-center touch grip on the placed sofa reaches the lower floor before saving")
+	_press(home, boundary, false, true, true)
+	expect.call(room.preview == null and room.drag_source == null and session.snapshot() == before,
+			"Cancel during boundary adaptation clears the lift and the prospective placement")
+
+	_press(home, sofa_source, true, true)
+	var snap_release := _seek_touch(home, room, Vector2(22, 177), grab)
+	var snap: Variant = room.preview
+	expect.call(snap.is_valid() and snap.snapped and snap.anchor.distance_to(Vector2(26, 177)) < 0.01,
+			"Boundary-adapted dragging still snaps a small footprint miss")
+	_seek_touch(home, room, Vector2(17, 172), grab)
+	expect.call(not room.preview.is_valid() and session.snapshot() == before,
+			"An adaptive drag rejects a destination beyond the unchanged tolerance")
+	_press(home, snap_release, false, true)
+	await _frames(tree)
+	var after := session.snapshot()
+	var sofa_placement := after.placements.back() as Dictionary
+	expect.call(after.revision == before.revision + 1 and sofa_placement.item_id == &"sofa"
+			and floor_surface.anchor_at(Vector2(sofa_placement.x, sofa_placement.y)).distance_to(snap.anchor) < 0.01,
+			"A touch release different from the last motion commits its own resolved anchor once")
+
+	host.size = Vector2(390, 844)
+	home.present(CATALOG, session)
+	await _frames(tree)
+	var wall := CATALOG.room.find_surface(&"wall")
+	var poster := CATALOG.find_item(&"framed_show_poster")
+	var poster_anchor := wall.anchor_at(Vector2(0.56, 0.39))
+	for grab_y: float in [3.0, 26.0]:
+		var point: Vector2 = room.canvas_point(Vector2(100, 75))
+		var source: Vector2 = room.canvas_point(poster_anchor + Vector2(4, grab_y))
+		_press(home, source, true, true)
+		_move(home, point, true)
+		var preview: Variant = room.preview
+		var base: Vector2 = room.canvas_point(preview.anchor - poster.anchor + Vector2(poster.size))
+		expect.call(preview.is_valid() and room.drag_source == poster and point.y - base.y >= 9.99,
+				"Poster grab %s preserves its geometry-aware finger clearance in portrait" % grab_y)
+		_press(home, point, false, true, true)
+	var lamp := CATALOG.find_item(&"floor_lamp")
+	var lamp_anchor := floor_surface.anchor_at(Vector2(0.76, 0.60))
+	var lamp_source: Vector2 = room.canvas_point(lamp_anchor - Vector2(0, 38))
+	var lamp_target: Vector2 = room.canvas_point(Vector2(80, 145))
+	_press(home, lamp_source, true, true)
+	_move(home, lamp_target, true)
+	var lamp_bottom: Vector2 = room.canvas_point(room.preview.anchor - lamp.anchor + Vector2(lamp.size))
+	expect.call(room.preview.is_valid() and room.drag_source == lamp and lamp_target.y - lamp_bottom.y >= 9.99,
+			"The projected floor lamp clears a near-top finger grab")
+	_press(home, lamp_target, false, true, true)
+
+	var figure := CATALOG.find_item(&"vintage_figure")
+	var shelf := CATALOG.room.find_surface(&"shelf")
+	var figure_source: Vector2 = room.canvas_point(Vector2(141, 77))
+	_press(home, figure_source, true, true)
+	var shelf_request := Vector2(149, 85)
+	var figure_target := _seek_touch(home, room, shelf_request, Vector2(0, 7))
+	var effective_lift: float = figure_target.y + room.canvas_point(Vector2(0, 7)).y 			- room.canvas_point(Vector2.ZERO).y - room.canvas_point(room.preview.anchor).y
+	expect.call(room.preview.is_valid() and room.preview.surface == shelf and room.drag_source == figure
+			and absf(effective_lift - 48.0) < 0.01 and session.snapshot() == after,
+			"The small figurine keeps the preferred lift after larger, cancelled touch drags")
+	_press(home, figure_target, false, true, true)
+
+	var hud: Control = home.get_node("%HUD")
+	var panel: Control = hud.get_node("Feedback")
+	for x: float in [118.0, 120.0]:
+		hud.set_status("X")
+		await _frames(tree)
+		panel.position = room.canvas_point(Vector2(119, 83.5))
+		_press(home, figure_source, true, true)
+		var target := _seek_touch(home, room, Vector2(x, 84), Vector2(0, 7))
+		expect.call(home._stage_is_open_at(target) and not home._anchor_is_open(Vector2(120, 84))
+				and home._anchor_is_open(Vector2(x, 84)) == (x < 120.0)
+				and not room.preview.is_valid(),
+				"Adaptive touch rejects a covered %s anchor with the actual pointer clear" % (
+					"snapped" if x < 120.0 else "desired"))
+		_press(home, target, false, true)
+		await _frames(tree)
+	expect.call(session.snapshot() == after, "Overlay rejections leave the confirmed adaptive-move snapshot untouched")
+	host.queue_free()
+	await _frames(tree)
+
+func _selection_priority(tree: SceneTree, expect: Callable) -> void:
+	var directory := "user://ch03b-selection"
+	DirAccess.make_dir_recursive_absolute(directory)
+	var session := GameSession.new(CATALOG, SaveRepository.new(CATALOG, directory))
+	await session.start_new_game()
+	await session.complete_activity(PUZZLE)
+	await session.complete_activity(SEARCH)
+	for fixture in [[&"sofa", 71.0], [&"plant", 110.0], [&"floor_lamp", 128.0]]:
+		await session.place_item(fixture[0], &"floor", Vector2(fixture[1] / 180.0, 36.0 / 65.0))
+	await session.place_item(&"vintage_figure", &"shelf", Vector2(0.5, 0.5))
+	var home := HOME.instantiate()
+	var host := _attach(tree, home, Vector2(390, 844))
+	home.present(CATALOG, session)
+	await _frames(tree)
+	var room: Variant = home.get_node("%Room")
+	var before := session.snapshot()
+	for trial in [[Vector2(71, 134), &"sofa"], [Vector2(149, 75), &"vintage_figure"],
+			[Vector2(117.5, 136), &"plant"], [Vector2(119.4, 136), &"floor_lamp"]]:
+		_click(home, room.canvas_point(trial[0]), true)
+		expect.call(room.selected != null and room.selected.item_id == trial[1] and session.snapshot() == before,
+				"Selection switches to %s without moving furniture or writing" % trial[1])
+	home.cancel_interaction()
+	_click(home, room.canvas_point(Vector2(153, 75)), true)
+	expect.call(room.selected == null and session.snapshot() == before, "A point beyond tolerance selects nothing")
+	_click(home, room.canvas_point(Vector2(149, 75)), true)
+	expect.call(room.selected != null and room.selected.item_id == &"vintage_figure" and session.snapshot() == before,
+			"An unselected small object still accepts a near miss without writing")
+	_click(home, room.canvas_point(Vector2(71, 134)), true)
+	var hud: Control = home.get_node("%HUD")
+	var return_button: Control = hud.get_node("ReturnItem")
+	return_button.position = room.canvas_point(Vector2(140, 73))
+	_click(home, room.canvas_point(Vector2(149, 75)), true)
+	expect.call(room.selected.item_id == &"sofa" and session.snapshot() == before,
+			"The contextual overlay blocks switching through it")
+	_click(home, room.canvas_point(Vector2(148, 162)), true)
+	await _frames(tree)
+	var repositioned := session.snapshot()
+	expect.call(repositioned.revision == before.revision + 1 and repositioned.placements.back().item_id == &"sofa"
+			and is_equal_approx(repositioned.placements.back().x, 148.0 / 180.0),
+			"Empty-space tap still moves the previously selected furniture")
+	home._select_item(CATALOG.find_item(&"framed_show_poster"))
+	await _frames(tree)
+	_click(home, room.canvas_point(Vector2(141, 78)), true)
+	await _frames(tree)
+	var after := session.snapshot()
+	expect.call(after.revision == repositioned.revision + 1 and after.placements.back().item_id == &"framed_show_poster"
+			and after.placements.back().surface_id == &"wall" and after.placements.size() == 5,
+			"An armed unplaced inventory item takes priority over the figurine underneath")
+	host.queue_free()
+	await _frames(tree)
 
 func _attach(tree: SceneTree, home: Control, extent: Vector2) -> Control:
 	var host := Control.new()
