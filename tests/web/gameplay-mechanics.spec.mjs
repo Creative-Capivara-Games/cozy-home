@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { test as base, expect } from '@playwright/test';
+import { PNG } from 'playwright-core/lib/utilsBundle';
 import { packedEntryScene } from '../../tools/hosting/entry-scene.mjs';
 import { canvasLabels, decorationHudClip, tapOrClick } from './canvas-input.mjs';
 import { readSaveSlot, seedSaveSlots, starterItems } from './ch02-storage.mjs';
@@ -28,6 +29,10 @@ const placeholderColors = {
 
 const runtime = path => existsSync(new URL('../../' + path, import.meta.url));
 const roomFirst = runtime('scenes/home/decoration_inventory.gd');
+const placementAssistance = runtime('scripts/domain/placement_resolver.gd');
+const validCue = placementAssistance ? '3c6448' : placeholderColors.valid;
+const rejectedCue = placementAssistance ? '9c3a40' : placeholderColors.rejected;
+const snapCue = '725019';
 const readState = async page => JSON.parse(await readSaveSlot(page));
 
 test.skip(Boolean(process.env.HOSTING_URL), 'Mechanics checks run against the local CI artifact');
@@ -72,6 +77,10 @@ function logicalRoom(page) {
   const { width, height } = page.viewportSize();
   const side = Math.min(width, height);
   return { left: (width - side) / 2, top: (height - side) / 2, width: side, height: side };
+}
+
+function fingerOffset(page, isMobile) {
+  return placementAssistance && isMobile ? logicalRoom(page).height * 48 / 360 : 0;
 }
 
 function overlayPoint(page, x, y, fromBottom = false) {
@@ -216,7 +225,9 @@ test('seamless room stays fixed and blocks a covered effective anchor', async ({
   await seedSaveSlots(page, { current: JSON.stringify(save), backup: JSON.stringify(save) });
   await start(page, errors);
   await action(page, visual, isMobile, 'Continuar');
-  const { roomFrame, shelf, poster, sofa, lamp, valid, rejected } = placeholderColors;
+  const { roomFrame, shelf, poster, sofa, lamp } = placeholderColors;
+  const valid = validCue;
+  const rejected = rejectedCue;
   const landmarks = [...stageColors, shelf, poster, sofa];
   const { matches: expanded } = await visual.bounds('Observe seamless decoration and expanded tray', [...landmarks, lamp], {
     absent: [roomFrame], matchesFrame: matches => stageMatches(page, matches),
@@ -241,7 +252,7 @@ test('seamless room stays fixed and blocks a covered effective anchor', async ({
   const placement = logicalRoom(page);
   const savedAnchor = at(placement, 0.52, 0.5 * 115 / 180);
   const grab = at(geometry[stageColors.length + 1], 0.52, 0.77);
-  const release = { x: target.x + grab.x - savedAnchor.x, y: target.y + grab.y - savedAnchor.y };
+  const release = { x: target.x + grab.x - savedAnchor.x, y: target.y + grab.y - savedAnchor.y + fingerOffset(page, isMobile) };
   expect(release.y).toBeGreaterThan(62);
   await drag(page, visual, isMobile, grab, release, {
     beforeRelease: () => visual.bounds('Exposed pointer previews a rejected anchor beneath the HUD', [rejected], {
@@ -276,7 +287,9 @@ test('decoration cancels active drags on orientation and visibility changes', as
   const errors = [];
   await start(page, errors);
   const before = await newGame(page, visual, isMobile);
-  const { sofa, plant, valid, rejected } = placeholderColors;
+  const { sofa, plant } = placeholderColors;
+  const valid = validCue;
+  const rejected = rejectedCue;
   const stageAndGrip = async () => {
     const { matches } = await visual.bounds('Locate inventory sofa and the continuous environment', [...stageColors, sofa], {
       matchesFrame: matches => stageMatches(page, matches),
@@ -322,6 +335,211 @@ test('decoration cancels active drags on orientation and visibility changes', as
   await expect.poll(async () => (await readState(page)).revision).toBe(before.revision + 1);
   expect(errors).toEqual([]);
 });
+
+function roomPoint(page, x, y) {
+  return at(logicalRoom(page), x / 180, y / 180);
+}
+
+async function resumeFixture(page, visual, isMobile, save, errors) {
+  const serialized = JSON.stringify(save);
+  await seedSaveSlots(page, { current: serialized, backup: serialized });
+  await start(page, errors);
+  await action(page, visual, isMobile, 'Continuar');
+}
+
+function recordPlacement(item_id, surface_id, x, y, order) {
+  return { item_id, room_id: 'living_room', surface_id, x, y, order };
+}
+
+function recordFrame(info, name, png) {
+  return info.attach(name, { body: png, contentType: 'image/png' });
+}
+
+test('placement assistance previews the saved snap, offsets only touch, and rejects a distant drop',
+  async ({ page, visual, isMobile }, info) => {
+    test.skip(!placementAssistance, 'CH-03B resolver and gesture feedback land in the runtime PR');
+    await page.setViewportSize(isMobile ? { width: 390, height: 844 } : { width: 1366, height: 768 });
+    const errors = [];
+    const original = recordPlacement('sofa', 'floor', 0.43, 0.48, 0);
+    const save = { schema_version: 1, revision: 7, owned_item_ids: starterItems, completed_activity_ids: [],
+      placements: [original] };
+    await resumeFixture(page, visual, isMobile, save, errors);
+
+    const { sofa } = placeholderColors;
+    const { matches: [source] } = await visual.bounds('Locate the confirmed sofa', [sofa]);
+    const initialAnchor = roomPoint(page, original.x * 180, 115 + original.y * 65);
+    const grab = at(source, 0.60, 0.54);
+    const dragOffset = { x: grab.x - initialAnchor.x, y: grab.y - initialAnchor.y + fingerOffset(page, isMobile) };
+    function releaseAt(x, y) {
+      const intended = roomPoint(page, x, y);
+      return { x: intended.x + dragOffset.x, y: intended.y + dragOffset.y };
+    }
+
+    const near = releaseAt(22, 146);
+    const snapped = roomPoint(page, 26, 146);
+    await drag(page, visual, isMobile, grab, near, {
+      beforeRelease: async () => {
+        const { png, matches: [item] } = await visual.bounds('Match the furniture to the active snapped anchor',
+          [sofa, snapCue], { absent: [rejectedCue] });
+        expect(item.left).toBeLessThan(snapped.x);
+        expect(item.left + item.width).toBeLessThan(initialAnchor.x);
+        expect(item.top + item.height).toBeCloseTo(snapped.y - logicalRoom(page).height * 3 / 180, -1);
+        if (isMobile) expect(near.y - item.top).toBeGreaterThan(item.height);
+        expect(await readState(page)).toEqual(save);
+        await recordFrame(info, 'active-snap-and-faint-source', png);
+      },
+    });
+    let moved;
+    await expect.poll(async () => (moved = await readState(page)).revision).toBe(save.revision + 1);
+    expect(moved.placements).toHaveLength(1);
+    expect(moved.placements[0]).toMatchObject({ item_id: 'sofa', surface_id: 'floor', order: 1 });
+    expect(moved.placements[0].x).toBeCloseTo(26 / 180, 4);
+    expect(moved.placements[0].y).toBeCloseTo((146 - 115) / 65, 2);
+
+    const { matches: [confirmed] } = await visual.bounds('Locate the confirmed snapped sofa', [sofa], {
+      absent: [snapCue],
+    });
+    const newAnchor = roomPoint(page, 26, 146);
+    const grip = at(confirmed, 0.5, 0.5);
+    const destination = (x, y) => {
+      const intended = roomPoint(page, x, y);
+      return { x: intended.x + grip.x - newAnchor.x, y: intended.y + grip.y - newAnchor.y + fingerOffset(page, isMobile) };
+    };
+    await drag(page, visual, isMobile, grip, destination(68, 90), {
+      beforeRelease: async () => {
+        const { png } = await visual.bounds('A far drop has an invalid visual cue', [rejectedCue], {
+          absent: [validCue, snapCue, sofa],
+        });
+        await recordFrame(info, 'active-invalid-drop', png);
+      },
+    });
+    const { matches: [restored] } = await visual.bounds('An invalid release restores the confirmed sofa', [sofa], {
+      absent: [rejectedCue],
+    });
+    expect(restored).toEqual(confirmed);
+    expect(await readState(page)).toEqual(moved);
+
+    const direct = roomPoint(page, 85, 147);
+    await drag(page, visual, isMobile, grip, destination(85, 147), {
+      beforeRelease: async () => {
+        const { png, matches: [item] } = await visual.bounds('A valid unsnapped preview follows the requested anchor',
+          [sofa, validCue], { absent: [rejectedCue, snapCue] });
+        expect(Math.abs(item.left + item.width / 2 - direct.x)).toBeLessThan(3);
+        expect(await readState(page)).toEqual(moved);
+        await recordFrame(info, 'active-direct-drop', png);
+      },
+    });
+    let final;
+    await expect.poll(async () => (final = await readState(page)).revision).toBe(save.revision + 2);
+    expect(final.placements[0].x).toBeCloseTo(85 / 180, 2);
+    expect(final.placements[0].y).toBeCloseTo((147 - 115) / 65, 2);
+    expect(errors).toEqual([]);
+  });
+
+async function compactEmptyTray(page, visual, info, name) {
+  const { width, height } = page.viewportSize();
+  const landscape = width > height;
+  const clipHeight = landscape ? 194 : 100;
+  const clipWidth = landscape ? 230 : width;
+  const clip = { x: width - clipWidth, y: height - clipHeight, width: clipWidth, height: clipHeight };
+  await canvasLabels(page, ['Todos os objetos', 'na sala'], [], 'por', { clip, capture: visual.capture });
+  const png = await visual.capture();
+  const pixels = PNG.sync.read(png);
+  const rows = [];
+  for (let y = 0; y < height; y++) {
+    const offset = (y * width + width - 20) * 4;
+    if (pixels.data[offset] === 255 && pixels.data[offset + 1] === 241 && pixels.data[offset + 2] === 210) {
+      rows.push(y);
+    }
+  }
+  expect(rows.length).toBeGreaterThan(50);
+  expect(rows[0]).toBeGreaterThan(height - clipHeight);
+  expect(rows.at(-1) - rows[0] + 1).toBeLessThan(clipHeight);
+  await recordFrame(info, name, png);
+}
+
+test('placing the last object keeps the empty tray compact through reload and rotation',
+  async ({ page, visual, isMobile }, info) => {
+    test.skip(!roomFirst, 'The compact inventory tray requires CH-03A');
+    await page.setViewportSize({ width: 390, height: 844 });
+    const errors = [];
+    const figure = '8ba19a';
+    const save = {
+      schema_version: 1, revision: 7,
+      owned_item_ids: [...starterItems, 'framed_show_poster', 'vintage_figure'],
+      completed_activity_ids: ['davi_show_poster', 'nataliana_lake_creature'],
+      placements: [
+        recordPlacement('sofa', 'floor', 0.45, 0.62, 0),
+        recordPlacement('plant', 'floor', 0.78, 0.62, 1),
+        recordPlacement('floor_lamp', 'floor', 0.24, 0.70, 2),
+        recordPlacement('framed_show_poster', 'wall', 0.55, 0.32, 3),
+      ],
+    };
+    await resumeFixture(page, visual, isMobile, save, errors);
+    const { matches: [grip] } = await visual.bounds('Find the final inventory grip', [figure]);
+    const shelf = roomPoint(page, 141, 84);
+    await drag(page, visual, isMobile, at(grip, 0.5, 0.5), { x: shelf.x, y: shelf.y + fingerOffset(page, isMobile) });
+    let placed;
+    await expect.poll(async () => (placed = await readState(page)).revision).toBe(save.revision + 1);
+    expect(placed.placements).toHaveLength(5);
+    expect(placed.placements.at(-1)).toMatchObject({ item_id: 'vintage_figure', surface_id: 'shelf' });
+    await compactEmptyTray(page, visual, info, 'empty-tray-portrait');
+
+    await page.reload();
+    await action(page, visual, isMobile, 'Continuar');
+    await compactEmptyTray(page, visual, info, 'empty-tray-restored');
+    expect(await readState(page)).toEqual(placed);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await compactEmptyTray(page, visual, info, 'empty-tray-landscape');
+    expect(await readState(page)).toEqual(placed);
+    expect(errors).toEqual([]);
+  });
+
+test('a small placed reward can be selected and returned to the inventory exactly once',
+  async ({ page, visual, isMobile }, info) => {
+    test.skip(!placementAssistance, 'The contextual inventory-return action lands with CH-03B');
+    await page.setViewportSize({ width: 844, height: 390 });
+    const errors = [];
+    const save = {
+      schema_version: 1, revision: 2,
+      owned_item_ids: [...starterItems, 'vintage_figure'],
+      completed_activity_ids: ['nataliana_lake_creature'],
+      placements: [
+        recordPlacement('sofa', 'floor', 0.45, 0.62, 0),
+        recordPlacement('plant', 'floor', 0.73, 0.64, 1),
+        recordPlacement('floor_lamp', 'floor', 0.24, 0.70, 2),
+        recordPlacement('vintage_figure', 'shelf', 0.5, 0.5, 3),
+      ],
+    };
+    await resumeFixture(page, visual, isMobile, save, errors);
+    const { png } = await visual.bounds('Start with an empty open tray and the figurine in the room', ['8ba19a']);
+    await recordFrame(info, 'placed-reward-before-selection', png);
+    await tapOrClick(page, isMobile, roomPoint(page, 148.5, 75));
+    const contextual = { x: 10, y: 75, width: 177, height: 34 };
+    const find = await canvasLabels(page, ['Guardar no inventário'], isMobile ? [] : ['Guardar no inventário'], 'por', {
+      clip: contextual, capture: visual.capture,
+    });
+    await recordFrame(info, 'tolerant-selection-and-return-action', await visual.capture());
+    expect(await readState(page)).toEqual(save);
+    await tapOrClick(page, isMobile, find('Guardar no inventário'));
+    let returned;
+    await expect.poll(async () => (returned = await readState(page)).revision).toBe(save.revision + 1);
+    expect(returned).toEqual({ ...save, revision: save.revision + 1, placements: save.placements.slice(0, -1) });
+    const { png: tray } = await visual.bounds('Only the returned figurine remains visible in the side tray', ['8ba19a'], {
+      matchesFrame: ([item]) => item.left > page.viewportSize().width - 198,
+    });
+    const inventoryName = await canvasLabels(page, ['Estatueta'], [], 'por', {
+      clip: { x: 692, y: 206, width: 136, height: 67 }, capture: visual.capture,
+    });
+    expect(inventoryName('Estatueta').x).toBeGreaterThan(692);
+    await recordFrame(info, 'reward-back-in-inventory', tray);
+    await page.reload();
+    await action(page, visual, isMobile, 'Continuar');
+    const { matches: [item] } = await visual.bounds('Returned reward is still in the tray after reload', ['8ba19a']);
+    expect(item.left).toBeGreaterThan(page.viewportSize().width - 198);
+    expect(await readState(page)).toEqual(returned);
+    expect(errors).toEqual([]);
+  });
 
 async function enterActivity(page, visual, isMobile, encounter) {
   await newGame(page, visual, isMobile);

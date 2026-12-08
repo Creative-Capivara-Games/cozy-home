@@ -32,6 +32,7 @@ func run(tree: SceneTree, expect: Callable) -> void:
 			await _check_overlays(tree, expect)
 			await _check_furniture_access(tree, expect)
 			await _check_room_view_feedback(tree, expect)
+			await preload("res://tests/ch03b_placement.gd").new().run(tree, expect)
 	else:
 		print("SKIP: CH-03 decoration runtime not present")
 	for id in [PUZZLE_ID, SEARCH_ID]:
