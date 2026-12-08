@@ -8,7 +8,7 @@ signal continue_requested
 @onready var _layout: VBoxContainer = %Layout
 @onready var _header: PanelContainer = %Header
 @onready var _menu: Control = %MainMenu
-@onready var _home: Control = %Home
+@onready var _home: DecorationHome = %Home
 @onready var _neighborhood: NeighborhoodView = %Neighborhood
 @onready var _activity_flow: ActivityFlow = %ActivityFlow
 @onready var _settings: Control = %SettingsPanel
@@ -34,8 +34,9 @@ func _ready() -> void:
 	_session = GameSession.new(catalog, _repository)
 	_new_game_button.pressed.connect(_request_new_game)
 	_continue_button.pressed.connect(_continue_game)
-	_home.get_node("%ToNeighborhood").pressed.connect(_show_screen.bind(_neighborhood, "%ToHome"))
+	_home.get_node("%ToNeighborhood").pressed.connect(_visit_neighborhood)
 	_neighborhood.get_node("%ToHome").pressed.connect(show_home)
+	_home.session_lost.connect(_recover_decoration_session)
 	_neighborhood.populate(catalog.activities)
 	_neighborhood.activity_requested.connect(_open_activity)
 	_activity_flow.exit_requested.connect(_close_activity)
@@ -45,11 +46,7 @@ func _ready() -> void:
 	_settings.get_node("%CloseSettings").pressed.connect(_close_settings)
 	resized.connect(_resize_layout)
 	_resize_layout()
-	_show_screen(_menu, "%NewGameButton")
-	_set_menu_busy()
-	await _session.refresh_save()
-	_update_save_status()
-	(_menu_settings if _new_game_button.disabled else _new_game_button).grab_focus()
+	await _show_save_menu()
 
 
 func set_continue_available(available: bool) -> void:
@@ -61,7 +58,22 @@ func set_continue_available(available: bool) -> void:
 
 
 func show_home() -> void:
+	_home.present(catalog, _session)
 	_show_screen(_home, "%ToNeighborhood")
+
+
+func _visit_neighborhood() -> void:
+	if _current_screen != _home or _home.is_saving():
+		return
+	if _session.snapshot().is_empty():
+		await _show_save_menu()
+		return
+	_show_screen(_neighborhood, "%ToHome")
+
+
+func _recover_decoration_session() -> void:
+	if _current_screen == _home:
+		await _show_save_menu()
 
 
 func _open_activity(activity_id: StringName) -> void:
@@ -82,6 +94,12 @@ func _close_activity(activity_id: StringName) -> void:
 		_show_screen(_neighborhood, "%ToHome")
 		_neighborhood.focus_activity(activity_id)
 		return
+	await _show_save_menu()
+
+
+func _show_save_menu() -> void:
+	if _settings.visible:
+		_close_settings()
 	_show_screen(_menu, "%NewGameButton")
 	_set_menu_busy()
 	await _session.refresh_save()
@@ -192,6 +210,8 @@ func _show_screen(screen: Control, first_action: NodePath) -> void:
 
 
 func _open_settings(opener: Button) -> void:
+	_home.cancel_interaction()
+	_home.set_process_input(false)
 	_settings_opener = opener
 	_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 	_settings.show()
@@ -199,6 +219,7 @@ func _open_settings(opener: Button) -> void:
 
 
 func _close_settings() -> void:
+	_home.set_process_input(true)
 	_settings.hide()
 	_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
 	if is_instance_valid(_settings_opener) and _settings_opener.is_visible_in_tree():
@@ -213,6 +234,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _current_screen == _activity_flow and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_activity_flow.request_back()
+	elif _current_screen == _home and event.is_action_pressed("ui_cancel"):
+		_home.cancel_interaction()
 
 
 func _resize_layout() -> void:

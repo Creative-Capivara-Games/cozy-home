@@ -56,6 +56,7 @@ func _run() -> void:
 			preload("res://tests/placement_contract.gd").new().run(_expect)
 			var activity := preload("res://tests/activity_integration.gd").new()
 			await activity.run(self, _expect)
+			await preload("res://tests/gameplay_mechanics.gd").new().run(self, _expect)
 	quit(1 if failures else 0)
 
 

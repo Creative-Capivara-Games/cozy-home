@@ -1,11 +1,15 @@
-[gd_resource type="Resource" script_class="ActivityDefinition" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="ActivityDefinition" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/domain/activity_definition.gd" id="Activity"]
 [ext_resource type="Script" path="res://scripts/domain/puzzle_config.gd" id="Puzzle"]
 
+[ext_resource type="PackedScene" path="res://scenes/minigames/puzzle/puzzle.tscn" id="Scene"]
+[ext_resource type="Texture2D" path="res://content/activities/placeholders/davi_poster.png" id="Poster"]
+
 [sub_resource type="Resource" id="poster_puzzle"]
 script = ExtResource("Puzzle")
 pieces = Vector2i(3, 2)
+image = ExtResource("Poster")
 
 [resource]
 script = ExtResource("Activity")
@@ -16,3 +20,4 @@ title_key = &"SHELL_DAVI_ACTIVITY"
 intro_key = &"ACTIVITY_DAVI_INTRO"
 reward_item_id = &"framed_show_poster"
 config = SubResource("poster_puzzle")
+minigame_scene = ExtResource("Scene")
