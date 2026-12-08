@@ -1,0 +1,39 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/minigames/search/hidden_objects.gd" id="Search"]
+
+[node name="HiddenObjects" type="Control"]
+script = ExtResource("Search")
+
+[node name="Layout" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 8
+
+[node name="Instructions" type="Label" parent="Layout"]
+layout_mode = 2
+theme_type_variation = &"Body"
+autowrap_mode = 3
+text = "SEARCH_INSTRUCTIONS"
+
+[node name="Image" type="Control" parent="Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 96)
+size_flags_vertical = 3
+mouse_filter = 2
+texture_filter = 1
+
+[node name="Checklist" type="VBoxContainer" parent="Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Progress" type="Label" parent="Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Body"
+horizontal_alignment = 1

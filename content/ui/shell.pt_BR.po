@@ -189,3 +189,24 @@ msgstr "Não foi possível salvar o progresso."
 
 msgid "SHELL_ACTIVITY_RETRY"
 msgstr "Tentar salvar"
+
+msgid "SEARCH_INSTRUCTIONS"
+msgstr "Encontre os três objetos na cena para ouvir a história da Dona Nataliana."
+
+msgid "SEARCH_PROGRESS"
+msgstr "Objetos encontrados: %d de %d"
+
+msgid "SEARCH_TARGET_PENDING"
+msgstr "À procura: %s"
+
+msgid "SEARCH_TARGET_FOUND"
+msgstr "Encontrado: %s"
+
+msgid "SEARCH_LANTERN"
+msgstr "Lampião"
+
+msgid "SEARCH_BOOK"
+msgstr "Livro"
+
+msgid "SEARCH_MAGNIFIER"
+msgstr "Lupa"
