@@ -49,7 +49,9 @@ export function portugueseHomeLabels(pack) {
 export function decorationHudClip(page) {
   const { width, height } = page.viewportSize();
   const scale = Math.min(width, height) / 360;
-  return { x: 0, y: Math.floor(16 * scale), width, height: Math.ceil(33 * scale) };
+  // Scan the control row without the surrounding wall or its shadow.
+  const x = Math.floor(8 * scale);
+  return { x, y: Math.floor(18 * scale), width: Math.floor(331 * scale) - x, height: Math.ceil(28 * scale) };
 }
 
 export function homeLabelOptions(page, labels) {
