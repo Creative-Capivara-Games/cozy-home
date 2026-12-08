@@ -131,6 +131,32 @@ func place_item(item_id: StringName, surface_id: StringName, coordinates: Vector
 	if next == null:
 		return ERR_INVALID_PARAMETER
 
+	return await _save_decoration(next)
+
+
+func return_item(item_id: StringName) -> Error:
+	if _busy:
+		return ERR_BUSY
+	if _state == null:
+		return ERR_UNCONFIGURED
+	if (_catalog.find_item(item_id) == null or not _state.owned_item_ids.has(item_id)
+			or _catalog.room.fixed_item_ids.has(item_id)):
+		return ERR_INVALID_PARAMETER
+
+	var data := _state.encode()
+	var placements: Array = data["placements"]
+	var index := placements.find_custom(func(entry: Dictionary) -> bool: return entry["item_id"] == item_id)
+	if index == -1:
+		return ERR_DOES_NOT_EXIST
+	placements.remove_at(index)
+	data["revision"] += 1
+	var next := SaveState.decode(data, _catalog)
+	if next == null:
+		return ERR_INVALID_PARAMETER
+	return await _save_decoration(next)
+
+
+func _save_decoration(next: SaveState) -> Error:
 	_busy = true
 	var error := await _repository.save(next)
 	if error == OK:

@@ -7,6 +7,10 @@ const MOUSE := -1
 const INACTIVE := -2
 const TAP_SLOP := 8.0
 
+@export_range(0.0, 96.0) var touch_drag_offset := 48.0
+@export_range(0.0, 32.0) var snap_tolerance := 14.0
+@export_range(0.0, 24.0) var selection_tolerance := 10.0
+
 @onready var _room: DecorationRoom = %Room
 @onready var _inventory: DecorationInventory = %Inventory
 @onready var _hud: DecorationHud = %HUD
@@ -18,6 +22,7 @@ var _pointer := INACTIVE
 var _start := Vector2.ZERO
 var _grab_offset := Vector2.ZERO
 var _drag_source := false
+var _placed_source: ItemDefinition
 var _moved := false
 var _saving := false
 var _inventory_open := true
@@ -34,6 +39,7 @@ func _ready() -> void:
 	_hud.inventory.toggled.connect(_set_inventory_open)
 	_hud.room_view.pressed.connect(_set_room_view.bind(true))
 	_hud.edit.pressed.connect(_set_room_view.bind(false))
+	_hud.return_item.pressed.connect(_return_selected)
 	_layout_overlays()
 	visibility_changed.connect(cancel_interaction)
 	if OS.has_feature("web"):
@@ -95,9 +101,13 @@ func _select_item(item: ItemDefinition) -> void:
 		return
 	cancel_interaction()
 	_item = item
-	_hud.set_status(tr("DECOR_SELECTED") % tr(item.name_key))
+	if _room.placement_of(item).is_empty():
+		_hud.set_status(tr("DECOR_SELECTED") % tr(item.name_key))
+	else:
+		_hud.set_status("")
 	_room.set_preview(item)
 	_inventory.set_selected(item)
+	_update_return_action()
 
 
 func _input(event: InputEvent) -> void:
@@ -131,20 +141,20 @@ func _pointer_button(id: int, point: Vector2, pressed: bool, cancelled: bool) ->
 		_start_pointer(id, point)
 	elif not pressed and _pointer == id:
 		get_viewport().set_input_as_handled()
+		_moved = _moved or _start.distance_to(point) >= TAP_SLOP
 		if cancelled:
 			cancel_interaction()
 		elif _drag_source and not _moved:
-			if not _hud.covers(point) and (_inventory.grip_at(point) == _item or _room_is_open_at(point)):
+			if _inventory_origin_at(point) == _item or _room_is_open_at(point):
 				_select_item(_item)
 			else:
 				cancel_interaction()
 		elif _drag_source or not _moved:
 			var item := _item
-			var drop := _room.room_point(point) + _grab_offset
-			var surface := _drop_surface_at(point, drop)
+			var target := _resolve_target(point)
 			cancel_interaction()
-			if surface != null:
-				await _place(item, surface, drop)
+			if target.is_valid():
+				await _place(item, target.surface, target.anchor)
 			else:
 				_hud.set_status("DECOR_INVALID")
 		else:
@@ -154,24 +164,34 @@ func _pointer_button(id: int, point: Vector2, pressed: bool, cancelled: bool) ->
 func _start_pointer(id: int, point: Vector2) -> void:
 	if _hud.covers(point):
 		return
-	var grip_item := _inventory.grip_at(point)
-	var in_room := _room_is_open_at(point)
+	var grip_item := _inventory_origin_at(point)
 	var room_point := _room.room_point(point)
-	var placed := _room.find_item(room_point) if in_room and _item == null else null
-	if grip_item == null and placed == null and (_item == null or not _stage_is_open_at(point)):
+	var placement: Dictionary
+	if grip_item == null and _room_is_open_at(point):
+		# An armed inventory item owns tap-to-place even over existing furniture.
+		if _item == null or not _room.placement_of(_item).is_empty():
+			var tolerance := _room.room_distance(selection_tolerance) if _item == null else 0.0
+			_placed_source = _room.find_item(room_point, tolerance)
+			placement = _room.placement_of(_placed_source)
+	if grip_item == null and _placed_source == null and (_item == null or not _stage_is_open_at(point)):
 		return
 	if grip_item != null:
 		_item = grip_item
-	elif placed != null:
-		_item = placed
-		_grab_offset = _placed_anchor(placed) - room_point
-	_drag_source = grip_item != null or placed != null
+	elif _placed_source != null:
+		_item = _placed_source
+		var surface := _catalog.room.find_surface(placement["surface_id"])
+		_grab_offset = surface.anchor_at(Vector2(placement["x"], placement["y"])) - room_point
+	_drag_source = grip_item != null or _placed_source != null
 	_pointer = id
 	_start = point
 	_room.set_preview(_item)
 	_inventory.set_selected(_item)
+	_update_return_action()
 	get_viewport().set_input_as_handled()
 
+
+func _inventory_origin_at(point: Vector2) -> ItemDefinition:
+	return null if _hud.covers(point) else _inventory.grip_at(point)
 
 func _stage_is_open_at(point: Vector2) -> bool:
 	return _room.get_global_rect().has_point(point) and not _hud.covers(point) \
@@ -182,10 +202,19 @@ func _room_is_open_at(point: Vector2) -> bool:
 	return _stage_is_open_at(point) and _catalog.room.bounds.has_point(_room.room_point(point))
 
 
-func _drop_surface_at(pointer: Vector2, anchor: Vector2) -> SurfaceDefinition:
-	if not _room_is_open_at(pointer) or not _stage_is_open_at(_room.canvas_point(anchor)):
-		return null
-	return _room.drop_surface(_item, anchor)
+func _anchor_is_open(anchor: Vector2) -> bool:
+	return _stage_is_open_at(_room.canvas_point(anchor))
+
+
+func _resolve_target(pointer: Vector2) -> PlacementResolver.Result:
+	var offset := Vector2.ZERO
+	if _pointer >= 0 and _moved and _drag_source:
+		offset.y = -touch_drag_offset
+	var desired := _room.room_point(pointer + offset) + _grab_offset
+	if not _stage_is_open_at(pointer) or not _anchor_is_open(desired):
+		return PlacementResolver.Result.new(desired)
+	return PlacementResolver.resolve(_catalog.room, _item, desired, _room.room_distance(snap_tolerance),
+			_anchor_is_open)
 
 
 func _move_pointer(id: int, point: Vector2) -> void:
@@ -195,45 +224,48 @@ func _move_pointer(id: int, point: Vector2) -> void:
 	if _drag_source:
 		get_viewport().set_input_as_handled()
 		if _moved:
-			if _room_is_open_at(point):
-				var drop := _room.room_point(point) + _grab_offset
-				_room.set_preview(_item, drop, _drop_surface_at(point, drop) != null)
-			else:
-				_room.set_preview(_item)
+			_room.set_preview(_item, _resolve_target(point), _placed_source)
 
 
-func _placed_anchor(item: ItemDefinition) -> Vector2:
-	for entry in _room.placements:
-		if entry["item_id"] == item.item_id:
-			var surface := _catalog.room.find_surface(entry["surface_id"])
-			return surface.anchor_at(Vector2(entry["x"], entry["y"]))
-	return Vector2.ZERO
+func _update_return_action() -> void:
+	_hud.return_item.visible = (_pointer == INACTIVE and not _saving
+			and not _room.placement_of(_item).is_empty())
 
+
+func _return_selected() -> void:
+	if _saving or _pointer != INACTIVE or _room.placement_of(_item).is_empty():
+		return
+	var id := _item.item_id
+	cancel_interaction()
+	await _save_decoration(_session.return_item.bind(id), "DECOR_RETURNED")
 
 func is_saving() -> bool:
 	return _saving
 
 
 func _place(item: ItemDefinition, surface: SurfaceDefinition, point: Vector2) -> void:
+	await _save_decoration(_session.place_item.bind(item.item_id, surface.surface_id,
+			surface.coordinates_at(point)), "DECOR_SAVED")
+
+
+func _save_decoration(operation: Callable, success_message: String) -> void:
 	_saving = true
-	_hud.navigation.disabled = true
+	_hud.set_saving(true)
 	_hud.set_status("DECOR_SAVING")
-	var result := await _session.place_item(item.item_id, surface.surface_id,
-			(point - surface.region.position) / surface.region.size)
+	var result: Error = await operation.call()
 	_saving = false
-	_hud.navigation.disabled = false
+	_hud.set_saving(false)
 	if _session.snapshot().is_empty():
 		session_lost.emit()
 		return
 	_refresh()
 	match result:
 		OK:
-			_hud.set_status("DECOR_SAVED")
+			_hud.set_status(success_message)
 		ERR_BUSY:
 			_hud.set_status("SHELL_SAVE_CHANGED")
 		_:
 			_hud.set_status("DECOR_SAVE_FAILED")
-
 
 func _cancel_room_pointer() -> void:
 	if _pointer == INACTIVE:
@@ -252,13 +284,16 @@ func _reset_pointer() -> void:
 	_pointer = INACTIVE
 	_grab_offset = Vector2.ZERO
 	_drag_source = false
+	_placed_source = null
 	_moved = false
+	_update_return_action()
 
 
 func _clear_selection() -> void:
 	if _item == null:
 		return
 	_item = null
+	_hud.return_item.hide()
 	_room.set_preview(null)
 	_inventory.set_selected(null)
 	_hud.set_status("")

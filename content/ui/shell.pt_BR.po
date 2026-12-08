@@ -223,3 +223,9 @@ msgstr "Editar sala"
 
 msgid "DECOR_SETTINGS"
 msgstr "Ajustes"
+
+msgid "DECOR_RETURN_ITEM"
+msgstr "Guardar no inventário"
+
+msgid "DECOR_RETURNED"
+msgstr "Objeto guardado no inventário."

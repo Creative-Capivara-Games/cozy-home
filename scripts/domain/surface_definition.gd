@@ -9,3 +9,7 @@ extends Resource
 
 func anchor_at(coordinates: Vector2) -> Vector2:
 	return region.position + coordinates * region.size
+
+
+func coordinates_at(anchor: Vector2) -> Vector2:
+	return (anchor - region.position) / region.size
