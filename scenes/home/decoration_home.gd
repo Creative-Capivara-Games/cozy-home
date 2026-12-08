@@ -1,5 +1,5 @@
 class_name DecorationHome
-extends VBoxContainer
+extends Control
 
 signal session_lost
 
@@ -8,37 +8,33 @@ const INACTIVE := -2
 const TAP_SLOP := 8.0
 
 @onready var _room: DecorationRoom = %Room
-@onready var _scroll: ScrollContainer = %Content
-@onready var _inventory_scroll: ScrollContainer = %InventoryScroll
-@onready var _slots: VBoxContainer = %Slots
-@onready var _navigate: Button = %ToNeighborhood
-@onready var _status: Label = %Status
+@onready var _inventory: DecorationInventory = %Inventory
+@onready var _hud: DecorationHud = %HUD
 
 var _catalog: ContentCatalog
 var _session: GameSession
 var _item: ItemDefinition
-var _grips: Dictionary[Control, ItemDefinition] = {}
 var _pointer := INACTIVE
 var _start := Vector2.ZERO
 var _grab_offset := Vector2.ZERO
 var _drag_source := false
 var _moved := false
 var _saving := false
-var _inventory_touch := INACTIVE
-var _inventory_start := Vector2.ZERO
-var _inventory_offset := 0
-var _inventory_moved := false
-var _inventory_item: ItemDefinition
+var _inventory_open := true
+var _room_view := false
 var _web_canvas: JavaScriptObject
 var _web_cancel: JavaScriptObject
 
 
 func _ready() -> void:
-	_room.resized.connect(_cancel_active_gesture)
-	_scroll.get_v_scroll_bar().value_changed.connect(_on_scroll)
-	_inventory_scroll.get_v_scroll_bar().value_changed.connect(_on_scroll)
-	get_viewport().size_changed.connect(_layout_room)
-	_layout_room()
+	_room.resized.connect(_cancel_gestures)
+	resized.connect(_layout_overlays)
+	_inventory.item_selected.connect(_select_item)
+	_inventory.scrolled.connect(_cancel_room_pointer)
+	_hud.inventory.toggled.connect(_set_inventory_open)
+	_hud.room_view.pressed.connect(_set_room_view.bind(true))
+	_hud.edit.pressed.connect(_set_room_view.bind(false))
+	_layout_overlays()
 	visibility_changed.connect(cancel_interaction)
 	if OS.has_feature("web"):
 		# The Web template translates DOM touchcancel to a normal release.
@@ -56,56 +52,42 @@ func present(catalog: ContentCatalog, session: GameSession) -> void:
 	_catalog = catalog
 	_session = session
 	cancel_interaction()
+	_set_room_view(false)
 	_refresh()
-	_status.text = "DECOR_EMPTY" if _grips.is_empty() else ""
+	_hud.set_status("")
 
 
 func _refresh() -> void:
 	var snapshot := _session.snapshot()
 	_room.show_snapshot(_catalog, snapshot)
-	for node in _slots.get_children():
-		_slots.remove_child(node)
-		node.queue_free()
-	_grips.clear()
 	var placed: Array[StringName] = []
 	for entry in _room.placements:
 		placed.append(entry["item_id"])
+	var available: Array[ItemDefinition] = []
 	for id: StringName in snapshot.get("owned_item_ids", []):
 		if not placed.has(id) and not _catalog.room.fixed_item_ids.has(id):
-			_add_inventory_item(_catalog.find_item(id))
+			available.append(_catalog.find_item(id))
+	_inventory.show_items(available)
 
 
-func _layout_room() -> void:
-	cancel_interaction()
-	var viewport := get_viewport_rect().size
-	_room.custom_minimum_size.y = 182.0 if viewport.x < 580.0 and viewport.y > 415.0 else 106.0
+func _layout_overlays() -> void:
+	_cancel_gestures()
+	_inventory.layout_for(size, size.x > size.y, DecorationHud.MARGIN, _hud.header_end())
 
 
-func _add_inventory_item(item: ItemDefinition) -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
-	_slots.add_child(row)
-	var grip := PanelContainer.new()
-	grip.custom_minimum_size = Vector2(50, 50)
-	grip.theme_type_variation = &"Inlay"
-	grip.mouse_filter = Control.MOUSE_FILTER_STOP
-	grip.mouse_default_cursor_shape = CURSOR_DRAG
-	row.add_child(grip)
-	grip.draw.connect(_draw_grip.bind(grip, item))
-	_grips[grip] = item
-	var button := Button.new()
-	button.text = item.name_key
-	button.size_flags_horizontal = SIZE_EXPAND_FILL
-	button.custom_minimum_size.y = 50
-	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-	button.pressed.connect(_select_item.bind(item))
-	row.add_child(button)
+func _set_inventory_open(open: bool) -> void:
+	_cancel_gestures()
+	_inventory_open = open
+	_inventory.visible = open and not _room_view
 
 
-func _draw_grip(grip: Control, item: ItemDefinition) -> void:
-	var fitted := Vector2(item.size) * minf(30.0 / item.size.x, 33.0 / item.size.y)
-	DecorationRoom.paint_item(grip, item, Rect2((grip.size - fitted) * 0.5, fitted))
+func _set_room_view(enabled: bool) -> void:
+	_cancel_gestures()
+	_room_view = enabled
+	_inventory.visible = _inventory_open and not enabled
+	_hud.show_room_view(enabled)
+	if is_visible_in_tree():
+		(_hud.edit if enabled else _hud.room_view).grab_focus()
 
 
 func _select_item(item: ItemDefinition) -> void:
@@ -113,107 +95,97 @@ func _select_item(item: ItemDefinition) -> void:
 		return
 	cancel_interaction()
 	_item = item
-	_status.text = tr("DECOR_SELECTED") % tr(item.name_key)
+	_hud.set_status(tr("DECOR_SELECTED") % tr(item.name_key))
 	_room.set_preview(item)
+	_inventory.set_selected(item)
 
 
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or _session == null or _saving:
 		return
 	if event is InputEventScreenTouch:
-		if _handle_inventory_touch(event):
+		if _pointer == INACTIVE and _inventory.handle_touch(event):
 			get_viewport().set_input_as_handled()
 		else:
 			_pointer_button(event.index, event.position, event.pressed, event.canceled)
 	elif event is InputEventScreenDrag:
-		if _inventory_touch == event.index:
-			var distance: float = event.position.y - _inventory_start.y
-			_inventory_moved = _inventory_moved or absf(distance) >= TAP_SLOP
-			if _inventory_moved:
-				_inventory_scroll.scroll_vertical = _inventory_offset - roundi(distance)
+		if _inventory.handle_drag(event):
 			get_viewport().set_input_as_handled()
 		else:
 			_move_pointer(event.index, event.position)
 	elif event is InputEventMouse:
 		if event.device == InputEvent.DEVICE_ID_EMULATION:
-			if _pointer >= 0 or _inventory_touch >= 0 or _inventory_contains(event.position):
+			if _pointer >= 0 or _inventory.owns_touch() or _inventory.covers(event.position):
 				get_viewport().set_input_as_handled()
-		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-			_pointer_button(MOUSE, event.position, event.pressed, event.canceled)
+		elif event is InputEventMouseButton:
+			if _inventory.handle_wheel(event):
+				get_viewport().set_input_as_handled()
+			elif event.button_index == MOUSE_BUTTON_LEFT:
+				_pointer_button(MOUSE, event.position, event.pressed, event.canceled)
 		elif event is InputEventMouseMotion:
 			_move_pointer(MOUSE, event.position)
 
 
-func _handle_inventory_touch(event: InputEventScreenTouch) -> bool:
-	if event.pressed and _pointer == INACTIVE and _inventory_touch == INACTIVE:
-		if _inventory_contains(event.position) and _inventory_item_at(event.position) == null:
-			_inventory_touch = event.index
-			_inventory_start = event.position
-			_inventory_offset = _inventory_scroll.scroll_vertical
-			_inventory_item = _inventory_name_at(event.position)
-			return true
-	elif not event.pressed and event.index == _inventory_touch:
-		var item := _inventory_item
-		var tap := not event.canceled and not _inventory_moved \
-				and _inventory_start.distance_to(event.position) < TAP_SLOP
-		_reset_inventory_touch()
-		if tap and item != null and item == _inventory_name_at(event.position):
-			_select_item(item)
-		return true
-	return false
-
-
-func _inventory_contains(point: Vector2) -> bool:
-	return _inventory_scroll.get_global_rect().intersection(_scroll.get_global_rect()).has_point(point)
-
-
-func _inventory_name_at(point: Vector2) -> ItemDefinition:
-	if not _inventory_contains(point):
-		return null
-	for grip in _grips:
-		var name_button := grip.get_parent().get_child(1) as Button
-		if name_button.get_global_rect().has_point(point):
-			return _grips[grip]
-	return null
-
-
 func _pointer_button(id: int, point: Vector2, pressed: bool, cancelled: bool) -> void:
-	if pressed and not cancelled and _pointer == INACTIVE and _scroll.get_global_rect().has_point(point):
-		var grip_item := _inventory_item_at(point)
-		var room_point := _room.room_point(point)
-		var in_room := _room.get_global_rect().has_point(point) and _catalog.room.bounds.has_point(room_point)
-		var placed := _room.find_item(room_point) if in_room and _item == null else null
-		if grip_item != null or placed != null or (_item != null and in_room):
-			if grip_item != null:
-				_item = grip_item
-			elif placed != null:
-				_item = placed
-				_grab_offset = _placed_anchor(placed) - room_point
-			_drag_source = grip_item != null or placed != null
-			_pointer = id
-			_start = point
-			_room.set_preview(_item)
-			if _drag_source:
-				get_viewport().set_input_as_handled()
+	if pressed and not cancelled and _pointer == INACTIVE and not _inventory.owns_touch():
+		_start_pointer(id, point)
 	elif not pressed and _pointer == id:
-		if _drag_source or not _moved:
-			get_viewport().set_input_as_handled()
+		get_viewport().set_input_as_handled()
 		if cancelled:
 			cancel_interaction()
 		elif _drag_source and not _moved:
-			_select_item(_item)
+			if not _hud.covers(point) and (_inventory.grip_at(point) == _item or _room_is_open_at(point)):
+				_select_item(_item)
+			else:
+				cancel_interaction()
 		elif _drag_source or not _moved:
 			var item := _item
 			var drop := _room.room_point(point) + _grab_offset
-			var visible_room := _scroll.get_global_rect().intersection(_room.get_global_rect())
-			var surface := _room.drop_surface(item, drop) if visible_room.has_point(point) else null
+			var surface := _drop_surface_at(point, drop)
 			cancel_interaction()
 			if surface != null:
 				await _place(item, surface, drop)
 			else:
-				_status.text = "DECOR_INVALID"
+				_hud.set_status("DECOR_INVALID")
 		else:
 			cancel_interaction()
+
+
+func _start_pointer(id: int, point: Vector2) -> void:
+	if _hud.covers(point):
+		return
+	var grip_item := _inventory.grip_at(point)
+	var in_room := _room_is_open_at(point)
+	var room_point := _room.room_point(point)
+	var placed := _room.find_item(room_point) if in_room and _item == null else null
+	if grip_item == null and placed == null and (_item == null or not _stage_is_open_at(point)):
+		return
+	if grip_item != null:
+		_item = grip_item
+	elif placed != null:
+		_item = placed
+		_grab_offset = _placed_anchor(placed) - room_point
+	_drag_source = grip_item != null or placed != null
+	_pointer = id
+	_start = point
+	_room.set_preview(_item)
+	_inventory.set_selected(_item)
+	get_viewport().set_input_as_handled()
+
+
+func _stage_is_open_at(point: Vector2) -> bool:
+	return _room.get_global_rect().has_point(point) and not _hud.covers(point) \
+			and not _inventory.covers(point)
+
+
+func _room_is_open_at(point: Vector2) -> bool:
+	return _stage_is_open_at(point) and _catalog.room.bounds.has_point(_room.room_point(point))
+
+
+func _drop_surface_at(pointer: Vector2, anchor: Vector2) -> SurfaceDefinition:
+	if not _room_is_open_at(pointer) or not _stage_is_open_at(_room.canvas_point(anchor)):
+		return null
+	return _room.drop_surface(_item, anchor)
 
 
 func _move_pointer(id: int, point: Vector2) -> void:
@@ -223,17 +195,11 @@ func _move_pointer(id: int, point: Vector2) -> void:
 	if _drag_source:
 		get_viewport().set_input_as_handled()
 		if _moved:
-			var drop := _room.room_point(point) + _grab_offset
-			_room.set_preview(_item, drop, _room.drop_surface(_item, drop) != null)
-
-
-func _inventory_item_at(point: Vector2) -> ItemDefinition:
-	if not _inventory_contains(point):
-		return null
-	for grip in _grips:
-		if grip.get_global_rect().has_point(point):
-			return _grips[grip]
-	return null
+			if _room_is_open_at(point):
+				var drop := _room.room_point(point) + _grab_offset
+				_room.set_preview(_item, drop, _drop_surface_at(point, drop) != null)
+			else:
+				_room.set_preview(_item)
 
 
 func _placed_anchor(item: ItemDefinition) -> Vector2:
@@ -250,49 +216,59 @@ func is_saving() -> bool:
 
 func _place(item: ItemDefinition, surface: SurfaceDefinition, point: Vector2) -> void:
 	_saving = true
-	_navigate.disabled = true
-	_status.text = "DECOR_SAVING"
+	_hud.navigation.disabled = true
+	_hud.set_status("DECOR_SAVING")
 	var result := await _session.place_item(item.item_id, surface.surface_id,
 			(point - surface.region.position) / surface.region.size)
 	_saving = false
-	_navigate.disabled = false
+	_hud.navigation.disabled = false
 	if _session.snapshot().is_empty():
 		session_lost.emit()
 		return
 	_refresh()
 	match result:
 		OK:
-			_status.text = "DECOR_SAVED"
+			_hud.set_status("DECOR_SAVED")
 		ERR_BUSY:
-			_status.text = "SHELL_SAVE_CHANGED"
+			_hud.set_status("SHELL_SAVE_CHANGED")
 		_:
-			_status.text = "DECOR_SAVE_FAILED"
+			_hud.set_status("DECOR_SAVE_FAILED")
 
 
-func _on_scroll(_offset: float) -> void:
-	_cancel_active_gesture()
+func _cancel_room_pointer() -> void:
+	if _pointer == INACTIVE:
+		return
+	if _drag_source:
+		_clear_selection()
+	_reset_pointer()
 
 
-func _cancel_active_gesture() -> void:
-	if _pointer != INACTIVE:
-		cancel_interaction()
+func _cancel_gestures() -> void:
+	_inventory.cancel_touch()
+	_cancel_room_pointer()
 
 
-func _reset_inventory_touch() -> void:
-	_inventory_touch = INACTIVE
-	_inventory_item = null
-	_inventory_moved = false
-
-
-func cancel_interaction() -> void:
-	_reset_inventory_touch()
+func _reset_pointer() -> void:
 	_pointer = INACTIVE
-	_item = null
 	_grab_offset = Vector2.ZERO
 	_drag_source = false
 	_moved = false
-	if is_instance_valid(_room):
-		_room.set_preview(null)
+
+
+func _clear_selection() -> void:
+	if _item == null:
+		return
+	_item = null
+	_room.set_preview(null)
+	_inventory.set_selected(null)
+	_hud.set_status("")
+
+
+func cancel_interaction() -> void:
+	if not is_node_ready():
+		return
+	_cancel_gestures()
+	_clear_selection()
 
 
 func _notification(what: int) -> void:

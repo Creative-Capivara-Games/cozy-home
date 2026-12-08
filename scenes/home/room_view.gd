@@ -30,8 +30,8 @@ func set_preview(item: ItemDefinition, point := Vector2.INF, valid := false) -> 
 
 func image_rect() -> Rect2:
 	var extent := catalog.room.bounds.size
-	var scale_factor := minf((size.x - 4.0) / extent.x, (size.y - 4.0) / extent.y)
-	var fitted := extent * clampf(scale_factor, 0.01, 2.0)
+	var scale_factor := minf(size.x / extent.x, size.y / extent.y)
+	var fitted := extent * maxf(scale_factor, 0.01)
 	return Rect2((size - fitted) * 0.5, fitted)
 
 
@@ -40,6 +40,13 @@ func room_point(canvas_point: Vector2) -> Vector2:
 	var frame := image_rect()
 	var bounds := catalog.room.bounds
 	return bounds.position + (local - frame.position) / frame.size * bounds.size
+
+
+func canvas_point(point: Vector2) -> Vector2:
+	var frame := image_rect()
+	var bounds := catalog.room.bounds
+	var local := frame.position + (point - bounds.position) / bounds.size * frame.size
+	return get_global_transform_with_canvas() * local
 
 
 func find_item(point: Vector2) -> ItemDefinition:
@@ -83,13 +90,12 @@ func _draw() -> void:
 		return
 	var frame := image_rect()
 	var bounds := catalog.room.bounds
-	draw_rect(frame.grow(2.0), Color("#6e4a3d"))
 	var scale_factor := frame.size / bounds.size
+	var stage := Rect2(bounds.position - frame.position / scale_factor, size / scale_factor)
 	draw_set_transform(frame.position - bounds.position * scale_factor, 0.0, scale_factor)
+	_draw_placeholder_room(stage)
 	if catalog.room.background != null:
 		draw_texture_rect(catalog.room.background, bounds, false)
-	else:
-		_draw_placeholder_room(bounds)
 	for id in catalog.room.fixed_item_ids:
 		var item := catalog.find_item(id)
 		var shelf := catalog.room.find_surface(&"shelf").region
@@ -99,9 +105,7 @@ func _draw() -> void:
 		var item := catalog.find_item(entry["item_id"])
 		paint_item(self, item, Rect2(_saved_anchor(entry) - item.anchor, Vector2(item.size)))
 	if selected != null:
-		for surface in catalog.room.surfaces:
-			if selected.allowed_surface_types.has(surface.surface_type):
-				draw_rect(surface.region.grow(-1.0), Color("#faf2b9"), false, 1.5)
+		_draw_placement_guides(bounds)
 		if ghost.is_finite():
 			var area := Rect2(ghost - selected.anchor, Vector2(selected.size))
 			draw_rect(area.grow(1.0), Color("#e7ecc0") if ghost_valid else Color("#ae5753"), false, 2.0)
@@ -109,15 +113,28 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
-func _draw_placeholder_room(bounds: Rect2) -> void:
-	draw_rect(bounds, Color("#f3d6a0"))
+func _draw_placement_guides(bounds: Rect2) -> void:
+	var footprint := Rect2(bounds.position + selected.anchor, bounds.size - Vector2(selected.size))
+	for surface in catalog.room.surfaces:
+		if selected.allowed_surface_types.has(surface.surface_type):
+			var anchors := surface.region.intersection(footprint)
+			if anchors.has_area():
+				draw_rect(anchors.grow(-1.0), Color("#faf2b9"), false, 1.5)
+
+
+func _draw_placeholder_room(stage: Rect2) -> void:
 	var floor := catalog.room.find_surface(&"floor").region
-	draw_rect(floor, Color("#c78b65"))
-	draw_line(Vector2(floor.position.x, floor.position.y), Vector2(floor.end.x, floor.position.y),
+	var horizon := floor.position.y
+	draw_rect(stage, Color("#f3d6a0"))
+	draw_rect(Rect2(stage.position.x, horizon, stage.size.x, stage.end.y - horizon),
+			Color("#c78b65"))
+	draw_line(Vector2(stage.position.x, horizon), Vector2(stage.end.x, horizon),
 			Color("#96674d"), 3.0)
-	for i in range(1, 4):
-		var y := lerpf(floor.position.y, floor.end.y, float(i) / 4.0)
-		draw_line(Vector2(floor.position.x, y), Vector2(floor.end.x, y), Color("#af765a"), 1.0)
+	var plank_spacing := floor.size.y / 4.0
+	var y := horizon + plank_spacing
+	while y < stage.end.y:
+		draw_line(Vector2(stage.position.x, y), Vector2(stage.end.x, y), Color("#af765a"), 1.0)
+		y += plank_spacing
 	draw_rect(Rect2(19, 18, 46, 43), BORDER)
 	draw_rect(Rect2(22, 21, 40, 37), Color("#b6ccc1"))
 	draw_rect(Rect2(41, 21, 2, 37), BORDER)

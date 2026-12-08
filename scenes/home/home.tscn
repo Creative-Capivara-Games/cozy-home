@@ -1,143 +1,164 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scenes/home/room_view.gd" id="Room"]
 [ext_resource type="Script" path="res://scenes/home/decoration_home.gd" id="Home"]
-[ext_resource type="Script" path="res://scenes/ui/responsive_columns.gd" id="Columns"]
+[ext_resource type="Script" path="res://scenes/home/decoration_inventory.gd" id="Inventory"]
+[ext_resource type="Script" path="res://scenes/home/decoration_hud.gd" id="Hud"]
 
-[sub_resource type="StyleBoxFlat" id="Nav"]
-bg_color = Color(0.98, 0.91, 0.77, 1)
-corner_radius_top_left = 7
-corner_radius_top_right = 7
-corner_radius_bottom_left = 7
-corner_radius_bottom_right = 7
+[sub_resource type="StyleBoxFlat" id="Overlay"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(1, 0.945, 0.824, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.392, 0.259, 0.231, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+shadow_color = Color(0.404, 0.286, 0.212, 0.33)
+shadow_size = 2
+shadow_offset = Vector2(0, 2)
 
-[sub_resource type="StyleBoxFlat" id="NavHover"]
-bg_color = Color(1, 0.955, 0.855, 1)
-corner_radius_top_left = 7
-corner_radius_top_right = 7
-corner_radius_bottom_left = 7
-corner_radius_bottom_right = 7
-
-[sub_resource type="StyleBoxFlat" id="NavFocus"]
-draw_center = false
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.513, 0.354, 0.262, 1)
-corner_radius_top_left = 7
-corner_radius_top_right = 7
-corner_radius_bottom_left = 7
-corner_radius_bottom_right = 7
-
-[node name="Home" type="VBoxContainer"]
+[node name="Home" type="Control"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 10
+mouse_filter = 2
 script = ExtResource("Home")
 
-[node name="ToNeighborhood" type="Button" parent="."]
+[node name="Room" type="Control" parent="."]
 unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(188, 50)
-size_flags_horizontal = 8
-theme_override_font_sizes/font_size = 20
-theme_override_styles/normal = SubResource("Nav")
-theme_override_styles/hover = SubResource("NavHover")
-theme_override_styles/pressed = SubResource("NavHover")
-theme_override_styles/focus = SubResource("NavFocus")
-text = "SHELL_VISIT_NEIGHBORHOOD"
-mouse_default_cursor_shape = 2
-theme_type_variation = &"PrimaryButton"
-
-[node name="Content" type="ScrollContainer" parent="."]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 3
-horizontal_scroll_mode = 0
-follow_focus = true
-scroll_deadzone = 12
-
-[node name="Columns" type="BoxContainer" parent="Content"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-theme_override_constants/separation = 10
-script = ExtResource("Columns")
-
-[node name="RoomCard" type="PanelContainer" parent="Content/Columns"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-size_flags_stretch_ratio = 1.8
-
-[node name="RoomContent" type="VBoxContainer" parent="Content/Columns/RoomCard"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="Title" type="Label" parent="Content/Columns/RoomCard/RoomContent"]
-layout_mode = 2
-theme_type_variation = &"Heading"
-text = "SHELL_HOME"
-
-[node name="RoomStatus" type="Label" parent="Content/Columns/RoomCard/RoomContent"]
-layout_mode = 2
-theme_type_variation = &"Note"
-autowrap_mode = 3
-text = "DECOR_ROOM_NOTE"
-
-[node name="Room" type="Control" parent="Content/Columns/RoomCard/RoomContent"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(140, 106)
-size_flags_vertical = 3
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 clip_contents = true
 texture_filter = 1
 script = ExtResource("Room")
 
-[node name="InventoryCard" type="PanelContainer" parent="Content/Columns"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-custom_minimum_size = Vector2(170, 0)
-
-[node name="InventoryContent" type="VBoxContainer" parent="Content/Columns/InventoryCard"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Title" type="Label" parent="Content/Columns/InventoryCard/InventoryContent"]
-layout_mode = 2
-theme_type_variation = &"Heading"
-text = "SHELL_INVENTORY"
-
-[node name="InventoryStatus" type="Label" parent="Content/Columns/InventoryCard/InventoryContent"]
-layout_mode = 2
-theme_type_variation = &"Body"
-autowrap_mode = 3
-text = "DECOR_INVENTORY_HELP"
-
-[node name="InventoryScroll" type="ScrollContainer" parent="Content/Columns/InventoryCard/InventoryContent"]
+[node name="Inventory" type="PanelContainer" parent="."]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 52)
+layout_mode = 0
+theme_override_styles/panel = SubResource("Overlay")
+script = ExtResource("Inventory")
+
+[node name="InventoryScroll" type="ScrollContainer" parent="Inventory"]
+unique_name_in_owner = true
 layout_mode = 2
-size_flags_vertical = 3
-horizontal_scroll_mode = 0
 scroll_deadzone = 12
 follow_focus = true
 
-[node name="Slots" type="VBoxContainer" parent="Content/Columns/InventoryCard/InventoryContent/InventoryScroll"]
+[node name="Slots" type="BoxContainer" parent="Inventory/InventoryScroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 6
+theme_override_constants/separation = 5
 
-[node name="Status" type="Label" parent="Content/Columns/InventoryCard/InventoryContent"]
+[node name="Empty" type="Control" parent="Inventory"]
+visible = false
+clip_contents = true
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Message" type="Label" parent="Inventory/Empty"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"Body"
+text = "DECOR_EMPTY_SHORT"
+autowrap_mode = 3
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="HUD" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("Hud")
+
+[node name="Header" type="HBoxContainer" parent="HUD"]
+layout_mode = 0
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="ToNeighborhood" type="Button" parent="HUD/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(50, 50)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+theme_override_font_sizes/font_size = 14
+text = "SHELL_NEIGHBORHOOD"
+mouse_default_cursor_shape = 2
+
+[node name="SettingsButton" type="Button" parent="HUD/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(50, 50)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "DECOR_SETTINGS"
+tooltip_text = "SHELL_SETTINGS"
+mouse_default_cursor_shape = 2
+
+[node name="InventoryButton" type="Button" parent="HUD/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(50, 50)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "SHELL_INVENTORY"
+tooltip_text = "DECOR_INVENTORY_HELP"
+toggle_mode = true
+button_pressed = true
+mouse_default_cursor_shape = 2
+
+[node name="RoomViewButton" type="Button" parent="HUD/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(50, 50)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "DECOR_ROOM_VIEW"
+mouse_default_cursor_shape = 2
+
+[node name="Feedback" type="PanelContainer" parent="HUD"]
+visible = false
+layout_mode = 0
+mouse_filter = 0
+theme_override_styles/panel = SubResource("Overlay")
+
+[node name="Status" type="Label" parent="HUD/Feedback"]
 unique_name_in_owner = true
 layout_mode = 2
+mouse_filter = 2
 theme_type_variation = &"Body"
 autowrap_mode = 3
+
+[node name="EditRoom" type="Button" parent="HUD"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(50, 50)
+layout_mode = 0
+theme_override_font_sizes/font_size = 14
+text = "DECOR_EDIT_ROOM"
+mouse_default_cursor_shape = 2
+
+[node name="FeedbackTimer" type="Timer" parent="HUD"]
+one_shot = true

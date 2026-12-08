@@ -6,7 +6,7 @@ signal continue_requested
 @export var catalog: ContentCatalog
 
 @onready var _layout: VBoxContainer = %Layout
-@onready var _header: PanelContainer = %Header
+@onready var _stage: CenterContainer = $Stage
 @onready var _menu: Control = %MainMenu
 @onready var _home: DecorationHome = %Home
 @onready var _neighborhood: NeighborhoodView = %Neighborhood
@@ -40,9 +40,9 @@ func _ready() -> void:
 	_neighborhood.populate(catalog.activities)
 	_neighborhood.activity_requested.connect(_open_activity)
 	_activity_flow.exit_requested.connect(_close_activity)
-	var header_settings: Button = _header.get_node("Bar/SettingsButton")
+	var home_settings: Button = _home.get_node("%SettingsButton")
 	_menu_settings.pressed.connect(_open_settings.bind(_menu_settings))
-	header_settings.pressed.connect(_open_settings.bind(header_settings))
+	home_settings.pressed.connect(_open_settings.bind(home_settings))
 	_settings.get_node("%CloseSettings").pressed.connect(_close_settings)
 	resized.connect(_resize_layout)
 	_resize_layout()
@@ -204,7 +204,7 @@ func _show_screen(screen: Control, first_action: NodePath) -> void:
 	if _current_screen != null:
 		_current_screen.hide()
 	_current_screen = screen
-	_header.visible = screen == _home
+	_stage.visible = screen != _home
 	screen.show()
 	screen.get_node(first_action).grab_focus()
 
@@ -214,6 +214,7 @@ func _open_settings(opener: Button) -> void:
 	_home.set_process_input(false)
 	_settings_opener = opener
 	_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	_home.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 	_settings.show()
 	_settings.get_node("%CloseSettings").grab_focus()
 
@@ -222,6 +223,7 @@ func _close_settings() -> void:
 	_home.set_process_input(true)
 	_settings.hide()
 	_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+	_home.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
 	if is_instance_valid(_settings_opener) and _settings_opener.is_visible_in_tree():
 		_settings_opener.grab_focus()
 	_settings_opener = null
