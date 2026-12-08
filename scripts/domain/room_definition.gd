@@ -15,3 +15,8 @@ func find_surface(id: StringName) -> SurfaceDefinition:
 		if surface.surface_id == id:
 			return surface
 	return null
+
+
+
+func item_fits(item: ItemDefinition, at: Vector2) -> bool:
+	return bounds.encloses(Rect2(at - item.anchor, Vector2(item.size)))

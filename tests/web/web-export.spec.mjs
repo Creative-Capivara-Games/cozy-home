@@ -52,21 +52,26 @@ async function settingsFlow(page, isMobile, menu, labels) {
   await scan([labels.newGame, labels.resume, labels.settings], [labels.newGame]);
 }
 
-async function shellFlow(page, isMobile, testInfo, menu, labels) {
-  const scan = (words, actions) => canvasLabels(page, words, actions, labels.language);
+async function shellFlow(page, isMobile, testInfo, menu, labels, timings) {
+  const scan = (words, actions, options) => canvasLabels(page, words, actions, labels.language, options);
   await tapOrClick(page, isMobile, menu(labels.newGame));
   const homeLabels = [labels.home, labels.inventory, labels.neighborhood];
-  const home = await scan(homeLabels, [labels.neighborhood]);
+  const home = await measuredStep(timings, 'Find Home navigation',
+    () => scan(homeLabels, [labels.neighborhood]));
   await tapOrClick(page, isMobile, home(labels.neighborhood));
   const encounterLabels = ['Davi', 'Dona Nataliana', labels.home];
   if (isMobile) {
-    await scan(encounterLabels);
-    await testInfo.attach('mobile-portrait', { body: await page.screenshot(), contentType: 'image/png' });
-    await page.setViewportSize({ width: 844, height: 390 });
+    await measuredStep(timings, 'Verify portrait Neighborhood and rotate', async () => {
+      await scan(encounterLabels, [], {
+        onMatch: png => testInfo.attach('mobile-portrait', { body: png, contentType: 'image/png' }),
+      });
+      await page.setViewportSize({ width: 844, height: 390 });
+    });
   }
-  const neighborhood = await scan(encounterLabels, [labels.home]);
+  const neighborhood = await measuredStep(timings, 'Find Neighborhood return control',
+    () => scan(encounterLabels, [labels.home]));
   await tapOrClick(page, isMobile, neighborhood(labels.home));
-  await scan(homeLabels);
+  await measuredStep(timings, 'Verify return to Home', () => scan(homeLabels));
 }
 
 async function measuredStep(timings, name, run) {
@@ -181,7 +186,7 @@ test('export handles input and mobile rotation', async ({ page, isMobile }, test
   await withExport(page, testInfo, newGameActions, async ({ info, labels, initial }, timings) => {
     const interaction = info.scene === 'shell' ? shellFlow : bootstrapFlow;
     await measuredStep(timings, info.scene + ' input and resize', async () => {
-      await interaction(page, isMobile, testInfo, initial, labels);
+      await interaction(page, isMobile, testInfo, initial, labels, timings);
       await testInfo.attach('interaction', { body: await page.screenshot(), contentType: 'image/png' });
     });
   });

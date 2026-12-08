@@ -1,47 +1,79 @@
 import { spawnSync } from 'node:child_process';
 import { expect } from '@playwright/test';
+import { cropScreenshot } from './screenshot-bounds.mjs';
 
 function normalize(text) {
   return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
     .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 
-export async function canvasLabels(page, labels, actions = [], language = 'eng') {
-  const canvas = page.locator('canvas');
-  let matches;
-  await expect.poll(async () => {
-    // The Web canvas fills the viewport and can resize during startup.
-    const png = await page.screenshot({ scale: 'css', timeout: 5_000 });
-    const ocr = spawnSync('tesseract', ['stdin', 'stdout', '-l', language, '--psm', '11', 'tsv'], {
-      input: png, encoding: 'utf8', timeout: 5_000,
-    });
-    if (ocr.error) throw ocr.error;
-    expect(ocr.status, ocr.stderr).toBe(0);
-    const rows = ocr.stdout.split('\n').map(row => row.split('\t'));
-    const lines = new Map();
-    for (const row of rows.filter(row => row[0] === '5')) {
-      const label = normalize(row[11] ?? '');
-      if (!label) continue;
-      const key = row.slice(1, 5).join('/');
-      const line = lines.get(key) ?? [];
-      line.push({ label, x: Number(row[6]), y: Number(row[7]), w: Number(row[8]), h: Number(row[9]) });
-      lines.set(key, line);
-    }
+function scanLabels(png, labels, language, mode) {
+  const ocr = spawnSync('tesseract', ['stdin', 'stdout', '-l', language, '--psm', mode, 'tsv'], {
+    input: png, env: { ...process.env, OMP_THREAD_LIMIT: '1' }, encoding: 'utf8', timeout: 5_000,
+  });
+  if (ocr.error) throw ocr.error;
+  expect(ocr.status, ocr.stderr).toBe(0);
+  const rows = ocr.stdout.split('\n').map(row => row.split('\t'));
+  const lines = new Map();
+  for (const row of rows.filter(row => row[0] === '5')) {
+    const label = normalize(row[11] ?? '');
+    if (!label) continue;
+    const key = row.slice(1, 5).join('/');
+    const line = lines.get(key) ?? [];
+    line.push({ label, x: Number(row[6]), y: Number(row[7]), w: Number(row[8]), h: Number(row[9]) });
+    lines.set(key, line);
+  }
 
-    matches = new Map(labels.map(label => [label, []]));
-    for (const line of lines.values()) {
-      const words = line.flatMap(box => box.label.split(' ').map(label => ({ ...box, label })));
-      for (const label of labels) {
-        const wanted = normalize(label).split(' ');
-        for (let i = 0; i <= words.length - wanted.length; i++) {
-          if (!wanted.every((word, j) => words[i + j].label === word)) continue;
-          const first = words[i];
-          const last = words[i + wanted.length - 1];
-          matches.get(label).push({ x: (first.x + last.x + last.w) / 2, y: first.y + first.h / 2 });
+  const matches = new Map(labels.map(label => [label, []]));
+  for (const line of lines.values()) {
+    const words = line.flatMap(box => box.label.split(' ').map(label => ({ ...box, label })));
+    for (const label of labels) {
+      const wanted = normalize(label).split(' ');
+      for (let i = 0; i <= words.length - wanted.length; i++) {
+        if (!wanted.every((word, j) => words[i + j].label === word)) continue;
+        const first = words[i];
+        const last = words[i + wanted.length - 1];
+        matches.get(label).push({ x: (first.x + last.x + last.w) / 2, y: first.y + first.h / 2 });
+      }
+    }
+  }
+  return matches;
+}
+
+export async function canvasLabels(page, labels, actions = [], language = 'eng', { clip, onMatch, capture } = {}) {
+  const canvas = page.locator('canvas');
+  const takeScreenshot = capture ?? (region => page.screenshot({ scale: 'css', timeout: 5_000, clip: region }));
+  let matches;
+  let matchedImage;
+  await expect.poll(async () => {
+    // The generated Godot loader removes its overlay once the game starts.
+    if (await page.locator('#status').count()) return ['Waiting for the Godot loading overlay'];
+    const png = await takeScreenshot(clip);
+    matches = scanLabels(png, labels, language, '11');
+    const missing = labels.filter(label => matches.get(label).length === 0);
+    if (missing.length) {
+      // Sparse OCR may omit legible controls next to a dense illustration.
+      const fallback = scanLabels(png, missing, language, '6');
+      for (const label of missing) matches.set(label, fallback.get(label));
+    }
+    const topMissing = labels.filter(label => matches.get(label).length === 0);
+    const viewport = page.viewportSize();
+    if (!clip && topMissing.length && viewport) {
+      // The sparse pass can miss cards above a large blank area.
+      const top = { x: 0, y: 0, width: viewport.width, height: Math.ceil(viewport.height * 0.58) };
+      const cropped = cropScreenshot(png, top);
+      const fallback = scanLabels(cropped, topMissing, language, '11');
+      for (const label of topMissing) matches.set(label, fallback.get(label));
+    }
+    const unresolved = labels.filter(label => matches.get(label).length === 0);
+    if (clip) {
+      for (const points of matches.values()) {
+        for (const point of points) {
+          point.x += clip.x;
+          point.y += clip.y;
         }
       }
     }
-    const unresolved = labels.filter(label => matches.get(label).length === 0);
     if (unresolved.length) return unresolved;
 
     // GDScript controls advertise their standard pointing-hand cursor on Web.
@@ -59,8 +91,10 @@ export async function canvasLabels(page, labels, actions = [], language = 'eng')
       if (targets.length !== 1) unresolved.push(`${label}: ${targets.length} interactive matches`);
       matches.set(label, targets);
     }
+    if (!unresolved.length && onMatch) matchedImage = png;
     return unresolved;
   }, { timeout: 20_000, message: 'Expected visible canvas labels and unambiguous actions' }).toEqual([]);
+  if (onMatch) await onMatch(matchedImage);
   return label => {
     const points = matches.get(label);
     expect(points, `Expected one target for "${label}"`).toHaveLength(1);
