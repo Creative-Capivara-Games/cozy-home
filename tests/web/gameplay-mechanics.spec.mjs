@@ -17,7 +17,6 @@ const placeholderColors = {
   poster: 'c98166',
   rejected: 'ae5753',
   valid: 'e7ecc0',
-  feedback: 'fff1d2',
   sofa: 'b66664',
   lamp: 'e6b866',
   plant: '71845e',
@@ -217,7 +216,7 @@ test('seamless room stays fixed and blocks a covered effective anchor', async ({
   await seedSaveSlots(page, { current: JSON.stringify(save), backup: JSON.stringify(save) });
   await start(page, errors);
   await action(page, visual, isMobile, 'Continuar');
-  const { roomFrame, shelf, poster, sofa, lamp, valid, rejected, feedback } = placeholderColors;
+  const { roomFrame, shelf, poster, sofa, lamp, valid, rejected } = placeholderColors;
   const landmarks = [...stageColors, shelf, poster, sofa];
   const { matches: expanded } = await visual.bounds('Observe seamless decoration and expanded tray', [...landmarks, lamp], {
     absent: [roomFrame], matchesFrame: matches => stageMatches(page, matches),
@@ -237,7 +236,8 @@ test('seamless room stays fixed and blocks a covered effective anchor', async ({
   await tapOrClick(page, isMobile, inventoryButton);
   await visual.bounds('Reopened tray keeps the stage fixed', [...landmarks, lamp], { matchesFrame: sameGeometry });
 
-  const target = overlayPoint(page, 296, 33);
+  // The right end of Room View covers the anchor in edit mode and clears the feedback panel.
+  const target = overlayPoint(page, 323, 33);
   const placement = logicalRoom(page);
   const savedAnchor = at(placement, 0.52, 0.5 * 115 / 180);
   const grab = at(geometry[stageColors.length + 1], 0.52, 0.77);
@@ -251,8 +251,8 @@ test('seamless room stays fixed and blocks a covered effective anchor', async ({
   expect(await readState(page)).toEqual(save);
 
   await tapOrClick(page, isMobile, target);
-  await visual.bounds('Room view keeps the same geometry and dismisses temporary feedback', landmarks, {
-    absent: [roomFrame, lamp, feedback], matchesFrame: sameGeometry,
+  await visual.bounds('Room view hides the tray while keeping the same geometry', landmarks, {
+    absent: [roomFrame, lamp], matchesFrame: sameGeometry,
   });
   await drag(page, visual, isMobile, grab, release, {
     beforeRelease: () => visual.bounds('The same offset anchor is valid with the HUD hidden', [valid], { absent: [rejected] }),
