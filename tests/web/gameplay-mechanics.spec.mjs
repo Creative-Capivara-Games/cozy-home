@@ -19,6 +19,7 @@ const placeholderColors = {
 };
 
 const runtime = path => existsSync(new URL('../../' + path, import.meta.url));
+const roomFirst = runtime('scenes/home/decoration_inventory.gd');
 const readState = async page => JSON.parse(await readSaveSlot(page));
 
 test.skip(Boolean(process.env.HOSTING_URL), 'Mechanics checks run against the local CI artifact');
@@ -132,15 +133,32 @@ test('room persists a valid mouse or touch drop across reload', async ({ page, v
 test('room scrolls on touch outside the drag grips', async ({ page, visual, isMobile }) => {
   test.skip(!isMobile || !runtime('scenes/home/decoration_home.gd'), 'CH-03 touch scroll needs a mobile runtime');
   const errors = [];
-  await page.setViewportSize({ width: 844, height: 390 });
+  if (!roomFirst) await page.setViewportSize({ width: 844, height: 390 });
   await visual.step('Load the shell', () => start(page, errors));
   const untouched = await newGame(page, visual, true);
-  const { matches: [sofaGrip] } = await visual.bounds('Locate the first inventory item', [placeholderColors.sofa]);
-  const sofa = at(sofaGrip, 0.5, 0.5);
-  const name = { x: Math.round((sofa.x + 810) / 2), y: sofa.y };
-  await visual.step('Swipe the inventory by touch',
-    () => drag(page, visual, true, name, { x: name.x, y: name.y - 135 }));
-  await visual.bounds('Verify the lamp scrolled into view', [placeholderColors.lamp]);
+  const sofa = placeholderColors.sofa;
+  const { matches: [initialGrip] } = await visual.bounds('Locate the first inventory item', [sofa]);
+  if (roomFirst) {
+    const name = at(initialGrip, 2.25, 0.5);
+    await drag(page, visual, true, name, { x: name.x - 135, y: name.y });
+    await visual.bounds('Verify the portrait tray scrolled horizontally', [sofa], {
+      matchesFrame: ([grip]) => grip.left < initialGrip.left - 5,
+    });
+    await page.setViewportSize({ width: 844, height: 390 });
+    const { matches: [rotatedGrip] } = await visual.bounds('Locate the rotated tray', [sofa], {
+      matchesFrame: ([grip]) => grip.left > 660,
+    });
+    const rotatedName = at(rotatedGrip, 2.25, 0.5);
+    await drag(page, visual, true, rotatedName, { x: rotatedName.x, y: rotatedName.y - 135 });
+    await visual.bounds('Verify the landscape tray scrolled vertically', [sofa], {
+      matchesFrame: ([grip]) => grip.top < rotatedGrip.top - 3,
+    });
+  } else {
+    const grip = at(initialGrip, 0.5, 0.5);
+    const name = { x: Math.round((grip.x + 810) / 2), y: grip.y };
+    await drag(page, visual, true, name, { x: name.x, y: name.y - 135 });
+    await visual.bounds('Verify the lamp scrolled into view', [placeholderColors.lamp]);
+  }
   expect(await readState(page)).toEqual(untouched);
   expect(errors).toEqual([]);
 });

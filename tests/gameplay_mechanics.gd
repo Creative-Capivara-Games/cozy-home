@@ -26,6 +26,8 @@ func run(tree: SceneTree, expect: Callable) -> void:
 		await _check_decoration(tree, expect)
 		await _check_placement_navigation(tree, expect)
 		await _check_restored_geometry(tree, expect)
+		if ResourceLoader.exists("res://scenes/home/decoration_inventory.gd"):
+			await _check_overlays(tree, expect)
 	else:
 		print("SKIP: CH-03 decoration runtime not present")
 	for id in [PUZZLE_ID, SEARCH_ID]:
@@ -201,7 +203,10 @@ func _check_placement_navigation(tree: SceneTree, expect: Callable) -> void:
 	else:
 		newer.store_string(JSON.stringify({"schema_version": SaveState.SCHEMA_VERSION + 1}))
 		newer.close()
-	shell._open_settings(shell._header.get_node("Bar/SettingsButton"))
+	var settings_opener: Button = home.get_node_or_null("%SettingsButton")
+	if settings_opener == null:
+		settings_opener = shell.get_node("%Header").get_node("Bar/SettingsButton")
+	shell._open_settings(settings_opener)
 	repo.suspended = false
 	repo.released.emit()
 	await _frames(tree)
@@ -252,6 +257,191 @@ func _check_restored_geometry(tree: SceneTree, expect: Callable) -> void:
 			"A valid placement flush with the room edge replaces the legacy position and restores")
 	host.queue_free()
 	await _frames(tree)
+
+
+func _check_overlays(tree: SceneTree, expect: Callable) -> void:
+	var directory := "user://gameplay-overlays"
+	DirAccess.make_dir_recursive_absolute(directory)
+	var session := GameSession.new(CATALOG, SaveRepository.new(CATALOG, directory))
+	expect.call(await session.start_new_game() == OK
+			and await session.complete_activity(PUZZLE_ID) == OK
+			and await session.complete_activity(SEARCH_ID) == OK,
+			"Room overlay fixture opens with five movable objects")
+	var original := session.snapshot()
+	var host := _host(tree)
+	var home := (load(HOME_SCENE) as PackedScene).instantiate()
+	home.theme = preload("res://scenes/ui/cozy_shell.tres")
+	host.add_child(home)
+	home.present(CATALOG, session)
+	await _frames(tree)
+
+	var room: Control = home.get_node("%Room")
+	var slots: Control = home.get_node("%Slots")
+	var tray: Control = home.get_node("%Inventory")
+	var scroll: ScrollContainer = home.get_node("%InventoryScroll")
+	var navigation: Button = home.get_node("%ToNeighborhood")
+	var settings: Button = home.get_node("%SettingsButton")
+	var inventory: Button = home.get_node("%InventoryButton")
+	var room_view: Button = home.get_node("%RoomViewButton")
+	var edit: Button = home.get_node("%EditRoom")
+
+	for screen: Vector2 in [Vector2(320, 568), Vector2(390, 844), Vector2(844, 390),
+			Vector2(740, 320), Vector2(768, 1024), Vector2(1366, 768)]:
+		var css_scale := minf(screen.x, screen.y) / 360.0
+		host.size = screen / css_scale
+		await _frames(tree)
+		var landscape := screen.x > screen.y
+		var frame: Rect2 = room.image_rect()
+		var stage: Rect2 = home.get_global_rect()
+		var contained := stage.encloses(tray.get_global_rect())
+		for control: Control in [navigation, settings, inventory, room_view]:
+			contained = contained and stage.encloses(control.get_global_rect()) \
+					and control.size.y * css_scale >= 44.0
+		expect.call(contained and slots.vertical == landscape and room.size.is_equal_approx(host.size)
+				and is_equal_approx(frame.size.x, frame.size.y)
+				and is_equal_approx(frame.size.x, minf(host.size.x, host.size.y) - 4.0),
+				"Room and floating controls fit viewport %s" % screen)
+		var in_edit := _reachable_anchors(home, room)
+		inventory.button_pressed = false
+		await _frames(tree)
+		var collapsed := _reachable_anchors(home, room)
+		expect.call(not tray.visible and room.image_rect() == frame,
+				"Collapsing the inventory keeps the room transform at %s" % screen)
+		room_view.pressed.emit()
+		await _frames(tree)
+		var in_room_view := _reachable_anchors(home, room)
+		expect.call(edit.visible and stage.encloses(edit.get_global_rect()) and not tray.visible
+				and not navigation.is_visible_in_tree() and not settings.is_visible_in_tree()
+				and room.image_rect() == frame and (in_edit | collapsed | in_room_view) == 255,
+				"Room view leaves an exit and every representative placement reachable at %s" % screen)
+		edit.pressed.emit()
+		inventory.button_pressed = true
+		await _frames(tree)
+
+	for screen: Vector2 in [Vector2(360, 630), Vector2(830, 360)]:
+		host.size = screen
+		await _frames(tree)
+		var portrait := screen.x < screen.y
+		var name_button: Control = slots.get_child(0).get_child(1)
+		var start := name_button.get_global_rect().get_center()
+		var delta := Vector2(-145, 0) if portrait else Vector2(0, -145)
+		_drag(start, start + delta, true)
+		await _frames(tree)
+		expect.call((scroll.scroll_horizontal > 0 if portrait else scroll.scroll_vertical > 0)
+				and session.snapshot() == original,
+				"Inventory name-area swipe scrolls the %s tray without placing" % ("bottom" if portrait else "side"))
+		var inside := scroll.get_global_rect().get_center()
+		var wheel := InputEventMouseButton.new()
+		wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+		wheel.position = inside
+		wheel.pressed = true
+		var before := scroll.scroll_horizontal if portrait else scroll.scroll_vertical
+		tree.root.push_input(wheel, true)
+		await _frames(tree)
+		expect.call((scroll.scroll_horizontal if portrait else scroll.scroll_vertical) < before,
+				"Mouse wheel scrolls the %s tray" % ("bottom" if portrait else "side"))
+		scroll.scroll_horizontal = 0
+		scroll.scroll_vertical = 0
+		await _frames(tree)
+
+	host.size = Vector2(360, 360)
+	await _frames(tree)
+	var floor := _room_point(room, Vector2(90, 136))
+	var sofa_grip: Control = slots.get_child(0).get_child(0)
+	var source := sofa_grip.get_global_rect().get_center()
+	var poster_name: Button = slots.get_child(3).get_child(1)
+	var wall := navigation.get_global_rect().get_center()
+	poster_name.pressed.emit()
+	expect.call(room.selected.item_id == &"framed_show_poster" and not home._room_is_open_at(wall),
+			"HUD covers a wall target even while a compatible item is selected")
+	home._pointer_button(-1, wall, true, false)
+	home._pointer_button(-1, wall, false, false)
+	expect.call(session.snapshot() == original and room.selected.item_id == &"framed_show_poster",
+			"A press and release on the HUD cannot place or select through it")
+	home.cancel_interaction()
+	var clipped_floor := _room_point(room, Vector2(100, 165))
+	_drag(source, clipped_floor, true)
+	await _frames(tree)
+	expect.call(session.snapshot() == original and room.selected == null,
+			"Inventory blocks a compatible floor drop from its own drag grip")
+
+	_press(source, true, true)
+	_move(floor, true)
+	room_view.pressed.emit()
+	_press(floor, false, true)
+	await _frames(tree)
+	expect.call(edit.visible and session.snapshot() == original and room.selected == null,
+			"Changing the room view cancels a pending inventory drag")
+	edit.pressed.emit()
+	await _frames(tree)
+
+	_press(source, true, false)
+	_move(floor, false)
+	inventory.button_pressed = false
+	_press(floor, false, false)
+	await _frames(tree)
+	expect.call(not tray.visible and session.snapshot() == original and room.selected == null,
+			"Collapsing inventory cancels a pending drag")
+	inventory.button_pressed = true
+	await _frames(tree)
+	for cancel: String in ["rotate", "focus"]:
+		_press(source, true, false)
+		_move(floor, false)
+		if cancel == "rotate":
+			host.size = Vector2(640, 360)
+			await _frames(tree)
+			floor = _room_point(room, Vector2(90, 136))
+		else:
+			home.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+		_press(floor, false, false)
+		await _frames(tree)
+		expect.call(session.snapshot() == original and room.selected == null,
+				"Pending placement is discarded on %s" % cancel)
+		source = sofa_grip.get_global_rect().get_center()
+
+	host.size = Vector2(360, 360)
+	await _frames(tree)
+	scroll.scroll_horizontal = 1000
+	await _frames(tree)
+	var poster_grip: Control = slots.get_child(3).get_child(0)
+	var poster_origin := poster_grip.get_global_rect().get_center()
+	var poster: ItemDefinition = CATALOG.find_item(&"framed_show_poster")
+	var wall_behind_hud: Vector2 = room.room_point(wall)
+	expect.call(room.drop_surface(poster, wall_behind_hud) != null
+			and tray.grip_at(poster_origin) == poster,
+			"Inventory drag and HUD overlap fixture uses a valid wall target")
+	_drag(poster_origin, wall, false)
+	await _frames(tree)
+	expect.call(session.snapshot() == original and room.selected == null,
+			"Dragging from inventory onto a different overlay cannot place an item")
+
+	poster_name.pressed.emit()
+	room_view.pressed.emit()
+	await _frames(tree)
+	_click(wall, false)
+	await _frames(tree)
+	expect.call(session.snapshot().placements.size() == 1 and room.placements[0].surface_id == &"wall"
+			and slots.get_child_count() == 4,
+			"An armed item can be placed at the same target in room view")
+	edit.pressed.emit()
+	await _frames(tree)
+	var placed := session.snapshot()
+	home._pointer_button(-1, wall + Vector2(0, 5), true, false)
+	home._pointer_button(-1, floor, false, false)
+	expect.call(session.snapshot() == placed and room.selected == null,
+			"The HUD also blocks grabbing an already placed item underneath")
+	host.queue_free()
+	await _frames(tree)
+
+
+func _reachable_anchors(home: Control, room: Control) -> int:
+	var result := 0
+	var anchors := [Vector2(32, 8), Vector2(145, 25), Vector2(30, 120), Vector2(150, 120),
+			Vector2(30, 174), Vector2(150, 174), Vector2(122, 84), Vector2(159, 84)]
+	for index in anchors.size():
+		if home._room_is_open_at(_room_point(room, anchors[index])):
+			result |= 1 << index
+	return result
 
 
 func _check_search_regions(definition: ActivityDefinition, expect: Callable) -> void:
