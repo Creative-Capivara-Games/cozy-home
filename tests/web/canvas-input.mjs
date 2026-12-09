@@ -68,6 +68,15 @@ export function homeLabelOptions(page, labels) {
   };
 }
 
+export async function settingsPanelClip(page) {
+  const r = await page.locator('canvas').boundingBox();
+  const scale = Math.min(r.width, r.height) / 360;
+  const width = Math.floor(274 * scale);
+  const height = Math.floor(256 * scale);
+  return { x: Math.round(r.x + (r.width - width) / 2), y: Math.round(r.y + (r.height - height) / 2),
+    width, height };
+}
+
 export async function canvasLabels(page, labels, actions = [], language = 'eng', { clip, inset, onMatch, capture } = {}) {
   const canvas = page.locator('canvas');
   const takeScreenshot = capture ?? (region => page.screenshot({ scale: 'css', timeout: 5_000, clip: region }));
