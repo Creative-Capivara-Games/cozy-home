@@ -13,7 +13,9 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL,
-    trace: 'retain-on-failure',
+    // Continuous screencasts compete with software WebGL. Keep action traces,
+    // failure screenshots and the explicit visual checkpoints in each scenario.
+    trace: { mode: 'retain-on-failure', screenshots: process.env.PLAYWRIGHT_TRACE_SCREENSHOTS === '1' },
     screenshot: 'only-on-failure',
     launchOptions: {
       executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,

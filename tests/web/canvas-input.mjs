@@ -7,7 +7,7 @@ function normalize(text) {
     .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 
-function scanLabels(png, labels, language, mode) {
+function scanLabels(png, labels, language, mode, exact) {
   const ocr = spawnSync('tesseract', ['stdin', 'stdout', '-l', language, '--psm', mode, 'tsv'], {
     input: png, env: { ...process.env, OMP_THREAD_LIMIT: '1' }, encoding: 'utf8', timeout: 5_000,
   });
@@ -29,6 +29,7 @@ function scanLabels(png, labels, language, mode) {
     const words = line.flatMap(box => box.label.split(' ').map(label => ({ ...box, label })));
     for (const label of labels) {
       const wanted = normalize(label).split(' ');
+      if (exact && words.length !== wanted.length) continue;
       for (let i = 0; i <= words.length - wanted.length; i++) {
         if (!wanted.every((word, j) => words[i + j].label === word)) continue;
         const first = words[i];
@@ -77,7 +78,7 @@ export async function settingsPanelClip(page) {
     width, height };
 }
 
-export async function canvasLabels(page, labels, actions = [], language = 'eng', { clip, inset, onMatch, capture } = {}) {
+export async function canvasLabels(page, labels, actions = [], language = 'eng', { clip, inset, onMatch, capture, exact = false } = {}) {
   const canvas = page.locator('canvas');
   const takeScreenshot = capture ?? (region => page.screenshot({ scale: 'css', timeout: 5_000, clip: region }));
   let matches;
@@ -85,36 +86,37 @@ export async function canvasLabels(page, labels, actions = [], language = 'eng',
   await expect.poll(async () => {
     // The generated Godot loader removes its overlay once the game starts.
     if (await page.locator('#status').count()) return ['Waiting for the Godot loading overlay'];
-    const png = await takeScreenshot(clip);
-    matches = scanLabels(png, labels, language, '11');
+    const region = typeof clip === 'function' ? await clip() : clip;
+    const png = await takeScreenshot(region);
+    matches = scanLabels(png, labels, language, '11', exact);
     const missing = labels.filter(label => matches.get(label).length === 0);
     if (missing.length) {
       // Sparse OCR may omit legible controls next to a dense illustration.
-      const fallback = scanLabels(png, missing, language, '6');
+      const fallback = scanLabels(png, missing, language, '6', exact);
       for (const label of missing) matches.set(label, fallback.get(label));
     }
     const insetMissing = labels.filter(label => matches.get(label).length === 0);
     if (inset && insetMissing.length) {
-      const fallback = scanLabels(cropScreenshot(png, inset), insetMissing, language, '11');
+      const fallback = scanLabels(cropScreenshot(png, inset), insetMissing, language, '11', exact);
       for (const label of insetMissing) {
         matches.set(label, fallback.get(label).map(point => ({ x: point.x + inset.x, y: point.y + inset.y })));
       }
     }
     const topMissing = labels.filter(label => matches.get(label).length === 0);
     const viewport = page.viewportSize();
-    if (!clip && topMissing.length && viewport) {
+    if (!region && topMissing.length && viewport) {
       // The sparse pass can miss cards above a large blank area.
       const top = { x: 0, y: 0, width: viewport.width, height: Math.ceil(viewport.height * 0.58) };
       const cropped = cropScreenshot(png, top);
-      const fallback = scanLabels(cropped, topMissing, language, '11');
+      const fallback = scanLabels(cropped, topMissing, language, '11', exact);
       for (const label of topMissing) matches.set(label, fallback.get(label));
     }
     const unresolved = labels.filter(label => matches.get(label).length === 0);
-    if (clip) {
+    if (region) {
       for (const points of matches.values()) {
         for (const point of points) {
-          point.x += clip.x;
-          point.y += clip.y;
+          point.x += region.x;
+          point.y += region.y;
         }
       }
     }
