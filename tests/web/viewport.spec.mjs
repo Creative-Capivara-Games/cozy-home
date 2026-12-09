@@ -97,45 +97,72 @@ test('Settings enters, exits and reflects a browser exit during an active drag',
   page, visual, isMobile,
 }, info) => {
   const errors = await load(page, startingSave);
-  await press(page, isMobile, 'Continuar');
-  const hud = () => decorationHudClip(page);
-  await press(page, isMobile, 'Ajustes', hud());
-  await press(page, isMobile, 'Tela cheia', await settingsPanelClip(page));
-  await expect.poll(() => fullscreen(page)).toBe(true);
-  await scan(page, ['Sair da tela cheia', 'Fechar'], await settingsPanelClip(page));
-  await info.attach('settings-fullscreen', { body: await screenshot(page), contentType: 'image/png' });
+  const windowed = { capture: visual.capture };
+  // A fullscreen event can precede the final canvas layout. Resolve the crop
+  // for each rendered probe so pixel coordinates always follow that layout.
+  const settings = (labels, options) =>
+    scan(page, labels, () => settingsPanelClip(page), { exact: true, ...options });
+  const openSettings = async () => {
+    const hud = await scan(page, ['Ajustes'], decorationHudClip(page), windowed);
+    await tapOrClick(page, isMobile, hud('Ajustes'));
+  };
 
-  await press(page, isMobile, 'Sair da tela cheia', await settingsPanelClip(page));
-  await expect.poll(() => fullscreen(page)).toBe(false);
-  await press(page, isMobile, 'Tela cheia', await settingsPanelClip(page));
-  await expect.poll(() => fullscreen(page)).toBe(true);
-  await press(page, isMobile, 'Fechar', await settingsPanelClip(page));
+  await visual.step('Enter and exit fullscreen with the Settings button', async () => {
+    const menu = await menuControls(page, ['Continuar'], windowed);
+    await tapOrClick(page, isMobile, menu('Continuar'));
+    await openSettings();
+    const entry = await settings(['Tela cheia'], windowed);
+    await tapOrClick(page, isMobile, entry('Tela cheia'));
+    await expect.poll(() => fullscreen(page)).toBe(true);
+    // Reuse the rendered confirmation as evidence and as the target for the next tap.
+    const controls = await settings(['Sair da tela cheia', 'Fechar'], {
+      onMatch: png => info.attach('settings-fullscreen', { body: png, contentType: 'image/png' }),
+    });
+    await tapOrClick(page, isMobile, controls('Sair da tela cheia'));
+    await expect.poll(() => fullscreen(page)).toBe(false);
+  });
 
-  const { matches: [sofa] } = await renderedColors(page, ['b66664']);
-  const from = { x: Math.round(sofa.left + sofa.width / 2), y: Math.round(sofa.top + sofa.height / 2) };
-  const bounds = await page.locator('canvas').boundingBox();
-  const side = Math.min(bounds.width, bounds.height);
-  const to = { x: Math.round(bounds.x + bounds.width / 2),
-    y: Math.round(bounds.y + (bounds.height - side) / 2 + side * 0.86) };
-  const client = await visual.session();
-  if (isMobile) {
-    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
-    await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [to] });
-  } else {
-    await page.mouse.move(from.x, from.y);
-    await page.mouse.down();
-    await page.mouse.move(to.x, to.y, { steps: 3 });
-  }
-  await renderedColors(page, ['3c6448']);
-  await page.evaluate(() => document.exitFullscreen());
-  await expect.poll(() => fullscreen(page)).toBe(false);
-  await renderedColors(page, ['b66664'], undefined, ['3c6448']);
-  if (isMobile) await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  else await page.mouse.up();
-  await press(page, isMobile, 'Ajustes', hud());
-  await scan(page, ['Tela cheia', 'Fechar'], await settingsPanelClip(page));
-  expect(JSON.parse(await readSaveSlot(page))).toEqual(startingSave);
-  expect(errors).toEqual([]);
+  let client;
+  await visual.step('Reenter fullscreen and verify the active placement preview', async () => {
+    const entry = await settings(['Tela cheia'], windowed);
+    await tapOrClick(page, isMobile, entry('Tela cheia'));
+    await expect.poll(() => fullscreen(page)).toBe(true);
+    const controls = await settings(['Fechar']);
+    await tapOrClick(page, isMobile, controls('Fechar'));
+
+    const { matches: [sofa] } = await renderedColors(page, ['b66664']);
+    const from = { x: Math.round(sofa.left + sofa.width / 2), y: Math.round(sofa.top + sofa.height / 2) };
+    const bounds = await page.locator('canvas').boundingBox();
+    const side = Math.min(bounds.width, bounds.height);
+    const to = { x: Math.round(bounds.x + bounds.width / 2),
+      y: Math.round(bounds.y + (bounds.height - side) / 2 + side * 0.86) };
+    if (isMobile) {
+      client = await visual.session();
+      await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+      await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [to] });
+    } else {
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      await page.mouse.move(to.x, to.y, { steps: 3 });
+    }
+    const active = await renderedColors(page, ['3c6448']);
+    await info.attach('fullscreen-active-drag', { body: active.png, contentType: 'image/png' });
+  });
+
+  await visual.step('Browser exits fullscreen, cancels the drag and updates Settings', async () => {
+    await page.evaluate(() => document.exitFullscreen());
+    await expect.poll(() => fullscreen(page)).toBe(false);
+    const cancelled = await visual.bounds('Find the inventory sofa without the placement preview', ['b66664'], {
+      absent: ['3c6448'],
+    });
+    await info.attach('fullscreen-cancelled-drag', { body: cancelled.png, contentType: 'image/png' });
+    if (isMobile) await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    else await page.mouse.up();
+    await openSettings();
+    await settings(['Tela cheia', 'Fechar'], windowed);
+    expect(JSON.parse(await readSaveSlot(page))).toEqual(startingSave);
+    expect(errors).toEqual([]);
+  });
 });
 
 test('unsupported and rejected fullscreen leave Settings and Continue usable', async ({ page, isMobile }, info) => {
