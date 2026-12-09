@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { expect, test as base } from '@playwright/test';
-import { canvasLabels, decorationHudClip, tapOrClick } from './canvas-input.mjs';
+import { canvasLabels, decorationHudClip, settingsPanelClip, tapOrClick } from './canvas-input.mjs';
 import { withCanvasFrames } from './canvas-frames.mjs';
 import { screenshotColorBounds } from './screenshot-bounds.mjs';
 import { readSaveSlot, seedSaveSlots, starterItems } from './ch02-storage.mjs';
@@ -21,15 +21,6 @@ function scan(page, labels, clip) {
 async function press(page, isMobile, label, clip) {
   const labelAt = (await scan(page, [label], clip))(label);
   await tapOrClick(page, isMobile, labelAt);
-}
-
-async function settingsClip(page) {
-  const r = await page.locator('canvas').boundingBox();
-  const scale = Math.min(r.width, r.height) / 360;
-  const width = Math.floor(274 * scale);
-  const height = Math.floor(256 * scale);
-  return { x: Math.round(r.x + (r.width - width) / 2), y: Math.round(r.y + (r.height - height) / 2),
-    width, height };
 }
 
 async function load(page, state) {
@@ -72,16 +63,16 @@ test('Settings enters, exits and reflects a browser exit during an active drag',
   await press(page, isMobile, 'Continuar');
   const hud = () => decorationHudClip(page);
   await press(page, isMobile, 'Ajustes', hud());
-  await press(page, isMobile, 'Tela cheia', await settingsClip(page));
+  await press(page, isMobile, 'Tela cheia', await settingsPanelClip(page));
   await expect.poll(() => fullscreen(page)).toBe(true);
-  await scan(page, ['Sair da tela cheia', 'Fechar'], await settingsClip(page));
+  await scan(page, ['Sair da tela cheia', 'Fechar'], await settingsPanelClip(page));
   await info.attach('settings-fullscreen', { body: await screenshot(page), contentType: 'image/png' });
 
-  await press(page, isMobile, 'Sair da tela cheia', await settingsClip(page));
+  await press(page, isMobile, 'Sair da tela cheia', await settingsPanelClip(page));
   await expect.poll(() => fullscreen(page)).toBe(false);
-  await press(page, isMobile, 'Tela cheia', await settingsClip(page));
+  await press(page, isMobile, 'Tela cheia', await settingsPanelClip(page));
   await expect.poll(() => fullscreen(page)).toBe(true);
-  await press(page, isMobile, 'Fechar', await settingsClip(page));
+  await press(page, isMobile, 'Fechar', await settingsPanelClip(page));
 
   const { matches: [sofa] } = await renderedColors(page, ['b66664']);
   const from = { x: Math.round(sofa.left + sofa.width / 2), y: Math.round(sofa.top + sofa.height / 2) };
@@ -105,7 +96,7 @@ test('Settings enters, exits and reflects a browser exit during an active drag',
   if (isMobile) await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   else await page.mouse.up();
   await press(page, isMobile, 'Ajustes', hud());
-  await scan(page, ['Tela cheia', 'Fechar'], await settingsClip(page));
+  await scan(page, ['Tela cheia', 'Fechar'], await settingsPanelClip(page));
   expect(JSON.parse(await readSaveSlot(page))).toEqual(startingSave);
   expect(errors).toEqual([]);
 });
@@ -124,20 +115,20 @@ test('unsupported and rejected fullscreen leave Settings and Continue usable', a
   });
   const errors = await load(page, startingSave);
   await press(page, false, 'Configurações');
-  await press(page, false, 'Tela cheia', await settingsClip(page));
-  await scan(page, ['não permitiu', 'Fechar'], await settingsClip(page));
+  await press(page, false, 'Tela cheia', await settingsPanelClip(page));
+  await scan(page, ['não permitiu', 'Fechar'], await settingsPanelClip(page));
   await info.attach('fullscreen-rejected', { body: await screenshot(page), contentType: 'image/png' });
   expect(await page.evaluate(() => window.activationAtRequest)).toBe(true);
   expect(await fullscreen(page)).toBe(false);
-  await press(page, false, 'Fechar', await settingsClip(page));
+  await press(page, false, 'Fechar', await settingsPanelClip(page));
   await scan(page, ['Continuar']);
 
   await page.evaluate(() => sessionStorage.setItem('cozy-test-unsupported', '1'));
   await page.reload();
   await press(page, false, 'Configurações');
-  await scan(page, ['indisponível', 'Fechar'], await settingsClip(page));
+  await scan(page, ['indisponível', 'Fechar'], await settingsPanelClip(page));
   await info.attach('fullscreen-unsupported', { body: await screenshot(page), contentType: 'image/png' });
-  await press(page, false, 'Fechar', await settingsClip(page));
+  await press(page, false, 'Fechar', await settingsPanelClip(page));
   await press(page, false, 'Continuar');
   await scan(page, ['Vizinhança'], decorationHudClip(page));
   expect(JSON.parse(await readSaveSlot(page))).toEqual(startingSave);

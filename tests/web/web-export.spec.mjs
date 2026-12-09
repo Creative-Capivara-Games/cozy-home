@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { packedEntryScene, packedShellLocale } from '../../tools/hosting/entry-scene.mjs';
-import { canvasLabels, homeLabelOptions, portugueseHomeLabels, tapOrClick } from './canvas-input.mjs';
+import { canvasLabels, homeLabelOptions, portugueseHomeLabels, settingsPanelClip, tapOrClick } from './canvas-input.mjs';
 
 const shellLabels = {
   en: {
@@ -44,10 +44,12 @@ async function bootstrapFlow(page, isMobile, testInfo, initial) {
   }
 }
 
-async function settingsFlow(page, isMobile, menu, labels) {
-  const scan = (words, actions) => canvasLabels(page, words, actions, labels.language);
+async function settingsFlow(page, isMobile, menu, labels, hasFullscreen) {
+  const scan = (words, actions, options) => canvasLabels(page, words, actions, labels.language, options);
   await tapOrClick(page, isMobile, menu(labels.settings));
-  const settings = await scan([labels.settings, labels.close], [labels.close]);
+  // In the fullscreen layout, scan the card itself so background menu text cannot mask Close.
+  const clip = hasFullscreen ? await settingsPanelClip(page) : undefined;
+  const settings = await scan([labels.settings, labels.close], [labels.close], { clip });
   await tapOrClick(page, isMobile, settings(labels.close));
   await scan([labels.newGame, labels.resume, labels.settings], [labels.newGame]);
 }
@@ -158,7 +160,9 @@ async function withExport(page, testInfo, actions, run) {
         const initial = await canvasLabels(page, freshLabels, labels ? actions(labels) : [], labels?.language);
 
         const cold = await resourceStats(page);
-        return { info, directory, labels, initialLabels, initial, cold, homeLabels };
+        // The trusted hosting verifier can run against an artifact from another revision.
+        const hasFullscreen = pack.includes(Buffer.from('msgid "SHELL_FULLSCREEN_ENTER"'));
+        return { info, directory, labels, initialLabels, initial, cold, homeLabels, hasFullscreen };
       });
     await run(loaded, timings);
   } finally {
@@ -174,10 +178,10 @@ function newGameActions(labels) {
 }
 
 test('export boots, verifies transport and handles Settings', async ({ page, isMobile }, testInfo) => {
-  await withExport(page, testInfo, labels => [labels.settings], async ({ labels, initial, cold, directory }, timings) => {
+  await withExport(page, testInfo, labels => [labels.settings], async ({ labels, initial, cold, directory, hasFullscreen }, timings) => {
     expect(cold.some(entry => entry.path === directory + 'index.wasm')).toBe(true);
     if (labels) {
-      await measuredStep(timings, 'Settings opens and closes', () => settingsFlow(page, isMobile, initial, labels));
+      await measuredStep(timings, 'Settings opens and closes', () => settingsFlow(page, isMobile, initial, labels, hasFullscreen));
     }
     await testInfo.attach('boot-and-settings', { body: await page.screenshot(), contentType: 'image/png' });
   });
