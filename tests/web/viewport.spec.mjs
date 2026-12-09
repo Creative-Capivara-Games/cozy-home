@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { expect, test as base } from '@playwright/test';
-import { canvasLabels, decorationHudClip, settingsPanelClip, tapOrClick } from './canvas-input.mjs';
+import { canvasLabels, decorationHudClip, homeLabelOptions, settingsPanelClip, tapOrClick } from './canvas-input.mjs';
 import { withCanvasFrames } from './canvas-frames.mjs';
 import { screenshotColorBounds } from './screenshot-bounds.mjs';
 import { readSaveSlot, seedSaveSlots, starterItems } from './ch02-storage.mjs';
@@ -14,13 +14,50 @@ const startingSave = { schema_version: 1, revision: 3, owned_item_ids: starterIt
 test.skip(!available || Boolean(process.env.HOSTING_URL),
   'CH-01A display tests require the local Web export with the viewport bridge');
 
-function scan(page, labels, clip) {
-  return canvasLabels(page, labels, [], 'por', { clip });
+function scan(page, labels, clip, options = {}) {
+  return canvasLabels(page, labels, [], 'por', { clip, ...options });
 }
 
 async function press(page, isMobile, label, clip) {
   const labelAt = (await scan(page, [label], clip))(label);
   await tapOrClick(page, isMobile, labelAt);
+}
+
+async function menuControls(page, labels, options) {
+  const clip = await settingsPanelClip(page);
+  const { width, height } = page.viewportSize();
+  const menuHeight = Math.min(height, Math.ceil(340 * Math.min(width, height) / 360));
+  return scan(page, labels, { ...clip, y: Math.floor((height - menuHeight) / 2), height: menuHeight }, options);
+}
+
+async function continueSavedGame(page) {
+  const menu = await menuControls(page, ['Continuar']);
+  await tapOrClick(page, true, menu('Continuar'));
+}
+
+function stageHeaderClip(page, depth) {
+  const { width, height } = page.viewportSize();
+  const scale = Math.min(width, height) / 360;
+  const stageWidth = Math.min(width, Math.ceil(660 * scale));
+  const y = Math.max(0, Math.floor((height - 736 * scale) / 2));
+  return { x: Math.floor((width - stageWidth) / 2), y,
+    width: stageWidth, height: Math.min(height - y, Math.ceil(depth * scale)) };
+}
+
+function activityBackClip(page) {
+  const { width, height } = page.viewportSize();
+  const scale = Math.min(width, height) / 360;
+  const stage = stageHeaderClip(page, 90);
+  return { x: stage.x + Math.round(20 * scale), y: stage.y + Math.round(19 * scale),
+    width: Math.ceil(70 * scale), height: Math.ceil(34 * scale) };
+}
+
+function resetDialogClip(page) {
+  const { width, height } = page.viewportSize();
+  const scale = Math.min(width, height) / 360;
+  const scanWidth = Math.min(width, Math.ceil(350 * scale));
+  return { x: Math.floor((width - scanWidth) / 2), y: Math.floor(height / 2 + 22 * scale),
+    width: scanWidth, height: Math.ceil(38 * scale) };
 }
 
 async function load(page, state) {
@@ -102,7 +139,6 @@ test('Settings enters, exits and reflects a browser exit during an active drag',
 });
 
 test('unsupported and rejected fullscreen leave Settings and Continue usable', async ({ page, isMobile }, info) => {
-  test.skip(isMobile, 'One Chromium project exercises capability and permission failures');
   await page.addInitScript(() => {
     if (sessionStorage.getItem('cozy-test-unsupported')) {
       Object.defineProperty(document, 'fullscreenEnabled', { value: false });
@@ -114,23 +150,43 @@ test('unsupported and rejected fullscreen leave Settings and Continue usable', a
     };
   });
   const errors = await load(page, startingSave);
-  await press(page, false, 'Configurações');
-  await press(page, false, 'Tela cheia', await settingsPanelClip(page));
-  await scan(page, ['não permitiu', 'Fechar'], await settingsPanelClip(page));
-  await info.attach('fullscreen-rejected', { body: await screenshot(page), contentType: 'image/png' });
+  const openSettings = async () => {
+    if (isMobile) {
+      await continueSavedGame(page);
+      await press(page, true, 'Ajustes', decorationHudClip(page));
+    } else {
+      await press(page, false, 'Configurações');
+    }
+  };
+  const closeWithFeedback = async (message, evidence) => {
+    const controls = await scan(page, [message, 'Fechar'], await settingsPanelClip(page),
+      { onMatch: png => info.attach(evidence, { body: png, contentType: 'image/png' }) });
+    await tapOrClick(page, isMobile, controls('Fechar'));
+  };
+  const playFromHome = async () => {
+    await press(page, true, 'Vizinhança', decorationHudClip(page));
+    await press(page, true, 'Casa', stageHeaderClip(page, 90));
+    await scan(page, ['Vizinhança'], decorationHudClip(page));
+  };
+  await openSettings();
+  await press(page, isMobile, 'Tela cheia', await settingsPanelClip(page));
+  await closeWithFeedback('não permitiu', 'fullscreen-rejected');
   expect(await page.evaluate(() => window.activationAtRequest)).toBe(true);
   expect(await fullscreen(page)).toBe(false);
-  await press(page, false, 'Fechar', await settingsPanelClip(page));
-  await scan(page, ['Continuar']);
+  if (isMobile) await playFromHome();
+  else await scan(page, ['Continuar']);
 
   await page.evaluate(() => sessionStorage.setItem('cozy-test-unsupported', '1'));
+  if (isMobile) await page.setViewportSize({ width: 740, height: 320 });
   await page.reload();
-  await press(page, false, 'Configurações');
-  await scan(page, ['indisponível', 'Fechar'], await settingsPanelClip(page));
-  await info.attach('fullscreen-unsupported', { body: await screenshot(page), contentType: 'image/png' });
-  await press(page, false, 'Fechar', await settingsPanelClip(page));
-  await press(page, false, 'Continuar');
-  await scan(page, ['Vizinhança'], decorationHudClip(page));
+  await openSettings();
+  await closeWithFeedback('indisponível', 'fullscreen-unsupported');
+  expect(await fullscreen(page)).toBe(false);
+  if (isMobile) await playFromHome();
+  else {
+    await press(page, false, 'Continuar');
+    await scan(page, ['Vizinhança'], decorationHudClip(page));
+  }
   expect(JSON.parse(await readSaveSlot(page))).toEqual(startingSave);
   expect(errors).toEqual([]);
 });
@@ -144,8 +200,96 @@ async function expectCanvas(page, expected) {
   ], expected));
 }
 
+async function atEachViewport(page, check) {
+  for (const [width, height] of sizes) {
+    await test.step(width + ' × ' + height, async () => {
+      await page.setViewportSize({ width, height });
+      await expectCanvas(page, [0, 0, width, height]);
+      await check();
+    });
+  }
+}
+
+test('main menu and Settings expose their essential controls at all six viewports', async ({ page, visual, isMobile }) => {
+  test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
+  const errors = await load(page, startingSave);
+  const capture = { capture: visual.capture };
+  const menuLabels = ['Novo jogo', 'Continuar', 'Configurações'];
+  let menu;
+  await atEachViewport(page, async () => { menu = await menuControls(page, menuLabels, capture); });
+  await tapOrClick(page, true, menu('Configurações'));
+
+  let settings;
+  await atEachViewport(page, async () => {
+    settings = await scan(page, ['Tela cheia', 'Fechar'], await settingsPanelClip(page), capture);
+  });
+  await tapOrClick(page, true, settings('Fechar'));
+  await continueSavedGame(page);
+  await scan(page, ['Vizinhança'], decorationHudClip(page));
+  expect(JSON.parse(await readSaveSlot(page))).toEqual(startingSave);
+  expect(errors).toEqual([]);
+});
+
+test('Home and Neighborhood expose their essential controls at all six viewports', async ({ page, visual, isMobile }) => {
+  test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
+  const errors = await load(page, startingSave);
+  const capture = { capture: visual.capture };
+  await continueSavedGame(page);
+  const labels = ['Ver sala', 'Inventário', 'Vizinhança', 'Ajustes'];
+  let hud;
+  await atEachViewport(page, async () => {
+    hud = await canvasLabels(page, labels, [], 'por', { ...homeLabelOptions(page, labels), ...capture });
+  });
+  await tapOrClick(page, true, hud('Vizinhança'));
+
+  let neighborhood;
+  await atEachViewport(page, async () => {
+    neighborhood = await scan(page, ['Casa', 'espetáculo', 'do lago'], stageHeaderClip(page, 320), capture);
+  });
+  await tapOrClick(page, true, neighborhood('Casa'));
+  await scan(page, ['Vizinhança'], decorationHudClip(page));
+  expect(JSON.parse(await readSaveSlot(page))).toEqual(startingSave);
+  expect(errors).toEqual([]);
+});
+
+for (const { name, encounter, boardColor } of [
+  { name: 'poster puzzle', encounter: 'espetáculo', boardColor: '70515e' },
+  { name: 'hidden-object search', encounter: 'do lago', boardColor: '69483c' },
+]) {
+  test(name + ' controls remain visible at all six viewports', async ({ page, visual, isMobile }) => {
+    test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
+    const errors = await load(page, startingSave);
+    const capture = { capture: visual.capture };
+    await continueSavedGame(page);
+    await press(page, true, 'Vizinhança', decorationHudClip(page));
+    await press(page, true, encounter, stageHeaderClip(page, 320));
+
+    let introduction;
+    await atEachViewport(page, async () => {
+      const clip = stageHeaderClip(page, 260);
+      // Read the centered action without OCR interference from the heading and body.
+      const playClip = {
+        x: clip.x + Math.floor(clip.width * 0.18), y: clip.y + Math.floor(clip.height * 0.35),
+        width: Math.floor(clip.width * 0.64), height: Math.ceil(clip.height * 0.65),
+      };
+      introduction = await scan(page, ['Jogar'], playClip, capture);
+    });
+    await tapOrClick(page, true, introduction('Jogar'));
+    await renderedColors(page, [boardColor]);
+
+    let back;
+    await atEachViewport(page, async () => {
+      back = await scan(page, ['Voltar'], activityBackClip(page));
+    });
+    await tapOrClick(page, true, back('Voltar'));
+    await scan(page, ['Casa', encounter], stageHeaderClip(page, 320), capture);
+    expect(JSON.parse(await readSaveSlot(page))).toEqual(startingSave);
+    expect(errors).toEqual([]);
+  });
+}
+
 test('canvas follows six CSS viewports, browser chrome and safe insets with reset dialog open', async ({
-  page, isMobile,
+  page, visual, isMobile,
 }, info) => {
   test.skip(!isMobile, 'The mobile project emulates viewport change and display insets');
   await page.addInitScript(() => {
@@ -159,12 +303,10 @@ test('canvas follows six CSS viewports, browser chrome and safe insets with rese
   });
   await page.setViewportSize({ width: 390, height: 844 });
   const errors = await load(page, startingSave);
+  const capture = { capture: visual.capture };
   await press(page, true, 'Novo jogo');
   await scan(page, ['Cancelar', 'Começar novo jogo']);
-  for (const [width, height] of sizes) {
-    await page.setViewportSize({ width, height });
-    await expectCanvas(page, [0, 0, width, height]);
-  }
+  await atEachViewport(page, () => scan(page, ['Cancelar', 'Começar novo jogo'], resetDialogClip(page), capture));
   await page.setViewportSize({ width: 844, height: 390 });
   await page.evaluate(() => {
     const style = document.documentElement.style;
