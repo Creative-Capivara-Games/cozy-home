@@ -726,6 +726,16 @@ func _check_puzzle_gestures(tree: SceneTree, game: Minigame, expect: Callable) -
 	_click(_canvas(board, game._tray_slot(0).get_center()), true)
 	_click(_canvas(board, game._slot(game._solution, 0).get_center()), true)
 	expect.call(game._placed[0] == 1 and game._placed.count(1) == 1, "Puzzle accepts two taps on a touch screen")
+	var flow := game.get_parent().get_parent()
+	if flow.has_method("cancel_interaction"):
+		var second_start := _canvas(board, game._tray_slot(1).get_center())
+		var second_slot := _canvas(board, game._slot(game._solution, 1).get_center())
+		_press(second_start, true, true)
+		_move(second_slot, true)
+		flow.cancel_interaction()
+		_press(second_slot, false, true)
+		expect.call(game._placed[0] == 1 and game._placed.count(1) == 1,
+				"Display transition cancels the puzzle drag and preserves solved pieces")
 
 
 func _check_search_gestures(tree: SceneTree, game: Minigame, expect: Callable) -> void:
@@ -752,6 +762,15 @@ func _check_search_gestures(tree: SceneTree, game: Minigame, expect: Callable) -
 	_click(_canvas(canvas, area.get_center() - Vector2(area.size.x * 0.5 + 5.0, 0)), true)
 	_click(_canvas(canvas, area.get_center()), false)
 	expect.call(game._found == [&"lantern"], "Search accepts a forgiving touch and marks the target only once")
+	var flow := game.get_parent().get_parent()
+	if flow.has_method("cancel_interaction"):
+		var other: Rect2 = game._display_region(game._targets[1])
+		var next := _canvas(canvas, other.get_center())
+		_press(next, true, true)
+		flow.cancel_interaction()
+		_press(next, false, true)
+		expect.call(game._found == [&"lantern"],
+				"Display transition cancels a search press and preserves discovered items")
 
 
 func _solve(tree: SceneTree, game: Minigame, id: StringName) -> void:

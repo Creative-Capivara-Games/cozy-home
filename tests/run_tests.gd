@@ -51,6 +51,7 @@ func _run() -> void:
 		await _check_shell()
 		if has_saves:
 			await _check_continue()
+			await preload("res://tests/ch01a_viewport.gd").new().run(self, _expect)
 			var domain := preload("res://tests/ch02_domain.gd").new()
 			await domain.run(_expect)
 			preload("res://tests/placement_contract.gd").new().run(_expect)
