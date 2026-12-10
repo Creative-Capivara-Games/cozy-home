@@ -51,13 +51,14 @@ export async function withCanvasFrames({ page }, use, info) {
     });
   }
 
-  async function bounds(name, colors, { absent = [], matchesFrame = () => true } = {}) {
+  async function bounds(name, colors, { clip, absent = [], matchesFrame = () => true } = {}) {
     return step(name, async () => {
       await paint();
       const probes = [...colors, ...absent];
       let frame;
       await expect.poll(async () => {
-        const png = await capture();
+        const region = typeof clip === 'function' ? await clip() : clip;
+        const png = await capture(region);
         const start = performance.now();
         const matches = screenshotColorBounds(png, probes);
         const missing = colors.filter((_, index) => matches[index].count <= 20).map(hex => 'Missing #' + hex);
@@ -68,7 +69,7 @@ export async function withCanvasFrames({ page }, use, info) {
           scanMs: elapsed(start),
           pixels: Object.fromEntries(probes.map((hex, index) => ['#' + hex, matches[index].count])),
         });
-        frame = { png, matches };
+        frame = { png, matches, clip: captures.at(-1).clip };
         return problems;
       }, { message: 'Expected the visible game areas for ' + colors.map(hex => '#' + hex).join(', ') }).toEqual([]);
       return frame;
