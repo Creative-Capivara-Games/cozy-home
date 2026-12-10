@@ -2,7 +2,6 @@ import { existsSync } from 'node:fs';
 import { expect, test as base } from '@playwright/test';
 import { canvasLabels, decorationHudClip, homeLabelOptions, settingsPanelClip, tapOrClick } from './canvas-input.mjs';
 import { withCanvasFrames } from './canvas-frames.mjs';
-import { screenshotColorBounds } from './screenshot-bounds.mjs';
 import { readSaveSlot, seedSaveSlots, starterItems } from './ch02-storage.mjs';
 
 const test = base.extend({ visual: withCanvasFrames });
@@ -18,8 +17,8 @@ function scan(page, labels, clip, options = {}) {
   return canvasLabels(page, labels, [], 'por', { clip, ...options });
 }
 
-async function press(page, isMobile, label, clip) {
-  const labelAt = (await scan(page, [label], clip))(label);
+async function press(page, isMobile, capture, label, clip) {
+  const labelAt = (await scan(page, [label], clip, { capture }))(label);
   await tapOrClick(page, isMobile, labelAt);
 }
 
@@ -30,8 +29,8 @@ async function menuControls(page, labels, options) {
   return scan(page, labels, { ...clip, y: Math.floor((height - menuHeight) / 2), height: menuHeight }, options);
 }
 
-async function continueSavedGame(page) {
-  const menu = await menuControls(page, ['Continuar']);
+async function continueSavedGame(page, capture) {
+  const menu = await menuControls(page, ['Continuar'], { capture });
   await tapOrClick(page, true, menu('Continuar'));
 }
 
@@ -76,96 +75,103 @@ async function load(page, state) {
   return errors;
 }
 
-const screenshot = page => page.screenshot({ scale: 'css' });
-
-async function renderedColors(page, colors, matchesFrame = () => true, absent = []) {
-  let frame;
-  await expect.poll(async () => {
-    const png = await screenshot(page);
-    const matches = screenshotColorBounds(png, [...colors, ...absent]);
-    frame = { png, matches };
-    return matches.slice(0, colors.length).every(box => box.count > 20)
-      && matches.slice(colors.length).every(box => box.count === 0)
-      && matchesFrame(matches);
-  }, { message: 'Expected visible areas: ' + colors.join(', ') }).toBe(true);
-  return frame;
-}
-
 const fullscreen = page => page.evaluate(() => document.fullscreenElement === document.documentElement);
 
-test('Settings enters, exits and reflects a browser exit during an active drag', async ({
-  page, visual, isMobile,
-}, info) => {
+async function openSavedHome(page, isMobile, capture) {
   const errors = await load(page, startingSave);
-  const windowed = { capture: visual.capture };
-  // A fullscreen event can precede the final canvas layout. Resolve the crop
-  // for each rendered probe so pixel coordinates always follow that layout.
-  const settings = (labels, options) =>
-    scan(page, labels, () => settingsPanelClip(page), { exact: true, ...options });
-  const openSettings = async () => {
-    const hud = await scan(page, ['Ajustes'], decorationHudClip(page), windowed);
-    await tapOrClick(page, isMobile, hud('Ajustes'));
-  };
+  const menu = await menuControls(page, ['Continuar'], { capture });
+  await tapOrClick(page, isMobile, menu('Continuar'));
+  return errors;
+}
 
-  await visual.step('Enter and exit fullscreen with the Settings button', async () => {
-    const menu = await menuControls(page, ['Continuar'], windowed);
-    await tapOrClick(page, isMobile, menu('Continuar'));
-    await openSettings();
-    const entry = await settings(['Tela cheia'], windowed);
-    await tapOrClick(page, isMobile, entry('Tela cheia'));
-    await expect.poll(() => fullscreen(page)).toBe(true);
-    // Reuse the rendered confirmation as evidence and as the target for the next tap.
-    const controls = await settings(['Sair da tela cheia', 'Fechar'], {
-      onMatch: png => info.attach('settings-fullscreen', { body: png, contentType: 'image/png' }),
-    });
-    await tapOrClick(page, isMobile, controls('Sair da tela cheia'));
-    await expect.poll(() => fullscreen(page)).toBe(false);
+async function openHomeSettings(page, isMobile, capture) {
+  const hud = await scan(page, ['Ajustes'], decorationHudClip(page), { capture });
+  await tapOrClick(page, isMobile, hud('Ajustes'));
+}
+
+function fullscreenSettings(page, labels, capture, onMatch) {
+  return scan(page, labels, () => settingsPanelClip(page), { exact: true, capture, onMatch });
+}
+
+async function gameCanvasClip(page) {
+  // Headless Chromium can change the effective viewport when entering fullscreen.
+  const { x, y, width, height } = await page.locator('canvas').boundingBox();
+  return { x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) };
+}
+
+test('Settings toggles browser fullscreen and reflects both states', async ({ page, visual, isMobile }, info) => {
+  const errors = await openSavedHome(page, isMobile, visual.capture);
+  await openHomeSettings(page, isMobile, visual.capture);
+  const entry = await fullscreenSettings(page, ['Tela cheia'], visual.capture);
+  await tapOrClick(page, isMobile, entry('Tela cheia'));
+  await expect.poll(() => fullscreen(page)).toBe(true);
+
+  const exit = await fullscreenSettings(page, ['Sair da tela cheia', 'Fechar'], visual.capture,
+    png => info.attach('settings-fullscreen', { body: png, contentType: 'image/png' }));
+  await tapOrClick(page, isMobile, exit('Sair da tela cheia'));
+  await expect.poll(() => fullscreen(page)).toBe(false);
+  const windowed = await fullscreenSettings(page, ['Tela cheia', 'Fechar'], visual.capture);
+
+  // Verify the same Settings control supports reentry and can close while fullscreen.
+  await tapOrClick(page, isMobile, windowed('Tela cheia'));
+  await expect.poll(() => fullscreen(page)).toBe(true);
+  const reopened = await fullscreenSettings(page, ['Fechar'], visual.capture);
+  await tapOrClick(page, isMobile, reopened('Fechar'));
+  await visual.bounds('Find the inventory sofa after closing Settings in fullscreen', ['b66664'], {
+    clip: () => gameCanvasClip(page),
   });
-
-  let client;
-  await visual.step('Reenter fullscreen and verify the active placement preview', async () => {
-    const entry = await settings(['Tela cheia'], windowed);
-    await tapOrClick(page, isMobile, entry('Tela cheia'));
-    await expect.poll(() => fullscreen(page)).toBe(true);
-    const controls = await settings(['Fechar']);
-    await tapOrClick(page, isMobile, controls('Fechar'));
-
-    const { matches: [sofa] } = await renderedColors(page, ['b66664']);
-    const from = { x: Math.round(sofa.left + sofa.width / 2), y: Math.round(sofa.top + sofa.height / 2) };
-    const bounds = await page.locator('canvas').boundingBox();
-    const side = Math.min(bounds.width, bounds.height);
-    const to = { x: Math.round(bounds.x + bounds.width / 2),
-      y: Math.round(bounds.y + (bounds.height - side) / 2 + side * 0.86) };
-    if (isMobile) {
-      client = await visual.session();
-      await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
-      await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [to] });
-    } else {
-      await page.mouse.move(from.x, from.y);
-      await page.mouse.down();
-      await page.mouse.move(to.x, to.y, { steps: 3 });
-    }
-    const active = await renderedColors(page, ['3c6448']);
-    await info.attach('fullscreen-active-drag', { body: active.png, contentType: 'image/png' });
-  });
-
-  await visual.step('Browser exits fullscreen, cancels the drag and updates Settings', async () => {
-    await page.evaluate(() => document.exitFullscreen());
-    await expect.poll(() => fullscreen(page)).toBe(false);
-    const cancelled = await visual.bounds('Find the inventory sofa without the placement preview', ['b66664'], {
-      absent: ['3c6448'],
-    });
-    await info.attach('fullscreen-cancelled-drag', { body: cancelled.png, contentType: 'image/png' });
-    if (isMobile) await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    else await page.mouse.up();
-    await openSettings();
-    await settings(['Tela cheia', 'Fechar'], windowed);
-    expect(JSON.parse(await readSaveSlot(page))).toEqual(startingSave);
-    expect(errors).toEqual([]);
-  });
+  expect(await fullscreen(page)).toBe(true);
+  expect(JSON.parse(await readSaveSlot(page))).toEqual(startingSave);
+  expect(errors).toEqual([]);
 });
 
-test('unsupported and rejected fullscreen leave Settings and Continue usable', async ({ page, isMobile }, info) => {
+test('Browser exits fullscreen during a drag and cancels placement', async ({ page, visual, isMobile }, info) => {
+  const errors = await openSavedHome(page, isMobile, visual.capture);
+  const client = await visual.session();
+  // Establish browser fullscreen directly. The Settings scenario verifies the user-facing controls.
+  const result = await client.send('Runtime.evaluate', {
+    expression: 'document.documentElement.requestFullscreen()', awaitPromise: true, userGesture: true,
+  });
+  expect(result.exceptionDetails).toBeUndefined();
+  await expect.poll(() => fullscreen(page)).toBe(true);
+
+  const { matches: [sofa], clip } = await visual.bounds('Find the sofa grip in fullscreen', ['b66664'], {
+    clip: () => gameCanvasClip(page),
+  });
+  const from = { x: Math.round(clip.x + sofa.left + sofa.width / 2),
+    y: Math.round(clip.y + sofa.top + sofa.height / 2) };
+  const side = Math.min(clip.width, clip.height);
+  const to = { x: Math.round(clip.x + clip.width / 2),
+    y: Math.round(clip.y + (clip.height - side) / 2 + side * 0.86) };
+  if (isMobile) {
+    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+    await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [to] });
+  } else {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 3 });
+  }
+  const active = await visual.bounds('Confirm the valid placement preview while holding the pointer', ['3c6448'], {
+    clip: () => gameCanvasClip(page),
+  });
+  await info.attach('fullscreen-active-drag', { body: active.png, contentType: 'image/png' });
+
+  await page.evaluate(() => document.exitFullscreen());
+  await expect.poll(() => fullscreen(page)).toBe(false);
+  const cancelled = await visual.bounds('Find the inventory sofa with no placement preview after exit', ['b66664'], {
+    absent: ['3c6448'],
+  });
+  await info.attach('fullscreen-cancelled-drag', { body: cancelled.png, contentType: 'image/png' });
+  if (isMobile) await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  else await page.mouse.up();
+
+  await openHomeSettings(page, isMobile, visual.capture);
+  await fullscreenSettings(page, ['Tela cheia', 'Fechar'], visual.capture);
+  expect(JSON.parse(await readSaveSlot(page))).toEqual(startingSave);
+  expect(errors).toEqual([]);
+});
+
+test('unsupported and rejected fullscreen leave Settings and Continue usable', async ({ page, visual, isMobile }, info) => {
   await page.addInitScript(() => {
     if (sessionStorage.getItem('cozy-test-unsupported')) {
       Object.defineProperty(document, 'fullscreenEnabled', { value: false });
@@ -179,29 +185,29 @@ test('unsupported and rejected fullscreen leave Settings and Continue usable', a
   const errors = await load(page, startingSave);
   const openSettings = async () => {
     if (isMobile) {
-      await continueSavedGame(page);
-      await press(page, true, 'Ajustes', decorationHudClip(page));
+      await continueSavedGame(page, visual.capture);
+      await press(page, true, visual.capture, 'Ajustes', decorationHudClip(page));
     } else {
-      await press(page, false, 'Configurações');
+      await press(page, false, visual.capture, 'Configurações');
     }
   };
   const closeWithFeedback = async (message, evidence) => {
     const controls = await scan(page, [message, 'Fechar'], await settingsPanelClip(page),
-      { onMatch: png => info.attach(evidence, { body: png, contentType: 'image/png' }) });
+      { capture: visual.capture, onMatch: png => info.attach(evidence, { body: png, contentType: 'image/png' }) });
     await tapOrClick(page, isMobile, controls('Fechar'));
   };
   const playFromHome = async () => {
-    await press(page, true, 'Vizinhança', decorationHudClip(page));
-    await press(page, true, 'Casa', stageHeaderClip(page, 90));
-    await scan(page, ['Vizinhança'], decorationHudClip(page));
+    await press(page, true, visual.capture, 'Vizinhança', decorationHudClip(page));
+    await press(page, true, visual.capture, 'Casa', stageHeaderClip(page, 90));
+    await scan(page, ['Vizinhança'], decorationHudClip(page), { capture: visual.capture });
   };
   await openSettings();
-  await press(page, isMobile, 'Tela cheia', await settingsPanelClip(page));
+  await press(page, isMobile, visual.capture, 'Tela cheia', await settingsPanelClip(page));
   await closeWithFeedback('não permitiu', 'fullscreen-rejected');
   expect(await page.evaluate(() => window.activationAtRequest)).toBe(true);
   expect(await fullscreen(page)).toBe(false);
   if (isMobile) await playFromHome();
-  else await scan(page, ['Continuar']);
+  else await scan(page, ['Continuar'], undefined, { capture: visual.capture });
 
   await page.evaluate(() => sessionStorage.setItem('cozy-test-unsupported', '1'));
   if (isMobile) await page.setViewportSize({ width: 740, height: 320 });
@@ -211,8 +217,8 @@ test('unsupported and rejected fullscreen leave Settings and Continue usable', a
   expect(await fullscreen(page)).toBe(false);
   if (isMobile) await playFromHome();
   else {
-    await press(page, false, 'Continuar');
-    await scan(page, ['Vizinhança'], decorationHudClip(page));
+    await press(page, false, visual.capture, 'Continuar');
+    await scan(page, ['Vizinhança'], decorationHudClip(page), { capture: visual.capture });
   }
   expect(JSON.parse(await readSaveSlot(page))).toEqual(startingSave);
   expect(errors).toEqual([]);
@@ -251,8 +257,8 @@ test('main menu and Settings expose their essential controls at all six viewport
     settings = await scan(page, ['Tela cheia', 'Fechar'], await settingsPanelClip(page), capture);
   });
   await tapOrClick(page, true, settings('Fechar'));
-  await continueSavedGame(page);
-  await scan(page, ['Vizinhança'], decorationHudClip(page));
+  await continueSavedGame(page, visual.capture);
+  await scan(page, ['Vizinhança'], decorationHudClip(page), { capture: visual.capture });
   expect(JSON.parse(await readSaveSlot(page))).toEqual(startingSave);
   expect(errors).toEqual([]);
 });
@@ -261,7 +267,7 @@ test('Home and Neighborhood expose their essential controls at all six viewports
   test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
   const errors = await load(page, startingSave);
   const capture = { capture: visual.capture };
-  await continueSavedGame(page);
+  await continueSavedGame(page, visual.capture);
   const labels = ['Ver sala', 'Inventário', 'Vizinhança', 'Ajustes'];
   let hud;
   await atEachViewport(page, async () => {
@@ -274,7 +280,7 @@ test('Home and Neighborhood expose their essential controls at all six viewports
     neighborhood = await scan(page, ['Casa', 'espetáculo', 'do lago'], stageHeaderClip(page, 320), capture);
   });
   await tapOrClick(page, true, neighborhood('Casa'));
-  await scan(page, ['Vizinhança'], decorationHudClip(page));
+  await scan(page, ['Vizinhança'], decorationHudClip(page), { capture: visual.capture });
   expect(JSON.parse(await readSaveSlot(page))).toEqual(startingSave);
   expect(errors).toEqual([]);
 });
@@ -287,9 +293,9 @@ for (const { name, encounter, boardColor } of [
     test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
     const errors = await load(page, startingSave);
     const capture = { capture: visual.capture };
-    await continueSavedGame(page);
-    await press(page, true, 'Vizinhança', decorationHudClip(page));
-    await press(page, true, encounter, stageHeaderClip(page, 320));
+    await continueSavedGame(page, visual.capture);
+    await press(page, true, visual.capture, 'Vizinhança', decorationHudClip(page));
+    await press(page, true, visual.capture, encounter, stageHeaderClip(page, 320));
 
     let introduction;
     await atEachViewport(page, async () => {
@@ -302,11 +308,11 @@ for (const { name, encounter, boardColor } of [
       introduction = await scan(page, ['Jogar'], playClip, capture);
     });
     await tapOrClick(page, true, introduction('Jogar'));
-    await renderedColors(page, [boardColor]);
+    await visual.bounds('Confirm the activity board is visible', [boardColor]);
 
     let back;
     await atEachViewport(page, async () => {
-      back = await scan(page, ['Voltar'], activityBackClip(page));
+      back = await scan(page, ['Voltar'], activityBackClip(page), capture);
     });
     await tapOrClick(page, true, back('Voltar'));
     await scan(page, ['Casa', encounter], stageHeaderClip(page, 320), capture);
@@ -331,8 +337,8 @@ test('canvas follows six CSS viewports, browser chrome and safe insets with rese
   await page.setViewportSize({ width: 390, height: 844 });
   const errors = await load(page, startingSave);
   const capture = { capture: visual.capture };
-  await press(page, true, 'Novo jogo');
-  await scan(page, ['Cancelar', 'Começar novo jogo']);
+  await press(page, true, visual.capture, 'Novo jogo');
+  await scan(page, ['Cancelar', 'Começar novo jogo'], resetDialogClip(page), capture);
   await atEachViewport(page, () => scan(page, ['Cancelar', 'Começar novo jogo'], resetDialogClip(page), capture));
   await page.setViewportSize({ width: 844, height: 390 });
   await page.evaluate(() => {
@@ -346,18 +352,20 @@ test('canvas follows six CSS viewports, browser chrome and safe insets with rese
   });
   await expectCanvas(page, [44, 14, 753, 317]);
   const controls = await scan(page, ['Cancelar', 'Começar novo jogo'],
-    { x: 44, y: 14, width: 753, height: 317 });
-  await info.attach('landscape-safe-area-dialog', { body: await screenshot(page), contentType: 'image/png' });
+    { x: 44, y: 14, width: 753, height: 317 }, capture);
+  await info.attach('landscape-safe-area-dialog', { body: await visual.capture(), contentType: 'image/png' });
   await tapOrClick(page, true, controls('Cancelar'));
-  const menu = await scan(page, ['Novo jogo', 'Continuar']);
+  const menu = await menuControls(page, ['Novo jogo', 'Continuar'], capture);
   await tapOrClick(page, true, menu('Continuar'));
 
   const safeHud = { x: 48, y: 20, width: 92, height: 42 };
-  await press(page, true, 'Vizinhança', safeHud);
-  await press(page, true, 'espetáculo');
-  await press(page, true, 'Jogar');
-  const landscape = await renderedColors(page, ['70515e', '765246'], boxes => boxes.every(box =>
-    box.left >= 44 && box.top >= 14 && box.left + box.width <= 797 && box.top + box.height <= 331));
+  await press(page, true, visual.capture, 'Vizinhança', safeHud);
+  await press(page, true, visual.capture, 'espetáculo');
+  await press(page, true, visual.capture, 'Jogar');
+  const landscape = await visual.bounds('Both puzzle boards fit inside the safe area', ['70515e', '765246'], {
+    matchesFrame: boxes => boxes.every(box => box.left >= 44 && box.top >= 14
+      && box.left + box.width <= 797 && box.top + box.height <= 331),
+  });
   await info.attach('landscape-safe-area-puzzle', { body: landscape.png, contentType: 'image/png' });
 
   await page.evaluate(() => {
@@ -368,12 +376,15 @@ test('canvas follows six CSS viewports, browser chrome and safe insets with rese
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await expectCanvas(page, [0, 0, 390, 844]);
-  await renderedColors(page, ['70515e', '765246'], ([board, tray]) => board.top + board.height < tray.top);
-  await press(page, true, 'Voltar', { x: 0, y: 0, width: 130, height: 95 });
-  await press(page, true, 'criatura');
-  await press(page, true, 'Jogar');
-  const portrait = await renderedColors(page, ['69483c'], ([box]) =>
-    box.left >= 0 && box.top >= 0 && box.left + box.width <= 390 && box.top + box.height <= 844);
+  await visual.bounds('The same puzzle reflows in portrait', ['70515e', '765246'], {
+    matchesFrame: ([board, tray]) => board.top + board.height < tray.top,
+  });
+  await press(page, true, visual.capture, 'Voltar', { x: 0, y: 0, width: 130, height: 95 });
+  await press(page, true, visual.capture, 'criatura');
+  await press(page, true, visual.capture, 'Jogar');
+  const portrait = await visual.bounds('The search scene fits in portrait', ['69483c'], {
+    matchesFrame: ([box]) => box.left >= 0 && box.top >= 0 && box.left + box.width <= 390 && box.top + box.height <= 844,
+  });
   await info.attach('portrait-search', { body: portrait.png, contentType: 'image/png' });
   expect(JSON.parse(await readSaveSlot(page))).toEqual(startingSave);
   expect(errors).toEqual([]);
