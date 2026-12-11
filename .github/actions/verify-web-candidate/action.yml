@@ -1,0 +1,47 @@
+name: Verify Web candidate
+description: Download and verify the exact candidate from this Web CI run
+inputs:
+  artifact-id:
+    description: Artifact ID returned by the build job
+    required: true
+  archive-digest:
+    description: SHA-256 of the candidate archive
+    required: true
+  manifest:
+    description: SHA-256 of the hosting file manifest
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Check candidate reference and checkout
+      shell: bash
+      env:
+        CANDIDATE_ID: ${{ inputs.artifact-id }}
+        ARCHIVE_DIGEST: ${{ inputs.archive-digest }}
+        MANIFEST: ${{ inputs.manifest }}
+      run: |
+        [[ "$CANDIDATE_ID" =~ ^[1-9][0-9]*$ &&
+           "$ARCHIVE_DIGEST" =~ ^[a-f0-9]{64}$ && "$MANIFEST" =~ ^[a-f0-9]{64}$ ]]
+        test "$(git rev-parse HEAD)" = "$WEB_COMMIT"
+
+    - name: Download candidate archive by ID
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+      with:
+        artifact-ids: ${{ inputs.artifact-id }}
+        path: build/incoming
+        skip-decompress: true
+        digest-mismatch: error
+
+    - name: Verify candidate archive, files and build identity
+      shell: bash
+      env:
+        ARCHIVE_DIGEST: ${{ inputs.archive-digest }}
+        MANIFEST: ${{ inputs.manifest }}
+      run: |
+        shopt -s nullglob
+        archives=(build/incoming/*.zip)
+        test "${#archives[@]}" -eq 1
+        printf '%s  %s\n' "$ARCHIVE_DIGEST" "${archives[0]}" | sha256sum --strict --check
+        python3 tools/hosting/unpack.py
+        printf '%s  build/hosting-sha256.txt\n' "$MANIFEST" | sha256sum --strict --check
+        node tools/hosting/artifact.mjs verify

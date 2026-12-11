@@ -1,0 +1,101 @@
+name: Validate Web browser project
+
+on:
+  workflow_call:
+    inputs:
+      project:
+        required: true
+        type: string
+      build-attempt:
+        required: true
+        type: string
+      desktop-attempt:
+        type: string
+      candidate-id:
+        required: true
+        type: string
+      candidate-digest:
+        required: true
+        type: string
+      manifest:
+        required: true
+        type: string
+    outputs:
+      attempt:
+        description: Attempt that finished browser validation
+        value: ${{ jobs.browser.outputs.attempt }}
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    name: Playwright ${{ inputs.project }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      WEB_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+      WEB_RUN_ID: ${{ github.run_id }}
+      WEB_RUN_ATTEMPT: ${{ github.run_attempt }}
+      WEB_PR: ${{ github.event.pull_request.number }}
+      PROJECT: ${{ inputs.project }}
+    outputs:
+      attempt: ${{ steps.validated.outputs.attempt }}
+    steps:
+      - name: Require upstream validation from this attempt
+        env:
+          BUILD_ATTEMPT: ${{ inputs.build-attempt }}
+          DESKTOP_ATTEMPT: ${{ inputs.desktop-attempt }}
+        run: |
+          if [[ "$BUILD_ATTEMPT" != "$WEB_RUN_ATTEMPT" ||
+                ( "$PROJECT" == 'mobile' && "$DESKTOP_ATTEMPT" != "$WEB_RUN_ATTEMPT" ) ]]; then
+            echo "::error::Required jobs ran in a different attempt. Re-run all jobs."
+            exit 1
+          fi
+          [[ "$PROJECT" == 'desktop' || "$PROJECT" == 'mobile' ]]
+
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.WEB_COMMIT }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.22.3
+          package-manager-cache: false
+
+      - uses: ./.github/actions/verify-web-candidate
+        with:
+          artifact-id: ${{ inputs.candidate-id }}
+          archive-digest: ${{ inputs.candidate-digest }}
+          manifest: ${{ inputs.manifest }}
+
+      - name: Install pinned browser and OCR
+        run: |
+          npm ci --ignore-scripts
+          npx --no-install playwright install --with-deps --only-shell chromium
+          sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng tesseract-ocr-por
+          tesseract --version
+
+      - name: Smoke test the Web candidate
+        run: npx --no-install playwright test --project "$PROJECT"
+
+      - name: Upload browser evidence
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: browser-${{ inputs.project }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Record successful validation
+        id: validated
+        env:
+          MANIFEST: ${{ inputs.manifest }}
+        run: |
+          printf '%s  build/hosting-sha256.txt\n' "$MANIFEST" | sha256sum --strict --check
+          node tools/hosting/artifact.mjs verify
+          echo "attempt=$WEB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
