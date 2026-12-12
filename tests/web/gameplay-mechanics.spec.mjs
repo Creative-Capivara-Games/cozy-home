@@ -1,3 +1,4 @@
+import { getArtifactResource } from './artifact-probe.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
 import { PNG } from 'playwright-core/lib/utilsBundle';
@@ -62,8 +63,8 @@ async function start(page, errors) {
   page.on('console', message => {
     if (message.type() === 'error') errors.push(message.text());
   });
-  const info = await (await page.request.get('/build-info.json')).json();
-  const pack = await page.request.get('/' + info.entrypoint.replace(/\.html$/, '.pck'));
+  const info = await (await getArtifactResource(page, '/build-info.json')).json();
+  const pack = await getArtifactResource(page, '/' + info.entrypoint.replace(/\.html$/, '.pck'));
   expect(packedEntryScene(await pack.body())).toBe('shell');
   await page.goto('/');
   await page.waitForURL('**/' + info.entrypoint);
