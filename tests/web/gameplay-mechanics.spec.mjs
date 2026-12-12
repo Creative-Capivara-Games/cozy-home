@@ -441,12 +441,14 @@ test('placement assistance preserves an exact unsnapped destination from a confi
     const { matches: [confirmed] } = await visual.bounds('Locate the confirmed snapped sofa', [sofa], {
       absent: [snapCue],
     });
-    const anchor = roomPoint(page, 26, 146);
     const grip = at(confirmed, 0.5, 0.5);
     const direct = roomPoint(page, 85, 147);
+    const room = logicalRoom(page);
+    // Translate the logical delta once. Rounding both absolute anchors first
+    // introduces up to a CSS pixel of error in this deliberately short Y move.
     const destination = {
-      x: direct.x + grip.x - anchor.x,
-      y: direct.y + grip.y - anchor.y + referenceLift(page, isMobile),
+      x: grip.x + (85 - 26) * room.width / 180,
+      y: grip.y + (147 - 146) * room.height / 180 + referenceLift(page, isMobile),
     };
     await drag(page, visual, isMobile, grip, destination, {
       beforeRelease: async () => {
