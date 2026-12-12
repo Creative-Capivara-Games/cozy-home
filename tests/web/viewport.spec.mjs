@@ -5,8 +5,13 @@ import { test } from './canvas-frames.mjs';
 import { readSaveSlot, seedSaveSlots, starterItems } from './ch02-storage.mjs';
 
 const available = existsSync(new URL('../../scripts/services/web_viewport.js', import.meta.url));
-// Finish on the compact landscape viewport so the navigation check also exercises small controls.
 const sizes = [[320, 568], [390, 844], [844, 390], [768, 1024], [1366, 768], [740, 320]];
+// Settings and Home showed insufficient scenario margin at large high-DPR sizes.
+// Keep the other matrices together to avoid repeating their expensive setup.
+const groups = [
+  { name: 'four phone viewports', sizes: [sizes[0], sizes[1], sizes[2], sizes[5]], navigate: true },
+  { name: 'tablet and desktop viewports', sizes: sizes.slice(3, 5), navigate: false },
+];
 const startingSave = { schema_version: 1, revision: 3, owned_item_ids: starterItems,
   completed_activity_ids: [], placements: [] };
 
@@ -233,7 +238,7 @@ async function expectCanvas(page, expected) {
   ], expected));
 }
 
-async function atEachViewport(page, visual, check, orderedSizes = sizes) {
+async function atEachViewport(page, visual, check, orderedSizes) {
   for (const [width, height] of orderedSizes) {
     await visual.step(width + ' × ' + height, async () => {
       await page.setViewportSize({ width, height });
@@ -274,40 +279,48 @@ test('main menu exposes its essential controls at all six viewports', async ({ p
   const errors = await load(page, startingSave);
   const menuLabels = ['Novo jogo', 'Continuar', 'Configurações'];
   let menu;
-  await atEachViewport(page, visual, async () => { menu = await menuControls(page, visual, menuLabels); });
+  await atEachViewport(page, visual, async () => {
+    menu = await menuControls(page, visual, menuLabels);
+  }, sizes);
   await tapOrClick(page, true, menu('Configurações'));
   await scan(visual, ['Tela cheia', 'Fechar'], await settingsPanelClip(page));
   await expectMatrixState(page, errors);
 });
 
-test('Settings exposes its essential controls at all six viewports', async ({ page, visual, isMobile }) => {
-  test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
-  const errors = await load(page, startingSave);
-  const menu = await menuControls(page, visual, ['Configurações']);
-  await tapOrClick(page, true, menu('Configurações'));
+for (const group of groups) {
+  test('Settings exposes its essential controls at ' + group.name, async ({ page, visual, isMobile }) => {
+    test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
+    const errors = await load(page, startingSave);
+    const menu = await menuControls(page, visual, ['Configurações']);
+    await tapOrClick(page, true, menu('Configurações'));
 
-  let settings;
-  await atEachViewport(page, visual, async () => {
-    settings = await scan(visual, ['Tela cheia', 'Fechar'], await settingsPanelClip(page));
+    let settings;
+    await atEachViewport(page, visual, async () => {
+      settings = await scan(visual, ['Tela cheia', 'Fechar'], await settingsPanelClip(page));
+    }, group.sizes);
+    if (group.navigate) {
+      await tapOrClick(page, true, settings('Fechar'));
+      await continueSavedGame(page, visual);
+      await scan(visual, ['Vizinhança'], decorationHudClip(page));
+    }
+    await expectMatrixState(page, errors);
   });
-  await tapOrClick(page, true, settings('Fechar'));
-  await continueSavedGame(page, visual);
-  await scan(visual, ['Vizinhança'], decorationHudClip(page));
-  await expectMatrixState(page, errors);
-});
 
-test('Home exposes its essential controls at all six viewports', async ({ page, visual, isMobile }) => {
-  test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
-  const errors = await openSavedHome(page, true, visual);
-  const labels = ['Ver sala', 'Inventário', 'Vizinhança', 'Ajustes'];
-  let hud;
-  await atEachViewport(page, visual, async () => {
-    hud = await visual.labels(labels, [], 'por', homeLabelOptions(page, labels));
+  test('Home exposes its essential controls at ' + group.name, async ({ page, visual, isMobile }) => {
+    test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
+    const errors = await openSavedHome(page, true, visual);
+    const labels = ['Ver sala', 'Inventário', 'Vizinhança', 'Ajustes'];
+    let hud;
+    await atEachViewport(page, visual, async () => {
+      hud = await visual.labels(labels, [], 'por', homeLabelOptions(page, labels));
+    }, group.sizes);
+    if (group.navigate) {
+      await tapOrClick(page, true, hud('Vizinhança'));
+      await scan(visual, ['Casa', 'espetáculo', 'do lago'], stageHeaderClip(page, 320));
+    }
+    await expectMatrixState(page, errors);
   });
-  await tapOrClick(page, true, hud('Vizinhança'));
-  await scan(visual, ['Casa', 'espetáculo', 'do lago'], stageHeaderClip(page, 320));
-  await expectMatrixState(page, errors);
-});
+}
 
 test('Neighborhood exposes its essential controls at all six viewports', async ({ page, visual, isMobile }) => {
   test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
@@ -315,7 +328,7 @@ test('Neighborhood exposes its essential controls at all six viewports', async (
   let neighborhood;
   await atEachViewport(page, visual, async () => {
     neighborhood = await scan(visual, ['Casa', 'espetáculo', 'do lago'], stageHeaderClip(page, 320));
-  });
+  }, sizes);
   await tapOrClick(page, true, neighborhood('Casa'));
   await scan(visual, ['Vizinhança'], decorationHudClip(page));
   await expectMatrixState(page, errors);
@@ -328,11 +341,10 @@ for (const { name, encounter, boardColor } of [
   test(name + ' introduction exposes Play at all six viewports', async ({ page, visual, isMobile }) => {
     test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
     const errors = await openIntroduction(page, visual, encounter);
-
     let introduction;
     await atEachViewport(page, visual, async () => {
       introduction = await scan(visual, ['Jogar'], activityPlayClip(page));
-    });
+    }, sizes);
     await tapOrClick(page, true, introduction('Jogar'));
     await visual.bounds('Confirm the activity board is visible', [boardColor]);
     await expectMatrixState(page, errors);
@@ -347,14 +359,25 @@ for (const { name, encounter, boardColor } of [
     let back;
     await atEachViewport(page, visual, async () => {
       back = await scan(visual, ['Voltar'], activityBackClip(page));
-    });
+    }, sizes);
     await tapOrClick(page, true, back('Voltar'));
     await scan(visual, ['Casa', encounter], stageHeaderClip(page, 320));
     await expectMatrixState(page, errors);
   });
 }
 
-test('canvas follows six CSS viewports, browser chrome and safe insets with reset dialog open', async ({
+test('reset dialog exposes its essential controls at all six viewports', async ({ page, visual, isMobile }) => {
+  test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const errors = await load(page, startingSave);
+  await press(page, true, visual, 'Novo jogo');
+  // The starting viewport confirms the dialog is open and counts as its first observation.
+  await atEachViewport(page, visual, () => scan(visual, ['Cancelar', 'Começar novo jogo'], resetDialogClip(page)),
+    [sizes[1], sizes[0], ...sizes.slice(2)]);
+  await expectMatrixState(page, errors);
+});
+
+test('canvas follows browser chrome and safe insets through dialog and activities', async ({
   page, visual, isMobile,
 }, info) => {
   test.skip(!isMobile, 'The mobile project emulates viewport change and display insets');
@@ -370,10 +393,7 @@ test('canvas follows six CSS viewports, browser chrome and safe insets with rese
   await page.setViewportSize({ width: 390, height: 844 });
   const errors = await load(page, startingSave);
   await press(page, true, visual, 'Novo jogo');
-  // Confirm the open dialog at the current portrait size before the first resize;
-  // the initial scan also serves as that size's matrix observation.
-  await atEachViewport(page, visual, () => scan(visual, ['Cancelar', 'Começar novo jogo'], resetDialogClip(page)),
-    [sizes[1], sizes[0], ...sizes.slice(2)]);
+  await scan(visual, ['Cancelar', 'Começar novo jogo'], resetDialogClip(page));
   await page.setViewportSize({ width: 844, height: 390 });
   await page.evaluate(() => {
     const style = document.documentElement.style;
