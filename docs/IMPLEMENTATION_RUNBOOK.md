@@ -1,40 +1,47 @@
-# Implementation runbook — first playable slice
+# Implementation runbook — Cozy Home POC
 
-Status: proposed execution plan for human review. No authorization to begin gameplay before both gates.
+Follow [AGENTS.md](../AGENTS.md) for standing rules, [cloud development](CLOUD_DEVELOPMENT.md) and [hosting decision](HOSTING_DECISION.md) for delivery contracts, and the current GitHub issue for task-specific scope and acceptance criteria.
 
-## Entry gate
-- Phase 0 operational gate accepted: #9/#11 closed, #10 residual quota and negative-case checks remain open. See CLOUD_DEVELOPMENT.md and HOSTING_DECISION.md. Verify same-preview feedback/redeploy during CH-01, as approved in #11.
-- Review PR #13 and approve creative scope, particularly Davi/Nataliana and fixed shelf (five movable objects). A.9 original inputs and deterministic replay are now in GitHub; runtime asset approval remains part of #6/#7. Merge only with human approval.
-- README.md, ARCHITECTURE.md and AGENTS.md are reconciled with the validated main in PR #13. Verify issue criteria and agree capacity/timebox before #1. Do not start gameplay on an unmerged draft or make speculative changes to Phase 0.
+## 1. Start from approved scope
+- Verify the issue, dependencies, current main SHA, existing PRs and applicable design/architecture documents. Reuse existing work; do not implement on an unapproved dependency or duplicate a pending PR.
+- Phase 0 operational exit was accepted in #11; creative handoff PR #13 is integrated. Retain #10 residual checks and the same-preview feedback/redeploy requirement from #11; verify current evidence rather than assume closure. [BACKLOG.md](BACKLOG.md) retains the historical 50 gameplay team-hour estimate and original sequencing, not a current commitment. Re-estimate against approved scope and capacity.
+- State a short plan and any actual blockers. The approved issue authorizes routine technical work, not changes to product scope or the human gates in AGENTS.md.
 
-## Work order
-Use one feature branch and PR per issue from the approved integration baseline; do not merge automatically. Reuse the pinned project and CI. CH-01 establishes shell and contracts; CH-02 centralizes typed definitions and save/reward. CH-03, CH-04 and CH-05 can proceed in parallel after shared contracts stabilize; CH-06 art review can overlap from day 1; CH-07 audio after shell. CH-08 integrates all approved changes and runs gates. Avoid overlapping edits to shared files; document explicit dependencies and use placeholders until assets approved.
+## 2. Execute and delegate
+Use one focused feature branch and consolidated PR per issue from an approved integration baseline, except for the required separate protected-test/infrastructure PR. Independent issue workstreams may proceed concurrently once dependencies and shared contracts are stable. Assign explicit file ownership and integration order; keep shared files under one writer. Stop affected work if a dependency or contract changes until reconciled; do not merge dependencies without owner approval.
 
-| Issue | Deliverable | Provisional team-hours |
-|---|---|---:|
-| #1 CH-01 | Start/continue, Home/Neighborhood shell, reusable theme/layout, responsive input and navigation contract | 5 |
-| #2 CH-02 | Item/room/activity Resources, versioned save, ownership/reward and completion contracts | 5 |
-| #3 CH-03 | Room, inventory, five movable items and fixed shelf (if approved), invalid rollback and restore | 10 |
-| #4 CH-04 | Davi's configurable 6–9-piece poster puzzle | 4 |
-| #5 CH-05 | Nataliana's configurable three-target search | 4 |
-| #6 CH-06 | Approve/rework/promote A.9 art, two portraits and activity contexts | 12 |
-| #7 CH-07 | C music candidate, 5–8 cues, independent controls and Web audio check | 3 |
-| #8 CH-08 | Both loops, QA, external pilot and isolated third encounter experiment | 7 |
+Use native Codex subagents when the expected benefit exceeds coordination overhead:
+- Prefer parallel exploration, diagnostics, test-failure analysis and independent review. Give each a bounded question, relevant paths and expected evidence.
+- Delegate implementation only for disjoint owned files with stable interfaces and explicit integration expectations. Avoid concurrent writes to shared files and nested delegation that exceeds the limit.
+- Start with at most three concurrent subagents per delivery; use fewer or none for small or serial work. Do not invent agent results or assume subagent support is available.
+- The primary agent reviews outputs, resolves conflicts and integrates the final candidate. Parallel agent work does not authorize concurrent Playwright workers or overlapping resource-intensive validation on the same runner.
 
-Total 50 gameplay team-hours remains the historical provisional timebox. Re-estimate after gates and available capacity; count human review and rework, not just machine timings. If behind, reduce optional animation, illustrated map, elaborate dialogue or soundtrack complexity before cutting either core loop. Do not omit physical phone review.
+## 3. Validate incrementally, review by risk
+During implementation run the smallest relevant checks (affected logic, headless tests, targeted browser scenarios as appropriate). Reuse the pinned tooling and valid local build outputs only when their source identity matches. Batch related fixes before full CI rather than trigger a complete run after every edit.
 
-## Codex task prompt template
-Work on Cozy Home issue #<number>, after verifying the entry gate and dependencies in this runbook. Read AGENTS.md, README.md, issue body, BACKLOG.md, GAME_DESIGN.md, ARCHITECTURE.md and the relevant creative/validation documents. Start from the approved integration baseline; inspect existing work and avoid duplicate implementations. Briefly state intended plan and dependencies, then implement only this issue. Use typed GDScript, composition and data-driven Resources where useful. Preserve stable IDs, save/reward contract, touch/mouse parity and existing cloud tooling. Use reviewed assets or explicit placeholders; never assume style approval equals commercial clearance. Do not include experiment sources in Web runtime. Do not add speculative features. Run relevant unit/headless/export/browser tests with actual commands and report failures. Record commit SHA, PR preview URL or blocker, screenshots when applicable, and actual human/elapsed effort if known. Open a focused PR referencing the issue; leave merge and physical-phone approval to the owner. Report what remains unverified; do not close the issue before review.
+Before requesting delivery acceptance, run the complete mandatory validation for the integrated candidate, including required headless, export, artifact and desktop/mobile checks. Use the existing commands and suite in [cloud development](CLOUD_DEVELOPMENT.md) and [Web test contracts](../tests/web/README.md). Focused checks do not replace full validation; a changed candidate must satisfy the applicable full gate again. For protected changes, follow the separate staging and independent-validation rules in AGENTS.md. Do not bypass configured CI for documentation-only changes either.
 
-### Issue-specific instructions (append to template)
-- #1: Home and Neighborhood, minimal start/continue/settings; no decoration logic or minigame implementation. Define scene routing and input integration points. Plan transition of the bootstrap-specific export preset and headless/browser harness; preserve smoke coverage, and account for the protected-path preview restriction (review a staged infrastructure/test update or owner-approved alternative; never bypass trusted publishing). Verify feedback-driven redeploy on a real CH-01 change.
-- #2: stable IDs, typed content configs, local save schema/validation and idempotent reward save before reveal. Test missing/corrupt/invalid data and duplicate completion.
-- #3: separate visual and authoritative placement state; use valid surface regions, touch/mouse drag, cancellation and invalid rollback; fixed shelf if approved. Persist confirmed positions, restore after reload; no physics or rotation.
-- #4: configure rectangular puzzle pieces via Resources, no timer/rotation, completion/cancel signals, central reward service only.
-- #5: static scene and three distinct target regions configured via Resources, forgiving touch, optional hint, completion/cancel signals; no direct inventory changes.
-- #6: rebuild A.9, evaluate candidates in context, record provenance, approval and rework; promote only approved runtime PNGs. Produce needed two portraits and activity art; no extra rooms or characters. Never claim unavailable generation metadata.
-- #7: replay original audio scripts, audition selected C arrangement and 5–8 cues; loop/levels and browser gesture, separate music/SFX settings; actual physical phone listening is a human gate.
-- #8: verify complete loops, no duplicate reward/save loss, phone and desktop browser, CI and preview; isolate Dona Bia's third encounter as a configuration test outside initial catalogue; record time and core edits. Follow PRODUCT_VALIDATION.md and report pilot observations, not fabricated user testing.
+Review against the issue and affected contracts. Blocking findings include unmet acceptance criteria, functional regression, data loss/incompatibility, security or artifact-integrity risks, missing mandatory evidence and architectural contract violations. Fix blockers within approved scope and validate again; escalate those requiring an owner decision. Record non-blocking observations with impact and suggested follow-up without halting delivery. Use evidence rather than repeated blind reruns to diagnose failures.
 
-## Exit gate
-Review BACKLOG.md and PRODUCT_VALIDATION.md, evidence and unresolved blockers. Use a separate decision record for expansion, iteration or pause. No monetization or new product systems in this slice.
+## 4. Deliver
+Open or update the draft PR with scope, linked issue, concise changes, actual validation evidence (commands, candidate SHA, run links and outcomes), relevant screenshots, findings and remaining limitations. The primary agent owns the consolidated result and updates it after feedback. Keep the issue open through review.
+
+After explicit owner authorization for public exposure, follow the existing trusted preview workflow; record the actual URL, tested artifact identity and HTTPS checks. Obtain physical-phone acceptance where applicable and artistic/audio approval for final assets. Automated results are not device acceptance. Only merge after explicit owner approval, then verify main CI/stable deployment and preview cleanup as applicable. Retain the original POC exit criteria in [PRODUCT_VALIDATION.md](PRODUCT_VALIDATION.md), including both core loops, third-encounter configuration experiment and actual playtest; expansion or monetization requires a separate decision.
+
+## Codex task prompt
+> Implement Cozy Home issue #<number>. Read AGENTS.md, this runbook and relevant issue-linked docs. Use the approved baseline and scope; implement, validate and review autonomously within those boundaries. Deliver a focused draft PR with evidence and remaining owner gates. Do not merge or publish without approval.
+
+Put new task-specific constraints and acceptance criteria in the issue, not repeated permanent prompt instructions. Append only genuinely task-specific context not already in the issue (e.g., a confirmed baseline SHA or new owner decision).
+
+## Three-delivery workflow trial
+For the first three feature deliveries after this runbook is approved, add a compact section to each feature PR (including related protected PR evidence where applicable). Record observable values; use unknown/not available rather than invented estimates. Count a feature once, not each preparatory PR or CI attempt.
+
+| Metric | Record |
+|---|---|
+| Delivery time | Issue authorization/start to first reviewable, validated draft; also record owner acceptance time separately if observable. Distinguish elapsed time from active effort and waiting where known. |
+| Human interventions | Count decision/clarification requests and feedback-driven corrections; distinguish mandatory exposure/device/merge approvals from avoidable technical interruptions. |
+| Validation failures | Failed local checks and CI attempts observed, classified as functional, infrastructure or other/unknown; include run links when available. |
+| Rework | Correction cycles after the first reviewable candidate, cause and time if known; distinguish internal from owner-requested rework. |
+| Subagent usage | Number, roles, peak concurrency and useful outputs; record observed benefit/cost or unknown, not hypothetical savings. |
+
+Label the PR section `Workflow trial: N/3`, link the previous trial PR(s) where available and update the record through acceptance. After delivery three, summarize the three records in its PR or linked issue, compare comparable prior deliveries only where evidence exists, and recommend keeping, adjusting or ending the trial. No extra tooling, tracking service or mandatory ongoing metrics process.
