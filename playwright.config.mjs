@@ -1,7 +1,13 @@
 import { defineConfig, devices } from '@playwright/test';
+import { assertCaptureContract } from './tests/web/capture-contract.mjs';
 
 const remote = process.env.HOSTING_URL;
 const baseURL = remote || 'http://127.0.0.1:8766';
+const evidence = {
+  trace: { mode: 'retain-on-failure', screenshots: false },
+  screenshot: 'off',
+};
+assertCaptureContract(evidence);
 
 export default defineConfig({
   testDir: './tests/web',
@@ -13,10 +19,8 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL,
-    // Continuous screencasts compete with software WebGL. Keep action traces,
-    // failure screenshots and the explicit visual checkpoints in each scenario.
-    trace: { mode: 'retain-on-failure', screenshots: process.env.PLAYWRIGHT_TRACE_SCREENSHOTS === '1' },
-    screenshot: 'only-on-failure',
+    // Retain action traces and let the canonical fixture attach failure frames.
+    ...evidence,
     launchOptions: {
       executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
       args: ['--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader'],
