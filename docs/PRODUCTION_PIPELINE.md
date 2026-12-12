@@ -47,7 +47,7 @@ The original archive command took 8.505 seconds wall time, including its two pas
 
 ## Remaining validation
 
-- The draft GAME_DESIGN.md now records Davi and Dona Nataliana and proposes a fixed shelf; confirm at creative review and reconcile overlapping README/architecture changes after PR #12.
+- The draft GAME_DESIGN.md now records Davi and Dona Natalina and proposes a fixed shelf; confirm at creative review and reconcile overlapping README/architecture changes after PR #12.
 - Review character portraits, activity art, selected audio, and commercial-use provenance. The selected style does not confer asset approval.
 - Measure authoring, rework, review, and integration time for one additional configured encounter to assess scalability. The current data cover scripted replay, and the original 50-hour gameplay estimate remains provisional.
 
