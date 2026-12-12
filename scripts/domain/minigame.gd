@@ -21,6 +21,10 @@ func finish() -> void:
 		completed.emit(activity.activity_id)
 
 
+func cancel_interaction() -> void:
+	pass
+
+
 func cancel() -> void:
 	if activity != null and not _finished:
 		_finished = true
