@@ -3,6 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
 import { test } from './canvas-frames.mjs';
 import { packedEntryScene, packedShellLocale } from '../../tools/hosting/entry-scene.mjs';
+import { hasDialogue, hasPackedDialogue } from './dialogue-fixture.mjs';
 import { homeLabelOptions, portugueseHomeLabels, settingsPanelClip, tapOrClick } from './canvas-input.mjs';
 
 const shellLabels = {
@@ -56,13 +57,13 @@ async function settingsFlow(page, visual, isMobile, menu, labels, hasFullscreen)
   await scan([labels.newGame, labels.resume, labels.settings], [labels.newGame]);
 }
 
-async function shellFlow(page, visual, isMobile, testInfo, menu, labels, timings, homeLabels) {
+async function shellFlow(page, visual, isMobile, testInfo, menu, labels, timings, homeLabels, dialogue) {
   const scan = (words, actions, options) => visual.labels(words, actions, labels.language, options);
   await tapOrClick(page, isMobile, menu(labels.newGame));
   const home = await measuredStep(timings, 'Find Home navigation',
     () => scan(homeLabels, [labels.neighborhood], homeLabelOptions(page, homeLabels)));
   await tapOrClick(page, isMobile, home(labels.neighborhood));
-  const encounterLabels = ['Davi', 'Dona Nataliana', labels.home];
+  const encounterLabels = ['Davi', dialogue ? 'Dona Natalina' : 'Dona Nataliana', labels.home];
   if (isMobile) {
     await measuredStep(timings, 'Verify portrait Neighborhood and rotate', async () => {
       await scan(encounterLabels, [], {
@@ -153,6 +154,8 @@ async function withExport(page, visual, testInfo, actions, run) {
         expect(packedEntryScene(pack), 'Runtime entry scene must match build-info.json').toBe(info.scene);
         const missing = await getArtifactResource(page, directory + 'missing.wasm');
         expect(missing.status()).toBe(404);
+        const dialogue = hasPackedDialogue(pack);
+        if (!process.env.HOSTING_URL) expect(dialogue, 'Packed presenter must match the checked-out runtime').toBe(hasDialogue);
         const labels = info.scene === 'shell' ? shellLabels[packedShellLocale(pack)] : null;
         const homeLabels = labels?.language === 'por' ? portugueseHomeLabels(pack)
           : labels ? [labels.home, labels.inventory, labels.neighborhood] : [];
@@ -165,7 +168,7 @@ async function withExport(page, visual, testInfo, actions, run) {
         const cold = await resourceStats(page);
         // The trusted hosting verifier can run against an artifact from another revision.
         const hasFullscreen = pack.includes(Buffer.from('msgid "SHELL_FULLSCREEN_ENTER"'));
-        return { info, directory, labels, initialLabels, initial, cold, homeLabels, hasFullscreen };
+        return { info, directory, labels, initialLabels, initial, cold, homeLabels, hasFullscreen, dialogue };
       });
     await run(loaded, timings);
   } finally {
@@ -191,10 +194,10 @@ test('export boots, verifies transport and handles Settings', async ({ page, vis
 });
 
 test('export handles input and mobile rotation', async ({ page, visual, isMobile }, testInfo) => {
-  await withExport(page, visual, testInfo, newGameActions, async ({ info, labels, initial, homeLabels }, timings) => {
+  await withExport(page, visual, testInfo, newGameActions, async ({ info, labels, initial, homeLabels, dialogue }, timings) => {
     const interaction = info.scene === 'shell' ? shellFlow : bootstrapFlow;
     await measuredStep(timings, info.scene + ' input and resize', async () => {
-      await interaction(page, visual, isMobile, testInfo, initial, labels, timings, homeLabels);
+      await interaction(page, visual, isMobile, testInfo, initial, labels, timings, homeLabels, dialogue);
       await testInfo.attach('interaction', { body: visual.lastFrame(), contentType: 'image/png' });
     });
   });

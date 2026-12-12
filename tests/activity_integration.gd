@@ -5,6 +5,7 @@ const FLOW_PATH := "res://scenes/activities/activity_flow.tscn"
 const NEIGHBORHOOD_PATH := "res://scenes/activities/neighborhood.tscn"
 const SHELL_PATH := "res://scenes/shell/game_shell.tscn"
 const DIRECTORY := "user://activity-integration"
+const DIALOGUE := preload("res://tests/dialogue_contract.gd")
 
 
 class GatedRepository extends SaveRepository:
@@ -83,9 +84,51 @@ func _check_flow(tree: SceneTree, host: Control, scene: PackedScene, activity: A
 	var exits: Array[StringName] = []
 	flow.exit_requested.connect(func(id: StringName) -> void: exits.append(id))
 
+	if DIALOGUE.available():
+		var unchanged := _read_slots(DIRECTORY)
+		flow.present(activity, reward, session)
+		var presenter := flow.get_node("%DialoguePresenter") as Control
+		var text := presenter.get_node("%DialogueText") as Label
+		var first_key := text.text
+		DIALOGUE.activate(presenter.get_node("%Advance") as Button)
+		expect.call(text.text != first_key and game_host.get_child_count() == 0
+				and _read_slots(DIRECTORY) == unchanged,
+				"Advancing setup does not launch a minigame or persist progress")
+		back.pressed.emit()
+		expect.call(exits == [activity.activity_id] and _read_slots(DIRECTORY) == unchanged,
+				"Back from setup emits one exit without a save")
+		exits.clear()
+		var resumed := GameSession.new(CATALOG, SaveRepository.new(CATALOG, DIRECTORY))
+		expect.call(await resumed.continue_game() == OK and resumed.snapshot() == session.snapshot(),
+				"Reload after a cancelled dialogue restores the unchanged save")
+		flow.present(activity, reward, session)
+		expect.call(text.text == first_key, "Reopening setup restarts from the first line")
+		back.pressed.emit()
+		exits.clear()
+		var invalid := activity.duplicate() as ActivityDefinition
+		var sequence_script = activity.get("setup_dialogue").get_script()
+		var empty_sequence: Resource = sequence_script.new()
+		invalid.set("setup_dialogue", empty_sequence)
+		flow.present(invalid, reward, session)
+		expect.call(message.text == "SHELL_ACTIVITY_UNAVAILABLE" and not primary.visible
+				and not presenter.visible and game_host.get_child_count() == 0,
+				"An invalid configured sequence refuses to launch instead of falling back silently")
+		back.pressed.emit()
+		expect.call(_read_slots(DIRECTORY) == unchanged, "An invalid dialogue does not write the save")
+		exits.clear()
+		var legacy := activity.duplicate() as ActivityDefinition
+		legacy.set("setup_dialogue", null)
+		legacy.set("resolution_dialogue", null)
+		flow.present(legacy, reward, session)
+		DIALOGUE.open_game(flow, legacy, expect)
+		expect.call(game_host.get_child_count() == 1, "An activity without dialogue still starts the legacy template")
+		back.pressed.emit()
+		await tree.process_frame
+		expect.call(_read_slots(DIRECTORY) == unchanged, "Cancelling the legacy route does not modify the save")
+		exits.clear()
+
 	flow.present(activity, reward, session)
-	expect.call(message.text == activity.intro_key, "Activity flow shows the catalog introduction")
-	primary.pressed.emit()
+	DIALOGUE.open_game(flow, activity, expect)
 	var active := game_host.get_child(0) as Minigame if game_host.get_child_count() else null
 	expect.call(active != null and active.activity == activity, "Activity flow configures the selected minigame")
 	if active == null:
@@ -96,7 +139,7 @@ func _check_flow(tree: SceneTree, host: Control, scene: PackedScene, activity: A
 			"Activity cancellation returns without changing the save")
 
 	flow.present(activity, reward, session)
-	primary.pressed.emit()
+	DIALOGUE.open_game(flow, activity, expect)
 	active = game_host.get_child(0) as Minigame
 	repository.pause_write = true
 	active.finish()
@@ -118,16 +161,46 @@ func _check_flow(tree: SceneTree, host: Control, scene: PackedScene, activity: A
 	var reopened := await persisted.continue_game()
 	expect.call(reopened == OK and persisted.snapshot().owned_item_ids.has(reward.item_id)
 			and message.text.contains(tr(reward.name_key)), "Activity retry writes the reward before presenting it")
-	back.pressed.emit()
+	if DIALOGUE.available():
+		var saved := _read_slots(DIRECTORY)
+		expect.call(primary.visible and primary.text == "SHELL_DIALOGUE_CONTINUE",
+				"The committed reward is shown before explicitly continuing to the resolution")
+		primary.pressed.emit()
+		var presenter := flow.get_node("%DialoguePresenter") as Control
+		var closing := presenter.get_node("%DialogueText") as Label
+		var sequence: Resource = activity.get("resolution_dialogue")
+		var lines: Array = sequence.get("lines")
+		expect.call(presenter.visible and closing.text == lines[0].get("text_key")
+				and _read_slots(DIRECTORY) == saved,
+				"Resolution starts with its own dialogue only after the durable reward")
+		back.pressed.emit()
+		expect.call(_read_slots(DIRECTORY) == saved and session.snapshot() == persisted.snapshot(),
+				"Leaving the resolution preserves the committed reward and revision")
+	else:
+		back.pressed.emit()
 
 	flow.present(activity, reward, session)
-	primary.pressed.emit()
+	DIALOGUE.open_game(flow, activity, expect)
 	(game_host.get_child(0) as Minigame).finish()
 	await tree.process_frame
 	expect.call(message.text == "SHELL_ACTIVITY_ALREADY_REWARDED"
 			and session.snapshot().owned_item_ids.count(reward.item_id) == 1,
 			"Activity replay is acknowledged without duplicating the reward")
-	back.pressed.emit()
+	if DIALOGUE.available():
+		var saved := _read_slots(DIRECTORY)
+		var exits_before := exits.size()
+		expect.call(primary.visible and primary.text == "SHELL_DIALOGUE_CONTINUE",
+				"Replay offers resolution without a second reward claim")
+		primary.pressed.emit()
+		var presenter := flow.get_node("%DialoguePresenter") as Control
+		var advance := presenter.get_node("%Advance") as Button
+		expect.call(presenter.visible and advance.text == "DIALOGUE_FINISH",
+				"Replay presents the closing line and explicit finish")
+		DIALOGUE.activate(advance)
+		expect.call(exits.size() == exits_before + 1 and _read_slots(DIRECTORY) == saved,
+				"Finishing replay resolution exits exactly once without writing")
+	else:
+		back.pressed.emit()
 	await _check_conflicts(tree, flow, session, activity, expect)
 	flow.queue_free()
 
@@ -145,7 +218,7 @@ func _check_conflicts(tree: SceneTree, flow: Node, session: GameSession,
 		return
 
 	flow.present(activity, CATALOG.find_item(activity.reward_item_id), session)
-	primary.pressed.emit()
+	DIALOGUE.open_game(flow, activity, expect)
 	var replaced := await competitor.start_new_game(competitor.replacement_token())
 	expect.call(replaced == OK, "A competing session replaces the save during replay")
 	if replaced != OK:
@@ -174,7 +247,7 @@ func _check_conflicts(tree: SceneTree, flow: Node, session: GameSession,
 	if rival_loaded != OK:
 		return
 	flow.present(other, CATALOG.find_item(other.reward_item_id), session)
-	primary.pressed.emit()
+	DIALOGUE.open_game(flow, other, expect)
 	var granted := await competitor.complete_activity(other.activity_id)
 	expect.call(granted == OK, "The competing session commits a different reward during an activity")
 	if granted != OK:
@@ -224,9 +297,10 @@ func _check_shell_navigation(tree: SceneTree, host: Control, activity: ActivityD
 	home.get_node("%ToNeighborhood").pressed.emit()
 	expect.call(neighborhood.visible and not encounter.disabled, "GameShell opens the playable Neighborhood card")
 	encounter.pressed.emit()
-	expect.call(flow.visible and not neighborhood.visible and primary.has_focus(),
+	var intro_button := DIALOGUE.intro_button(flow, activity)
+	expect.call(flow.visible and not neighborhood.visible and intro_button != null and intro_button.has_focus(),
 			"GameShell routes the selected encounter to its introduction")
-	primary.pressed.emit()
+	DIALOGUE.open_game(flow, activity, expect)
 	var game := game_host.get_child(0) as Minigame if game_host.get_child_count() else null
 	expect.call(game != null and game.activity == activity, "GameShell hosts the configured scene")
 	if game == null:
@@ -238,7 +312,7 @@ func _check_shell_navigation(tree: SceneTree, host: Control, activity: ActivityD
 			"GameShell cancellation returns focus to the selected card without changing the save")
 
 	encounter.pressed.emit()
-	primary.pressed.emit()
+	DIALOGUE.open_game(flow, activity, expect)
 	var future := JSON.stringify({"schema_version": SaveState.SCHEMA_VERSION + 1})
 	var slot := "user://".path_join(SaveRepository.CURRENT)
 	var written := _replace_file(slot, future)

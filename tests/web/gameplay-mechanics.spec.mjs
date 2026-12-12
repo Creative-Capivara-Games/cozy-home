@@ -6,6 +6,7 @@ import { packedEntryScene } from '../../tools/hosting/entry-scene.mjs';
 import { decorationHudClip, tapOrClick } from './canvas-input.mjs';
 import { readSaveSlot, seedSaveSlots, starterItems } from './ch02-storage.mjs';
 import { test } from './canvas-frames.mjs';
+import { advanceSetup, dialogueActionClip, hasDialogue, hasPackedDialogue } from './dialogue-fixture.mjs';
 import { cropScreenshot, screenshotColorBounds } from './screenshot-bounds.mjs';
 
 // These RGB samples identify the CH-03 to CH-05 placeholders. See README.md before replacing the art.
@@ -65,7 +66,9 @@ async function start(page, errors) {
   });
   const info = await (await getArtifactResource(page, '/build-info.json')).json();
   const pack = await getArtifactResource(page, '/' + info.entrypoint.replace(/\.html$/, '.pck'));
-  expect(packedEntryScene(await pack.body())).toBe('shell');
+  const body = await pack.body();
+  expect(packedEntryScene(body)).toBe('shell');
+  expect(hasPackedDialogue(body), 'Packed presenter must match the checked-out runtime').toBe(hasDialogue);
   await page.goto('/');
   await page.waitForURL('**/' + info.entrypoint);
 }
@@ -733,7 +736,8 @@ async function enterActivity(page, visual, isMobile, encounter) {
   const { width, height } = page.viewportSize();
   const cards = isMobile ? { x: 0, y: 0, width, height: Math.ceil(height * 0.47) } : undefined;
   await action(page, visual, isMobile, encounter, cards);
-  await action(page, visual, isMobile, 'Jogar', cards);
+  await advanceSetup(page, visual, isMobile);
+  await action(page, visual, isMobile, 'Jogar', hasDialogue ? () => dialogueActionClip(page) : cards);
 }
 
 async function expectReward(page, id, reward) {
@@ -787,6 +791,15 @@ test('poster puzzle completes by dragging its six pieces', async ({ page, visual
     await place(0);
   }
   await expectReward(page, 'davi_show_poster', 'framed_show_poster');
+  if (hasDialogue) {
+    const committed = await readState(page);
+    const reward = await visual.labels(['Cartaz emoldurado', 'Continuar conversa'], ['Continuar conversa'], 'por');
+    await tapOrClick(page, isMobile, reward('Continuar conversa'));
+    const closing = await visual.labels(['Davi', 'anunciado', 'Concluir'], ['Concluir'], 'por');
+    await tapOrClick(page, isMobile, closing('Concluir'));
+    await visual.labels(['Casa', 'do lago'], [], 'por');
+    expect(await readState(page)).toEqual(committed);
+  }
   expect(errors).toEqual([]);
 });
 
@@ -812,5 +825,87 @@ test('search identifies three targets by mouse or touch', async ({ page, visual,
   await tapOrClick(page, isMobile, at(image, 0.75, 0.65));
   await tapOrClick(page, isMobile, at(image, 0.48, 0.77));
   await expectReward(page, 'nataliana_lake_creature', 'vintage_figure');
+  if (hasDialogue) {
+    const committed = await readState(page);
+    const reward = await visual.labels(['Estatueta antiga', 'Continuar conversa'], ['Continuar conversa'], 'por');
+    await tapOrClick(page, isMobile, reward('Continuar conversa'));
+    const closing = await visual.labels(['Dona Natalina', 'sombra', 'Concluir', 'Voltar'], ['Voltar'], 'por');
+    await tapOrClick(page, isMobile, closing('Voltar'));
+    await visual.labels(['Casa', 'espetáculo'], [], 'por');
+    expect(await readState(page)).toEqual(committed);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('dialogue keeps the ordered introduction across rotation and Back without writing', async ({ page, visual, isMobile }, info) => {
+  test.skip(!hasDialogue, 'CH-10 presenter has not landed');
+  const errors = [];
+  await start(page, errors);
+  const initial = await newGame(page, visual, isMobile);
+  const slots = [await readSaveSlot(page), await readSaveSlot(page, 'backup')];
+  await action(page, visual, isMobile, 'Vizinhança', decorationHudClip(page));
+  await action(page, visual, isMobile, 'espetáculo');
+  const firstWords = ['Davi', 'ajudar', 'Avançar'];
+  const first = await visual.labels(firstWords, ['Avançar'], 'por');
+  const point = first('Avançar');
+  // Hold a real input over the advance control. Resize before release; both
+  // rendered checkpoints must still show the first line, not the Play line.
+  if (isMobile) {
+    const client = await visual.session();
+    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+    await client.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+    const cancelled = await visual.labels(firstWords, ['Avançar'], 'por');
+    expect(await readState(page)).toEqual(initial);
+    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [cancelled('Avançar')] });
+    await page.setViewportSize({ width: 844, height: 390 });
+    const rotated = await visual.labels(firstWords, [], 'por');
+    await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [rotated('Avançar')] });
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  } else {
+    await page.mouse.move(point.x, point.y);
+    await page.mouse.down();
+    await page.setViewportSize({ width: 1040, height: 640 });
+    const resized = await visual.labels(firstWords, [], 'por');
+    await page.mouse.move(resized('Avançar').x, resized('Avançar').y);
+    await page.mouse.up();
+  }
+  const unchanged = await visual.labels(firstWords, ['Avançar'], 'por');
+  await info.attach('dialogue-after-resize-and-release', { body: visual.lastFrame(), contentType: 'image/png' });
+  expect(await readState(page)).toEqual(initial);
+  await tapOrClick(page, isMobile, unchanged('Avançar'));
+  const second = await visual.labels(['Davi', 'ninguém', 'Jogar', 'Voltar'], ['Jogar', 'Voltar'], 'por');
+  await tapOrClick(page, isMobile, second('Voltar'));
+  await visual.labels(['Casa', 'espetáculo', 'do lago'], [], 'por');
+  expect([await readSaveSlot(page), await readSaveSlot(page, 'backup')]).toEqual(slots);
+  await action(page, visual, isMobile, 'espetáculo');
+  await visual.labels(firstWords, ['Avançar'], 'por');
+  expect(await readState(page)).toEqual(initial);
+  expect(errors).toEqual([]);
+});
+
+test('a completed search can replay its resolution from a reloaded save without a duplicate reward', async ({ page, visual, isMobile }) => {
+  test.skip(!hasDialogue, 'CH-10 presenter has not landed');
+  const errors = [];
+  const completed = { schema_version: 1, revision: 2, owned_item_ids: [...starterItems, 'vintage_figure'],
+    completed_activity_ids: ['nataliana_lake_creature'], placements: [] };
+  await resumeFixture(page, visual, isMobile, completed, errors);
+  const slots = [await readSaveSlot(page), await readSaveSlot(page, 'backup')];
+  await action(page, visual, isMobile, 'Vizinhança', decorationHudClip(page));
+  await action(page, visual, isMobile, 'criatura');
+  const first = await visual.labels(['Dona Natalina', 'sombra enorme', 'Avançar'], ['Avançar'], 'por');
+  await tapOrClick(page, isMobile, first('Avançar'));
+  const second = await visual.labels(['Dona Natalina', 'lampião', 'Jogar'], ['Jogar'], 'por');
+  await tapOrClick(page, isMobile, second('Jogar'));
+  const { matches: [image] } = await visual.bounds('Replay starts a new search', [placeholderColors.searchFrame]);
+  await tapOrClick(page, isMobile, at(image, 0.18, 0.48));
+  await tapOrClick(page, isMobile, at(image, 0.75, 0.65));
+  await tapOrClick(page, isMobile, at(image, 0.48, 0.77));
+  const result = await visual.labels(['Você já ganhou', 'Continuar conversa'], ['Continuar conversa'], 'por');
+  expect(await readState(page)).toEqual(completed);
+  await tapOrClick(page, isMobile, result('Continuar conversa'));
+  const closing = await visual.labels(['Dona Natalina', 'sombra', 'Concluir'], ['Concluir'], 'por');
+  await tapOrClick(page, isMobile, closing('Concluir'));
+  await visual.labels(['Casa', 'espetáculo'], [], 'por');
+  expect([await readSaveSlot(page), await readSaveSlot(page, 'backup')]).toEqual(slots);
   expect(errors).toEqual([]);
 });
