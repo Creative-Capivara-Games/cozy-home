@@ -64,13 +64,13 @@ func _ready() -> void:
 		_labels[target.target_id] = label
 	_image.draw.connect(_draw_scene)
 	_image.resized.connect(_layout_scene)
-	get_viewport().size_changed.connect(_reset_gesture)
+	get_viewport().size_changed.connect(cancel_interaction)
 	_layout_scene()
 	_update_checklist()
 	if OS.has_feature("web"):
 		# The Web template translates DOM touchcancel to a normal release.
 		_web_canvas = JavaScriptBridge.get_interface("document").querySelector("canvas")
-		_web_cancel = JavaScriptBridge.create_callback(func(_args: Array) -> void: _reset_gesture())
+		_web_cancel = JavaScriptBridge.create_callback(func(_args: Array) -> void: cancel_interaction())
 		_web_canvas.addEventListener("touchcancel", _web_cancel, true)
 
 
@@ -80,7 +80,7 @@ func _exit_tree() -> void:
 
 
 func _layout_scene() -> void:
-	_reset_gesture()
+	cancel_interaction()
 	var source := _config.background.get_size()
 	var scale_factor := maxf(0.0, minf((_image.size.x - 4.0) / source.x, (_image.size.y - 4.0) / source.y))
 	var extent := source * scale_factor
@@ -128,7 +128,7 @@ func _pointer_button(id: int, point: Vector2, pressed: bool, cancelled: bool) ->
 	elif not pressed and _pointer == id:
 		get_viewport().set_input_as_handled()
 		var tap := not cancelled and not _moved and _start.distance_to(point) <= TAP_SLOP
-		_reset_gesture()
+		cancel_interaction()
 		if tap and _scene_rect.has_point(local):
 			var target := _target_at(local)
 			if target != null and not _found.has(target.target_id):
@@ -160,7 +160,7 @@ func _move_pointer(id: int, point: Vector2) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func _reset_gesture() -> void:
+func cancel_interaction() -> void:
 	_pointer = INACTIVE
 	_moved = false
 
@@ -174,4 +174,4 @@ func _update_checklist() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_VISIBILITY_CHANGED:
-		_reset_gesture()
+		cancel_interaction()
