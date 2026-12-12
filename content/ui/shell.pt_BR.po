@@ -77,7 +77,7 @@ msgid "SHELL_ENCOUNTER_STATUS"
 msgstr "Prévia do encontro"
 
 msgid "SHELL_NATALIANA"
-msgstr "Dona Nataliana"
+msgstr "Dona Natalina"
 
 msgid "SHELL_NATALIANA_ACTIVITY"
 msgstr "A criatura do lago"
@@ -164,7 +164,7 @@ msgid "MEMORY_SHOW_POSTER"
 msgstr "Uma lembrança do cartaz que você montou com Davi."
 
 msgid "MEMORY_LAKE_CREATURE"
-msgstr "Uma lembrança da história que Dona Nataliana contou sobre o lago."
+msgstr "Uma lembrança da história que Dona Natalina contou sobre o lago."
 
 # CH-04 puzzle
 msgid "ACTIVITY_DAVI_INTRO"
@@ -172,7 +172,7 @@ msgstr "Davi precisa de ajuda para montar o cartaz do espetáculo."
 
 # CH-05 hidden objects
 msgid "ACTIVITY_NATALIANA_INTRO"
-msgstr "Dona Nataliana quer ajuda para encontrar objetos da sua história sobre o lago."
+msgstr "Dona Natalina quer ajuda para encontrar objetos da sua história sobre o lago."
 
 # Shared activity flow
 msgid "SHELL_ACTIVITY_BACK"
@@ -203,7 +203,7 @@ msgid "SHELL_ACTIVITY_RETRY"
 msgstr "Tentar salvar"
 
 msgid "SEARCH_INSTRUCTIONS"
-msgstr "Encontre os três objetos na cena para ouvir a história da Dona Nataliana."
+msgstr "Encontre os três objetos na cena para ouvir a história da Dona Natalina."
 
 msgid "SEARCH_PROGRESS"
 msgstr "Objetos encontrados: %d de %d"
@@ -241,3 +241,32 @@ msgstr "Guardar no inventário"
 
 msgid "DECOR_RETURNED"
 msgstr "Objeto guardado no inventário."
+
+
+# CH-10 Dialogue presentation
+msgid "DIALOGUE_NEXT"
+msgstr "Avançar"
+
+msgid "DIALOGUE_FINISH"
+msgstr "Concluir"
+
+msgid "SHELL_DIALOGUE_CONTINUE"
+msgstr "Continuar conversa"
+
+msgid "DIALOGUE_DAVI_SETUP_1"
+msgstr "Você pode me ajudar com o cartaz?"
+
+msgid "DIALOGUE_DAVI_SETUP_2"
+msgstr "Sem cartaz ninguém vai saber que tem espetáculo."
+
+msgid "DIALOGUE_DAVI_RESOLUTION"
+msgstr "Agora sim! O espetáculo vai ser anunciado!"
+
+msgid "DIALOGUE_NATALIANA_SETUP_1"
+msgstr "Perto do lago, eu vi uma sombra enorme."
+
+msgid "DIALOGUE_NATALIANA_SETUP_2"
+msgstr "Cadê meu lampião, o livro e a lupa?"
+
+msgid "DIALOGUE_NATALIANA_RESOLUTION"
+msgstr "Era bicho ou sombra de árvore? Isso já é outra história."

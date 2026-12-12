@@ -87,7 +87,8 @@ func _open_activity(activity_id: StringName) -> void:
 	if reward == null:
 		return
 	_activity_flow.present(activity, reward, _session)
-	_show_screen(_activity_flow, "%Primary")
+	_show_screen(_activity_flow, "%Back")
+	_activity_flow.focus_action()
 
 
 func _close_activity(activity_id: StringName) -> void:

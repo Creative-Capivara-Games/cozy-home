@@ -1,6 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scenes/activities/activity_flow.gd" id="Flow"]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/dialogue_presenter.tscn" id="Dialogue"]
 
 [node name="ActivityFlow" type="VBoxContainer"]
 layout_mode = 1
@@ -56,6 +58,12 @@ layout_mode = 2
 custom_minimum_size = Vector2(0, 50)
 mouse_default_cursor_shape = 2
 theme_type_variation = &"PrimaryButton"
+
+[node name="DialoguePresenter" parent="." instance=ExtResource("Dialogue")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
 
 [node name="GameHost" type="Control" parent="."]
 unique_name_in_owner = true

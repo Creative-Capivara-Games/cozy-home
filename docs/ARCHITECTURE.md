@@ -55,6 +55,10 @@ A prerequisite set is two typed arrays of completed episode IDs and completed ac
 
 Catalog validation at import/test and before use: reject duplicate/empty IDs, dangling or wrong-type references, mismatched arc membership, invalid host/participant/speaker, empty required sequences, missing localization keys, incompatible minigame configuration, nonunique reward/activity mappings, and invalid prerequisites/self-links. Normalize a prerequisite on a mapped activity to its equivalent episode edge when detecting cycles (including mixed episode/activity edges); a reference to an unmapped/nonplayable activity cannot be used as a required progression edge. Start with the fresh-save eligible roots and repeatedly add reachable episodes until a fixed point; reject any intended playable episode still unreachable. Validate independent roots, branches and cross-arc edges. No editor tooling/DSL required for the pilot.
 
+### CH-10 presentation implementation
+
+See [CH-10 implementation notes](gameplay/ch10-dialogue.md). `DialogueLine` and `DialogueSequence` are implemented as typed Resources; lines carry a stable speaker ID, localized speaker-name and line keys, and optional portrait texture. `DialoguePresenter` is a reusable, session-independent Control. The existing `ActivityDefinition` optionally references setup/resolution sequences, with its introduction key retained as fallback for compatible configurations. CH-10 only implements presentation and integrates the existing two activities. No NPC/arc/episode catalog, progression state or schema change is implemented.
+
 ### Presentation and state transitions
 
 Neighborhood groups stories by host/lead resident and allows cross-character appearances. For a single snapshot, derive state in this order:
