@@ -892,7 +892,9 @@ test('a completed search can replay its resolution from a reloaded save without 
   const slots = [await readSaveSlot(page), await readSaveSlot(page, 'backup')];
   await action(page, visual, isMobile, 'Vizinhança', decorationHudClip(page));
   await action(page, visual, isMobile, 'criatura');
-  const first = await visual.labels(['Dona Natalina', 'sombra enorme', 'Avançar'], ['Avançar'], 'por');
+  // The localized line wraps between these two words at phone width.
+  // Require both in the same observed frame without requiring one OCR line.
+  const first = await visual.labels(['Dona Natalina', 'sombra', 'enorme', 'Avançar'], ['Avançar'], 'por');
   await tapOrClick(page, isMobile, first('Avançar'));
   const second = await visual.labels(['Dona Natalina', 'lampião', 'Jogar'], ['Jogar'], 'por');
   await tapOrClick(page, isMobile, second('Jogar'));
