@@ -1,4 +1,6 @@
-[gd_scene load_steps=1 format=3]
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/settings_panel.gd" id="Settings"]
 
 [node name="SettingsPanel" type="Control"]
 layout_mode = 1
@@ -8,6 +10,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 visible = false
+script = ExtResource("Settings")
 
 [node name="Scrim" type="ColorRect" parent="."]
 layout_mode = 1
@@ -18,7 +21,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.2039, 0.1608, 0.1529, 0.6275)
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Scroll" type="ScrollContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -26,38 +29,59 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Card" type="PanelContainer" parent="Center"]
+horizontal_scroll_mode = 0
+follow_focus = true
+
+[node name="Center" type="CenterContainer" parent="Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Card" type="PanelContainer" parent="Scroll/Center"]
 layout_mode = 2
 custom_minimum_size = Vector2(300, 0)
 
-[node name="Content" type="VBoxContainer" parent="Center/Card"]
+[node name="Content" type="VBoxContainer" parent="Scroll/Center/Card"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Title" type="Label" parent="Center/Card/Content"]
+[node name="Title" type="Label" parent="Scroll/Center/Card/Content"]
 layout_mode = 2
 theme_type_variation = &"Heading"
 text = "SHELL_SETTINGS"
 
-[node name="Audio" type="PanelContainer" parent="Center/Card/Content"]
+[node name="Audio" type="PanelContainer" parent="Scroll/Center/Card/Content"]
 layout_mode = 2
 theme_type_variation = &"Inlay"
 
-[node name="AudioText" type="VBoxContainer" parent="Center/Card/Content/Audio"]
+[node name="AudioText" type="VBoxContainer" parent="Scroll/Center/Card/Content/Audio"]
 layout_mode = 2
 
-[node name="AudioTitle" type="Label" parent="Center/Card/Content/Audio/AudioText"]
+[node name="AudioTitle" type="Label" parent="Scroll/Center/Card/Content/Audio/AudioText"]
 layout_mode = 2
 theme_type_variation = &"Body"
 text = "SHELL_AUDIO"
 
-[node name="Availability" type="Label" parent="Center/Card/Content/Audio/AudioText"]
+[node name="Availability" type="Label" parent="Scroll/Center/Card/Content/Audio/AudioText"]
 layout_mode = 2
 theme_type_variation = &"Note"
 autowrap_mode = 3
 text = "SHELL_AUDIO_STATUS"
 
-[node name="CloseSettings" type="Button" parent="Center/Card/Content"]
+[node name="Fullscreen" type="Button" parent="Scroll/Center/Card/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 50)
+text = "SHELL_FULLSCREEN_ENTER"
+
+[node name="FullscreenFeedback" type="Label" parent="Scroll/Center/Card/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"Note"
+autowrap_mode = 3
+
+[node name="CloseSettings" type="Button" parent="Scroll/Center/Card/Content"]
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 50)
