@@ -11,6 +11,7 @@ export async function withCanvasFrames({ page }, use, info) {
   let client;
   let last;
   let capturePending = false;
+  let ending = false;
 
   async function session() {
     client ??= await page.context().newCDPSession(page);
@@ -23,18 +24,20 @@ export async function withCanvasFrames({ page }, use, info) {
       new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   }
 
-  async function capture(clip) {
-    const cdp = await session();
+  async function capture(clip, diagnostic = false) {
+    if (ending && !diagnostic) throw new Error('Canvas fixture is closing');
     const start = performance.now();
     const entry = { captureMs: 0 };
     captures.push(entry);
     capturePending = true;
     try {
+      const cdp = await session();
       // Playwright's configured viewport can be stale while the browser is fullscreen.
       // CDP reports the current CSS layout viewport, independent of the backing-store DPR.
       const { cssLayoutViewport: viewport } = await cdp.send('Page.getLayoutMetrics');
       const region = clip ?? { x: 0, y: 0, width: viewport.clientWidth, height: viewport.clientHeight };
       entry.clip = region;
+      if (ending && !diagnostic) throw new Error('Canvas fixture is closing');
       const { data } = await cdp.send('Page.captureScreenshot', {
         format: 'png',
         optimizeForSpeed: true,
@@ -76,7 +79,9 @@ export async function withCanvasFrames({ page }, use, info) {
     let attempt = 0;
     let problems;
     for (;;) {
+      if (ending) throw new Error('Canvas fixture is closing');
       await paint();
+      if (ending) throw new Error('Canvas fixture is closing');
       problems = await sample();
       if (!problems.length) return;
       const remaining = deadline - performance.now();
@@ -128,6 +133,7 @@ export async function withCanvasFrames({ page }, use, info) {
   try {
     await use({ session, paint, capture, lastFrame, step, labels, bounds });
   } finally {
+    ending = true;
     try {
       // Keep a canonical frame with the retained action trace. Never start another
       // capture after a timed-out in-flight command just to generate evidence.
@@ -135,7 +141,7 @@ export async function withCanvasFrames({ page }, use, info) {
         if (last) await info.attach('last-canvas-frame', { body: last.png, contentType: 'image/png' });
         if (!capturePending && !page.isClosed() && await page.locator('canvas').count()) {
           try {
-            await info.attach('failure-canvas', { body: await capture(), contentType: 'image/png' });
+            await info.attach('failure-canvas', { body: await capture(undefined, true), contentType: 'image/png' });
           } catch (error) {
             await info.attach('failure-capture-error', { body: String(error), contentType: 'text/plain' });
           }
