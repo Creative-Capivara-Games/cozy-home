@@ -7,7 +7,7 @@ Home is the primary gameplay surface. Four starter objects (sofa, shelf, plant, 
 
 ## Proposed content reassignment
 Davi: "The show poster" — 6–9 rectangular image pieces, drag and snap, no rotation or time pressure; reward is the assembled poster framed for the wall.
-Dona Nataliana: "The lake creature" — find three recognizable objects in a static scene (candidate lantern, book and magnifying glass), no time pressure or penalty; reward is a vintage myth-inspired figurine. Bunyip is a candidate reference, not an approved depiction. This replaces the earlier shopkeeper context if approved, preserving the same mechanics and item count.
+Dona Natalina: "The lake creature" — find three recognizable objects in a static scene (candidate lantern, book and magnifying glass), no time pressure or penalty; reward is a vintage myth-inspired figurine. Bunyip is a candidate reference, not an approved depiction. This replaces the earlier shopkeeper context if approved, preserving the same mechanics and item count.
 Third activity: configure Dona Bia's dream-house puzzle in a test catalogue using existing template without core changes; document effort. Not mandatory shipped content.
 
 ## Decoration

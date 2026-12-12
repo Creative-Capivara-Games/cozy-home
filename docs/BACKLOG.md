@@ -39,3 +39,19 @@ Sequence after Phase 0: day 1 shell + art reference; days 2–4 core placement, 
 - Team assesses decoration enjoyment and motivation to collect using PRODUCT_VALIDATION.md; record findings, not assumed success.
 
 Month-one target (tentative): 3 rooms, ~40 objects, 10–15 activities from 3–4 templates; re-estimate after week one.
+
+## Narrative delivery sequence (CH-09–12)
+
+Proposed after CH-03/04/05 and usability refinements CH-03A/B and CH-01A (#32–34) are integrated and accepted. CH-09 design can proceed in parallel; no runtime work on an unapproved dependency. The original 50-hour estimate above is a historical gameplay timebox, not remaining effort; estimates below are additional scoped active team-hours, not deadlines. Re-estimate after owner review of this design and the explicit CH-11 migration decision.
+
+| Issue | Deliverable and completion gate | Proposed active team-hours | Depends on |
+|---|---|---:|---|
+| [CH-09 / #35](https://github.com/Creative-Capivara-Games/cozy-home/issues/35) | Narrative bible, episode model, validation proposal, staged implementation plan, display-name decision and rename handoff; documentation-only owner review | Actual design effort tracked in delivery PR | Current approved main |
+| [CH-10 / #36](https://github.com/Creative-Capivara-Games/cozy-home/issues/36) | Typed dialogue sequences and shared responsive presenter, multi-speaker pre/post/minigame and standalone presentation, approved display-name update in pt-BR; protect existing completion/retry/replay and stage affected OCR/tests separately. No permanent episode state | 8–12 (3–4 model/UI; 2–3 activity integration/localization; 3–5 tests/review) | CH-09 approved, #32–34 and core integrated |
+| [CH-11 / #37](https://github.com/Creative-Capivara-Games/cozy-home/issues/37) | Typed NPC/arc/episode catalog and graph validation; character/story hub and unlock/replay states; compatible dialogue-only persistence under approved migration; recovery/conflict/reload/legacy tests | 14–22 (4–6 graph/model; 3–5 hub; 4–6 persistence/recovery; 3–5 tests/review) | CH-10 accepted; separate explicit persistence design approval |
+| [CH-12 / #38](https://github.com/Creative-Capivara-Games/cozy-home/issues/38) | Review/rewrite two existing roots; configure four proposed new episodes (six total), including cross-character dialogue and search-template reuse with unique approved keepsake; authoring/scaling and mobile playtest evidence | 8–14 (3–5 writing/review; 2–4 data/config; 3–5 validation/rework) | CH-11 accepted; coordinate approved #6 art/portrait pipeline and #8 |
+| | Total CH-10–12 (initial planning range) | 30–48 | |
+
+Assumes one reusable portrait/background presentation, existing minigame templates, no new music system, no new room geometry and placeholder/approved assets. Ranges include routine protected-test review and integration work, but exclude CI queue/runtime waiting, owner review/device acceptance, major rework, final asset/portrait production and separate #8 acceptance. Record actual work and uncertainty, not assumed speedups. No capacity or dates are committed. Re-estimate if migration/recovery, layout or asset requirements grow.
+
+CH-12 is a bounded candidate, subject to owner approval of content count/assets/rewards. If needed, stage the two original roots before enabling additional stories so CH-08 independently validates the original two gameplay-to-reward loops and separate Dona Bia dream-house puzzle configuration experiment. Do not substitute narrative authoring evidence for that experiment. After CH-10/11 establish the reusable model, compatible extra episodes should need Resources/localized text/approved assets, not core changes. Further arcs, additional rooms and new templates remain optional expansion after measured POC results. See NARRATIVE_BIBLE.md, ARCHITECTURE.md and PRODUCT_VALIDATION.md.

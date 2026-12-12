@@ -1,6 +1,6 @@
 # Cozy Home — mobile-first, cloud-first decoration POC
 
-Status: Phase 0 operational gate accepted; the [stable Web build](https://cozy-home-b3df0.web.app) still runs the interactive bootstrap scene. Creative scope pending approval in PR #13. Working name only.
+Status: Phase 0 operational gate accepted; the [stable Web build](https://cozy-home-b3df0.web.app) includes the two original gameplay loops. CH-09 is a proposed narrative extension for owner review, not a runtime release. Working name only.
 
 ## Overview
 A cozy 2D decorating and collecting game inspired by EarthBound's visual language (original assets only) and the approachable decoration loops of Unpacking, Roombox Design and My Sticker Room. The home is the main screen; short everyday encounters earn meaningful objects. Loop: decorate → select activity → play → collect → decorate.
@@ -10,7 +10,7 @@ Develop through Codex Cloud → GitHub → GitHub Actions → Firebase Hosting S
 
 ## One-week scope
 - One frontal room, four starter furnishings (sofa, shelf, plant, lamp), two earned keepsakes (framed puzzle, vintage ornament).
-- Two proposed NPC encounters: Davi's show-poster puzzle (drag/snap); Dona Nataliana's lake-creature search (tap/search).
+- Two NPC encounters: Davi's show-poster puzzle (drag/snap); Dona Natalina's lake-creature search (tap/search).
 - Static activity menu/map, inventory, placement in valid regions, local save, responsive touch/mouse UI, web export.
 - One original ambient loop and 5–8 SFX; visually coherent pixel art.
 - No walking avatar, physics simulation, rotation, currencies, backend, ads or multiplayer.
@@ -40,6 +40,7 @@ Complete both activities, earn unique rewards, place/rearrange five of six objec
 - [Implementation runbook](docs/IMPLEMENTATION_RUNBOOK.md)
 - [First-slice design](docs/SLICE_DESIGN.md)
 - [Creative direction](docs/CREATIVE_VISION.md)
+- [Narrative bible and CH-09 proposal](docs/NARRATIVE_BIBLE.md)
 - [Production pipeline](docs/PRODUCTION_PIPELINE.md)
 - [Product validation](docs/PRODUCT_VALIDATION.md)
 - [Hosting decision](docs/HOSTING_DECISION.md)
