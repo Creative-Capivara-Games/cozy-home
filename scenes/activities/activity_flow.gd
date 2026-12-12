@@ -37,6 +37,11 @@ func present(activity: ActivityDefinition, reward: ItemDefinition, session: Game
 	_show_message(activity.intro_key, &"SHELL_ACTIVITY_PLAY", _start)
 
 
+func cancel_interaction() -> void:
+	if _game != null:
+		_game.cancel_interaction()
+
+
 func request_back() -> void:
 	if _saving or _activity == null:
 		return
