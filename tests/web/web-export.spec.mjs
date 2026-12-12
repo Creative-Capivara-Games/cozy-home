@@ -1,7 +1,8 @@
 import { writeFileSync } from 'node:fs';
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './canvas-frames.mjs';
 import { packedEntryScene, packedShellLocale } from '../../tools/hosting/entry-scene.mjs';
-import { canvasLabels, homeLabelOptions, portugueseHomeLabels, settingsPanelClip, tapOrClick } from './canvas-input.mjs';
+import { homeLabelOptions, portugueseHomeLabels, settingsPanelClip, tapOrClick } from './canvas-input.mjs';
 
 const shellLabels = {
   en: {
@@ -17,16 +18,16 @@ const shellLabels = {
   },
 };
 
-async function bootstrapFlow(page, isMobile, testInfo, initial) {
+async function bootstrapFlow(page, visual, isMobile, testInfo, initial) {
   const buttonLabel = 'Increase';
-  const count = value => canvasLabels(page, ['Count ' + value, buttonLabel]);
+  const count = value => visual.labels(['Count ' + value, buttonLabel]);
   let button = initial(buttonLabel);
   if (isMobile) {
     await tapOrClick(page, true, button);
     button = (await count(1))(buttonLabel);
     await tapOrClick(page, true, button);
     await count(2);
-    await testInfo.attach('mobile-portrait', { body: await page.screenshot(), contentType: 'image/png' });
+    await testInfo.attach('mobile-portrait', { body: visual.lastFrame(), contentType: 'image/png' });
     await page.setViewportSize({ width: 844, height: 390 });
     button = (await count(2))(buttonLabel);
     await tapOrClick(page, true, button);
@@ -44,8 +45,8 @@ async function bootstrapFlow(page, isMobile, testInfo, initial) {
   }
 }
 
-async function settingsFlow(page, isMobile, menu, labels, hasFullscreen) {
-  const scan = (words, actions, options) => canvasLabels(page, words, actions, labels.language, options);
+async function settingsFlow(page, visual, isMobile, menu, labels, hasFullscreen) {
+  const scan = (words, actions, options) => visual.labels(words, actions, labels.language, options);
   await tapOrClick(page, isMobile, menu(labels.settings));
   // In the fullscreen layout, scan the card itself so background menu text cannot mask Close.
   const clip = hasFullscreen ? await settingsPanelClip(page) : undefined;
@@ -54,8 +55,8 @@ async function settingsFlow(page, isMobile, menu, labels, hasFullscreen) {
   await scan([labels.newGame, labels.resume, labels.settings], [labels.newGame]);
 }
 
-async function shellFlow(page, isMobile, testInfo, menu, labels, timings, homeLabels) {
-  const scan = (words, actions, options) => canvasLabels(page, words, actions, labels.language, options);
+async function shellFlow(page, visual, isMobile, testInfo, menu, labels, timings, homeLabels) {
+  const scan = (words, actions, options) => visual.labels(words, actions, labels.language, options);
   await tapOrClick(page, isMobile, menu(labels.newGame));
   const home = await measuredStep(timings, 'Find Home navigation',
     () => scan(homeLabels, [labels.neighborhood], homeLabelOptions(page, homeLabels)));
@@ -72,7 +73,8 @@ async function shellFlow(page, isMobile, testInfo, menu, labels, timings, homeLa
   const neighborhood = await measuredStep(timings, 'Find Neighborhood return control',
     () => scan(encounterLabels, [labels.home]));
   await tapOrClick(page, isMobile, neighborhood(labels.home));
-  await measuredStep(timings, 'Verify return to Home', () => scan(homeLabels, [], homeLabelOptions(page, homeLabels)));
+  await measuredStep(timings, 'Verify return to Home',
+    () => scan(homeLabels, [], { ...homeLabelOptions(page, homeLabels), fullFrame: true }));
 }
 
 async function measuredStep(timings, name, run) {
@@ -97,7 +99,7 @@ function resourceStats(page) {
 
 test.use({ locale: 'en-US' });
 
-async function withExport(page, testInfo, actions, run) {
+async function withExport(page, visual, testInfo, actions, run) {
   const errors = [];
   const responses = new Map();
   const timings = {};
@@ -157,7 +159,7 @@ async function withExport(page, testInfo, actions, run) {
           ? ['Cozy Home', labels.newGame, labels.resume, labels.settings]
           : ['Cozy Home', 'Phase 0', 'Count 0', 'Increase'];
         const freshLabels = labels?.missingSave ? [...initialLabels, labels.missingSave] : initialLabels;
-        const initial = await canvasLabels(page, freshLabels, labels ? actions(labels) : [], labels?.language);
+        const initial = await visual.labels(freshLabels, labels ? actions(labels) : [], labels?.language);
 
         const cold = await resourceStats(page);
         // The trusted hosting verifier can run against an artifact from another revision.
@@ -177,35 +179,35 @@ function newGameActions(labels) {
   return [labels.newGame];
 }
 
-test('export boots, verifies transport and handles Settings', async ({ page, isMobile }, testInfo) => {
-  await withExport(page, testInfo, labels => [labels.settings], async ({ labels, initial, cold, directory, hasFullscreen }, timings) => {
+test('export boots, verifies transport and handles Settings', async ({ page, visual, isMobile }, testInfo) => {
+  await withExport(page, visual, testInfo, labels => [labels.settings], async ({ labels, initial, cold, directory, hasFullscreen }, timings) => {
     expect(cold.some(entry => entry.path === directory + 'index.wasm')).toBe(true);
     if (labels) {
-      await measuredStep(timings, 'Settings opens and closes', () => settingsFlow(page, isMobile, initial, labels, hasFullscreen));
+      await measuredStep(timings, 'Settings opens and closes', () => settingsFlow(page, visual, isMobile, initial, labels, hasFullscreen));
     }
-    await testInfo.attach('boot-and-settings', { body: await page.screenshot(), contentType: 'image/png' });
+    await testInfo.attach('boot-and-settings', { body: visual.lastFrame(), contentType: 'image/png' });
   });
 });
 
-test('export handles input and mobile rotation', async ({ page, isMobile }, testInfo) => {
-  await withExport(page, testInfo, newGameActions, async ({ info, labels, initial, homeLabels }, timings) => {
+test('export handles input and mobile rotation', async ({ page, visual, isMobile }, testInfo) => {
+  await withExport(page, visual, testInfo, newGameActions, async ({ info, labels, initial, homeLabels }, timings) => {
     const interaction = info.scene === 'shell' ? shellFlow : bootstrapFlow;
     await measuredStep(timings, info.scene + ' input and resize', async () => {
-      await interaction(page, isMobile, testInfo, initial, labels, timings, homeLabels);
-      await testInfo.attach('interaction', { body: await page.screenshot(), contentType: 'image/png' });
+      await interaction(page, visual, isMobile, testInfo, initial, labels, timings, homeLabels);
+      await testInfo.attach('interaction', { body: visual.lastFrame(), contentType: 'image/png' });
     });
   });
 });
 
-test('export reload restores the expected initial screen and save', async ({ page, isMobile }, testInfo) => {
-  await withExport(page, testInfo, newGameActions, async ({ info, directory, labels, initialLabels, initial, cold, homeLabels }, timings) => {
+test('export reload restores the expected initial screen and save', async ({ page, visual, isMobile }, testInfo) => {
+  await withExport(page, visual, testInfo, newGameActions, async ({ info, directory, labels, initialLabels, initial, cold, homeLabels }, timings) => {
     await measuredStep(timings, 'Change game state before reload', async () => {
       if (labels) {
         await tapOrClick(page, isMobile, initial(labels.newGame));
-        await canvasLabels(page, homeLabels, [], labels.language, homeLabelOptions(page, homeLabels));
+        await visual.labels(homeLabels, [], labels.language, homeLabelOptions(page, homeLabels));
       } else {
         await tapOrClick(page, isMobile, initial('Increase'));
-        await canvasLabels(page, ['Count 1', 'Increase']);
+        await visual.labels(['Count 1', 'Increase']);
       }
       if (isMobile) await page.setViewportSize({ width: 844, height: 390 });
     });
@@ -213,7 +215,7 @@ test('export reload restores the expected initial screen and save', async ({ pag
     const repeat = await measuredStep(timings, 'Reload and verify initial screen', async () => {
       await page.goto('/');
       await page.waitForURL('**/' + info.entrypoint);
-      await canvasLabels(page, initialLabels, labels?.missingSave ? [labels.resume] : [], labels?.language);
+      await visual.labels(initialLabels, labels?.missingSave ? [labels.resume] : [], labels?.language);
       return resourceStats(page);
     });
     for (const resources of [cold, repeat]) {
