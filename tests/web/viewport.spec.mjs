@@ -1,3 +1,4 @@
+import { getArtifactResource } from './artifact-probe.mjs';
 import { existsSync } from 'node:fs';
 import { expect } from '@playwright/test';
 import { decorationHudClip, homeLabelOptions, settingsPanelClip, tapOrClick } from './canvas-input.mjs';
@@ -74,7 +75,7 @@ async function load(page, state) {
     const body = JSON.stringify(state);
     await seedSaveSlots(page, { current: body, backup: body });
   }
-  const info = await (await page.request.get('/build-info.json')).json();
+  const info = await (await getArtifactResource(page, '/build-info.json')).json();
   await page.goto('/');
   await page.waitForURL('**/' + info.entrypoint);
   return errors;

@@ -1,3 +1,6 @@
+import { createServer } from 'node:http';
+import { once } from 'node:events';
+import { getArtifactResource } from './artifact-probe.mjs';
 import { delayNextCapture } from './capture-stress.mjs';
 import { expect } from '@playwright/test';
 import { test } from './canvas-frames.mjs';
@@ -47,4 +50,34 @@ test('slow canonical observations keep CSS coordinates across resize and reload'
   const current = await visual.bounds('The session survives reload and resize', ['347155']);
   expect(current.clip).toEqual({ x: 0, y: 0, width: 844, height: 390 });
   expect(current.matches[0]).toMatchObject({ left: 20, top: 20, width: 60, height: 40 });
+});
+
+// This local fixture observes the request socket; it does not change the actual
+// export server or depend on the hosted environment's connection policy.
+test('independent artifact probes do not reuse idle connections', async ({ page }) => {
+  test.skip(Boolean(process.env.HOSTING_URL), 'Socket lifecycle is tested against a local fixture');
+  const connections = new Set();
+  const headers = [];
+  const server = createServer((req, res) => {
+    connections.add(req.socket);
+    headers.push(req.headers.connection);
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ path: req.url }));
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  try {
+    const base = `http://127.0.0.1:${server.address().port}`;
+    const first = await getArtifactResource(page, base + '/first');
+    expect(first.status()).toBe(200);
+    expect(await first.json()).toEqual({ path: '/first' });
+    server.closeIdleConnections();
+    const second = await getArtifactResource(page, base + '/second');
+    expect(second.status()).toBe(200);
+    expect(await second.json()).toEqual({ path: '/second' });
+    expect(headers).toEqual(['close', 'close']);
+    expect(connections.size).toBe(2);
+  } finally {
+    await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  }
 });

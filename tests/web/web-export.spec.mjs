@@ -1,3 +1,4 @@
+import { getArtifactResource } from './artifact-probe.mjs';
 import { writeFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
 import { test } from './canvas-frames.mjs';
@@ -116,7 +117,7 @@ async function withExport(page, visual, testInfo, actions, run) {
   try {
     const loaded =
       await measuredStep(timings, 'Load and verify Web export', async () => {
-        const infoResponse = await page.request.get('/build-info.json');
+        const infoResponse = await getArtifactResource(page, '/build-info.json');
         expect(infoResponse.ok()).toBe(true);
         expect(infoResponse.headers()['cache-control']).toContain('no-store');
         const info = await infoResponse.json();
@@ -150,7 +151,7 @@ async function withExport(page, visual, testInfo, actions, run) {
         }
         const pack = await responses.get(directory + 'index.pck').body();
         expect(packedEntryScene(pack), 'Runtime entry scene must match build-info.json').toBe(info.scene);
-        const missing = await page.request.get(directory + 'missing.wasm');
+        const missing = await getArtifactResource(page, directory + 'missing.wasm');
         expect(missing.status()).toBe(404);
         const labels = info.scene === 'shell' ? shellLabels[packedShellLocale(pack)] : null;
         const homeLabels = labels?.language === 'por' ? portugueseHomeLabels(pack)

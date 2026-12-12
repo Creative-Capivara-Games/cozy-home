@@ -1,3 +1,4 @@
+import { getArtifactResource } from './artifact-probe.mjs';
 import { expect } from '@playwright/test';
 import { test } from './canvas-frames.mjs';
 import { delayNextCapture } from './capture-stress.mjs';
@@ -19,11 +20,11 @@ const progressedSave = {
 };
 
 async function openPtBrShell(page) {
-  const response = await page.request.get('/build-info.json');
+  const response = await getArtifactResource(page, '/build-info.json');
   expect(response.ok()).toBe(true);
   const info = await response.json();
   expect(info.entrypoint).toMatch(/^versions\/[a-f0-9]{64}\/index\.html$/);
-  const packResponse = await page.request.get('/' + info.entrypoint.replace(/\.html$/, '.pck'));
+  const packResponse = await getArtifactResource(page, '/' + info.entrypoint.replace(/\.html$/, '.pck'));
   expect(packResponse.ok()).toBe(true);
   const pack = await packResponse.body();
   expect(packedEntryScene(pack)).toBe(info.scene);
