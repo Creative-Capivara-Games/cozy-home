@@ -277,8 +277,8 @@ test('main menu exposes its essential controls at all six viewports', async ({ p
   const menuLabels = ['Novo jogo', 'Continuar', 'Configurações'];
   let menu;
   await atEachViewport(page, visual, async () => { menu = await menuControls(page, menuLabels, capture); });
-  await tapOrClick(page, true, menu('Continuar'));
-  await scan(page, ['Vizinhança'], decorationHudClip(page), capture);
+  await tapOrClick(page, true, menu('Configurações'));
+  await scan(page, ['Tela cheia', 'Fechar'], await settingsPanelClip(page), capture);
   await expectMatrixState(page, errors);
 });
 
