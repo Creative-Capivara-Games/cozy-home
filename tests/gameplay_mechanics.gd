@@ -1,6 +1,7 @@
 extends RefCounted
 
 const CATALOG := preload("res://content/first_slice.tres")
+const DIALOGUE := preload("res://tests/dialogue_contract.gd")
 const HOME_CONTROLLER := "res://scenes/home/decoration_home.gd"
 const HOME_SCENE := "res://scenes/home/home.tscn"
 const PUZZLE_ID := &"davi_show_poster"
@@ -650,11 +651,10 @@ func _check_minigame(tree: SceneTree, definition: ActivityDefinition, expect: Ca
 	var session := GameSession.new(CATALOG, SaveRepository.new(CATALOG, directory))
 	expect.call(await session.start_new_game() == OK, "Gameplay fixture starts a save for " + String(definition.activity_id))
 	var reward := CATALOG.find_item(definition.reward_item_id)
-	var primary: Button = flow.get_node("%Primary")
 	var message: Label = flow.get_node("%Message")
 	var game_host: Control = flow.get_node("%GameHost")
 	var before := session.snapshot()
-	var cancelled := await _enter(tree, flow, primary, definition, reward, session)
+	var cancelled := await _enter(tree, flow, definition, reward, session, expect)
 	expect.call(cancelled != null, "ActivityFlow can host the real game " + String(definition.activity_id))
 	if cancelled == null:
 		host.queue_free()
@@ -665,7 +665,7 @@ func _check_minigame(tree: SceneTree, definition: ActivityDefinition, expect: Ca
 	expect.call(game_host.get_child_count() == 0 and session.snapshot() == before,
 			"Back cancels the real template without changing the save")
 
-	var game := await _enter(tree, flow, primary, definition, reward, session)
+	var game := await _enter(tree, flow, definition, reward, session, expect)
 	var wrong := definition.duplicate() as ActivityDefinition
 	wrong.config = ActivityConfig.new()
 	var unused := definition.minigame_scene.instantiate() as Minigame
@@ -685,7 +685,7 @@ func _check_minigame(tree: SceneTree, definition: ActivityDefinition, expect: Ca
 			"Real mechanics drive completion and persisted reward through ActivityFlow")
 
 	flow.request_back()
-	game = await _enter(tree, flow, primary, definition, reward, session)
+	game = await _enter(tree, flow, definition, reward, session, expect)
 	var no_progress: bool = game._placed.count(1) == 0 if definition.activity_id == PUZZLE_ID else game._found.is_empty()
 	expect.call(no_progress, "Replaying the real template starts with a fresh board")
 	await _solve(tree, game, definition.activity_id)
@@ -695,10 +695,10 @@ func _check_minigame(tree: SceneTree, definition: ActivityDefinition, expect: Ca
 	await _frames(tree)
 
 
-func _enter(tree: SceneTree, flow: Node, primary: Button, definition: ActivityDefinition,
-		reward: ItemDefinition, session: GameSession) -> Minigame:
+func _enter(tree: SceneTree, flow: Node, definition: ActivityDefinition,
+		reward: ItemDefinition, session: GameSession, expect: Callable) -> Minigame:
 	flow.present(definition, reward, session)
-	primary.pressed.emit()
+	DIALOGUE.open_game(flow, definition, expect)
 	await _frames(tree)
 	var game_host: Control = flow.get_node("%GameHost")
 	return game_host.get_child(0) as Minigame if game_host.get_child_count() > 0 else null

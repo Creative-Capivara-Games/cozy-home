@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { expect } from '@playwright/test';
 import { decorationHudClip, homeLabelOptions, settingsPanelClip, tapOrClick } from './canvas-input.mjs';
 import { test } from './canvas-frames.mjs';
+import { advanceSetup, dialogueActionClip, hasDialogue } from './dialogue-fixture.mjs';
 import { readSaveSlot, seedSaveSlots, starterItems } from './ch02-storage.mjs';
 
 const available = existsSync(new URL('../../scripts/services/web_viewport.js', import.meta.url));
@@ -267,6 +268,7 @@ async function openIntroduction(page, visual, encounter) {
 }
 
 function activityPlayClip(page) {
+  if (hasDialogue) return () => dialogueActionClip(page);
   const clip = stageHeaderClip(page, 260);
   // Read the centered action without OCR interference from the heading and body.
   return {
@@ -342,6 +344,8 @@ for (const { name, encounter, boardColor } of [
   test(name + ' introduction exposes Play at all six viewports', async ({ page, visual, isMobile }) => {
     test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
     const errors = await openIntroduction(page, visual, encounter);
+    // The final setup line exposes the existing Play action at every viewport.
+    await advanceSetup(page, visual, true);
     let introduction;
     await atEachViewport(page, visual, async () => {
       introduction = await scan(visual, ['Jogar'], activityPlayClip(page));
@@ -354,6 +358,7 @@ for (const { name, encounter, boardColor } of [
   test(name + ' gameplay exposes Back at all six viewports', async ({ page, visual, isMobile }) => {
     test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
     const errors = await openIntroduction(page, visual, encounter);
+    await advanceSetup(page, visual, true);
     await press(page, true, visual, 'Jogar', activityPlayClip(page));
     await visual.bounds('Confirm the activity board is visible', [boardColor]);
 
@@ -417,6 +422,7 @@ test('canvas follows browser chrome and safe insets through dialog and activitie
   const safeHud = { x: 48, y: 20, width: 92, height: 42 };
   await press(page, true, visual, 'Vizinhança', safeHud);
   await press(page, true, visual, 'espetáculo');
+  await advanceSetup(page, visual, true);
   await press(page, true, visual, 'Jogar');
   const landscape = await visual.bounds('Both puzzle boards fit inside the safe area', ['70515e', '765246'], {
     matchesFrame: boxes => boxes.every(box => box.left >= 44 && box.top >= 14
@@ -437,6 +443,7 @@ test('canvas follows browser chrome and safe insets through dialog and activitie
   });
   await press(page, true, visual, 'Voltar', { x: 0, y: 0, width: 130, height: 95 });
   await press(page, true, visual, 'criatura');
+  await advanceSetup(page, visual, true);
   await press(page, true, visual, 'Jogar');
   const portrait = await visual.bounds('The search scene fits in portrait', ['69483c'], {
     matchesFrame: ([box]) => box.left >= 0 && box.top >= 0 && box.left + box.width <= 390 && box.top + box.height <= 844,
