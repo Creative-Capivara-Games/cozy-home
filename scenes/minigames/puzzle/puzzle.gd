@@ -43,13 +43,13 @@ func _ready() -> void:
 		return
 	_board.draw.connect(_draw_board)
 	_board.resized.connect(_layout_board)
-	get_viewport().size_changed.connect(_reset_gesture)
+	get_viewport().size_changed.connect(cancel_interaction)
 	_update_progress()
 	_layout_board()
 	if OS.has_feature("web"):
 		# The Web template translates DOM touchcancel to a normal release.
 		_web_canvas = JavaScriptBridge.get_interface("document").querySelector("canvas")
-		_web_cancel = JavaScriptBridge.create_callback(func(_args: Array) -> void: _reset_gesture())
+		_web_cancel = JavaScriptBridge.create_callback(func(_args: Array) -> void: cancel_interaction())
 		_web_canvas.addEventListener("touchcancel", _web_cancel, true)
 
 
@@ -59,7 +59,7 @@ func _exit_tree() -> void:
 
 
 func _layout_board() -> void:
-	_reset_gesture()
+	cancel_interaction()
 	var extent := _config.image.get_size()
 	var side_by_side := _board.size.x > _board.size.y * 1.3
 	var available := _board.size - Vector2(4, 4)
@@ -148,14 +148,14 @@ func _pointer_button(id: int, point: Vector2, pressed: bool, cancelled: bool) ->
 	elif not pressed and _pointer == id:
 		get_viewport().set_input_as_handled()
 		if cancelled or (not _pressed_piece and local.distance_to(_start) >= DRAG_THRESHOLD):
-			_reset_gesture()
+			cancel_interaction()
 			return
 		if _dragging or not _pressed_piece:
 			var center := local - _offset + _piece_size * 0.5 if _dragging else local
 			var target := _slot(_solution, _selected)
 			if target.grow(minf(_piece_size.x, _piece_size.y) * 0.18).has_point(center):
 				_placed[_selected] = 1
-			_reset_gesture()
+			cancel_interaction()
 			_update_progress()
 			if _placed.count(1) == _placed.size():
 				finish()
@@ -175,7 +175,7 @@ func _move_pointer(id: int, point: Vector2) -> void:
 	_board.queue_redraw()
 
 
-func _reset_gesture() -> void:
+func cancel_interaction() -> void:
 	_pointer = INACTIVE
 	_selected = -1
 	_pressed_piece = false
@@ -190,4 +190,4 @@ func _update_progress() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_VISIBILITY_CHANGED:
-		_reset_gesture()
+		cancel_interaction()

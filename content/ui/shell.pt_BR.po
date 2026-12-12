@@ -88,6 +88,18 @@ msgstr "Áudio"
 msgid "SHELL_AUDIO_STATUS"
 msgstr "Os controles de som chegam depois."
 
+msgid "SHELL_FULLSCREEN_ENTER"
+msgstr "Tela cheia"
+
+msgid "SHELL_FULLSCREEN_EXIT"
+msgstr "Sair da tela cheia"
+
+msgid "SHELL_FULLSCREEN_UNAVAILABLE"
+msgstr "Tela cheia indisponível neste navegador."
+
+msgid "SHELL_FULLSCREEN_REJECTED"
+msgstr "O navegador não permitiu mudar a tela cheia."
+
 msgid "SHELL_CLOSE"
 msgstr "Fechar"
 
