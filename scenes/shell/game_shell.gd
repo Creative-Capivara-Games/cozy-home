@@ -44,6 +44,7 @@ func _ready() -> void:
 	_menu_settings.pressed.connect(_open_settings.bind(_menu_settings))
 	home_settings.pressed.connect(_open_settings.bind(home_settings))
 	_settings.get_node("%CloseSettings").pressed.connect(_close_settings)
+	_settings.viewport_changing.connect(_cancel_viewport_gestures)
 	resized.connect(_resize_layout)
 	_resize_layout()
 	await _show_save_menu()
@@ -125,7 +126,7 @@ func _request_new_game() -> void:
 		_reset_dialog.confirmed.connect(_confirm_new_game)
 		_reset_dialog.canceled.connect(_cancel_new_game)
 		add_child(_reset_dialog)
-	_reset_dialog.popup_centered()
+	_reset_dialog.popup_centered(_reset_dialog_extent())
 	_reset_dialog.get_cancel_button().grab_focus()
 
 
@@ -240,5 +241,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		_home.cancel_interaction()
 
 
+func _cancel_viewport_gestures() -> void:
+	_home.cancel_interaction()
+	_activity_flow.cancel_interaction()
+
+
 func _resize_layout() -> void:
 	_layout.custom_minimum_size = Vector2(minf(size.x - 24.0, 660.0), minf(size.y - 20.0, 736.0))
+	if _reset_dialog != null and _reset_dialog.visible:
+		_reset_dialog.size = _reset_dialog_extent()
+		_reset_dialog.position = Vector2i((size - Vector2(_reset_dialog.size)) * 0.5)
+
+
+func _reset_dialog_extent() -> Vector2i:
+	return Vector2i(int(minf(400.0, size.x - 24.0)), 150)

@@ -78,37 +78,49 @@ export async function settingsPanelClip(page) {
     width, height };
 }
 
-export async function canvasLabels(page, labels, actions = [], language = 'eng', { clip, inset, onMatch, capture, exact = false } = {}) {
+export async function canvasLabels(page, { capture, observe, recordOcr }, labels, actions = [], language = 'eng',
+  { clip, inset, onMatch, exact = false, fullFrame = false, frame } = {}) {
   const canvas = page.locator('canvas');
-  const takeScreenshot = capture ?? (region => page.screenshot({ scale: 'css', timeout: 5_000, clip: region }));
+  const deadline = performance.now() + 20_000;
+  const scan = (png, words, mode) => {
+    const start = performance.now();
+    try {
+      return scanLabels(png, words, language, mode, exact);
+    } finally {
+      recordOcr(Math.round(performance.now() - start));
+    }
+  };
+  // The generated Godot loader removes its overlay once the game starts.
+  await expect(page.locator('#status')).toHaveCount(0, { timeout: 20_000 });
   let matches;
   let matchedImage;
-  await expect.poll(async () => {
-    // The generated Godot loader removes its overlay once the game starts.
-    if (await page.locator('#status').count()) return ['Waiting for the Godot loading overlay'];
+  await observe('Expected visible canvas labels and unambiguous actions', deadline, async () => {
     const region = typeof clip === 'function' ? await clip() : clip;
-    const png = await takeScreenshot(region);
-    matches = scanLabels(png, labels, language, '11', exact);
+    // An explicitly supplied whole frame is from the same observed state. If its
+    // labels do not match, the next observation captures the current frame.
+    const whole = frame ?? await capture(fullFrame ? undefined : region);
+    const png = region && (fullFrame || frame) ? cropScreenshot(whole, region) : whole;
+    frame = undefined;
+    matches = scan(png, labels, '11');
     const missing = labels.filter(label => matches.get(label).length === 0);
     if (missing.length) {
       // Sparse OCR may omit legible controls next to a dense illustration.
-      const fallback = scanLabels(png, missing, language, '6', exact);
+      const fallback = scan(png, missing, '6');
       for (const label of missing) matches.set(label, fallback.get(label));
     }
     const insetMissing = labels.filter(label => matches.get(label).length === 0);
     if (inset && insetMissing.length) {
-      const fallback = scanLabels(cropScreenshot(png, inset), insetMissing, language, '11', exact);
+      const fallback = scan(cropScreenshot(png, inset), insetMissing, '11');
       for (const label of insetMissing) {
         matches.set(label, fallback.get(label).map(point => ({ x: point.x + inset.x, y: point.y + inset.y })));
       }
     }
     const topMissing = labels.filter(label => matches.get(label).length === 0);
-    const viewport = page.viewportSize();
-    if (!region && topMissing.length && viewport) {
+    if (!region && topMissing.length) {
       // The sparse pass can miss cards above a large blank area.
-      const top = { x: 0, y: 0, width: viewport.width, height: Math.ceil(viewport.height * 0.58) };
+      const top = { x: 0, y: 0, width: png.readUInt32BE(16), height: Math.ceil(png.readUInt32BE(20) * 0.58) };
       const cropped = cropScreenshot(png, top);
-      const fallback = scanLabels(cropped, topMissing, language, '11', exact);
+      const fallback = scan(cropped, topMissing, '11');
       for (const label of topMissing) matches.set(label, fallback.get(label));
     }
     const unresolved = labels.filter(label => matches.get(label).length === 0);
@@ -137,9 +149,9 @@ export async function canvasLabels(page, labels, actions = [], language = 'eng',
       if (targets.length !== 1) unresolved.push(`${label}: ${targets.length} interactive matches`);
       matches.set(label, targets);
     }
-    if (!unresolved.length && onMatch) matchedImage = png;
+    if (!unresolved.length && onMatch) matchedImage = fullFrame ? whole : png;
     return unresolved;
-  }, { timeout: 20_000, message: 'Expected visible canvas labels and unambiguous actions' }).toEqual([]);
+  });
   if (onMatch) await onMatch(matchedImage);
   return label => {
     const points = matches.get(label);

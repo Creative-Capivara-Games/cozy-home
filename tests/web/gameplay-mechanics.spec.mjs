@@ -1,13 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { test as base, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { PNG } from 'playwright-core/lib/utilsBundle';
 import { packedEntryScene } from '../../tools/hosting/entry-scene.mjs';
-import { canvasLabels, decorationHudClip, tapOrClick } from './canvas-input.mjs';
+import { decorationHudClip, tapOrClick } from './canvas-input.mjs';
 import { readSaveSlot, seedSaveSlots, starterItems } from './ch02-storage.mjs';
-import { withCanvasFrames } from './canvas-frames.mjs';
+import { test } from './canvas-frames.mjs';
 import { cropScreenshot, screenshotColorBounds } from './screenshot-bounds.mjs';
-
-const test = base.extend({ visual: withCanvasFrames });
 
 // These RGB samples identify the CH-03 to CH-05 placeholders. See README.md before replacing the art.
 const placeholderColors = {
@@ -42,9 +40,8 @@ test.skip(Boolean(process.env.HOSTING_URL), 'Mechanics checks run against the lo
 
 async function action(page, visual, isMobile, label, clip) {
   await visual.step('Activate ' + label, async () => {
-    const find = await canvasLabels(page, [label], [label], 'por', { clip, capture: visual.capture });
+    const find = await visual.labels([label], [label], 'por', { clip });
     await tapOrClick(page, isMobile, find(label));
-    await visual.paint();
   });
 }
 
@@ -427,18 +424,43 @@ test('placement assistance previews the saved snap, offsets only touch, and reje
     expect(restored).toEqual(confirmed);
     expect(await readState(page)).toEqual(moved);
 
+    expect(errors).toEqual([]);
+  });
+
+test('placement assistance preserves an exact unsnapped destination from a confirmed placement',
+  async ({ page, visual, isMobile }, info) => {
+    test.skip(!placementAssistance, 'CH-03B resolver and gesture feedback land in the runtime PR');
+    await page.setViewportSize(isMobile ? { width: 390, height: 844 } : { width: 1366, height: 768 });
+    const errors = [];
+    // The exact post-snap snapshot from the preceding contract, isolated so the
+    // slowest matrix of gestures has its own scenario budget.
+    const save = { schema_version: 1, revision: 8, owned_item_ids: starterItems, completed_activity_ids: [],
+      placements: [recordPlacement('sofa', 'floor', 26 / 180, (146 - 115) / 65, 1)] };
+    await resumeFixture(page, visual, isMobile, save, errors);
+    const { sofa } = placeholderColors;
+    const { matches: [confirmed] } = await visual.bounds('Locate the confirmed snapped sofa', [sofa], {
+      absent: [snapCue],
+    });
+    const grip = at(confirmed, 0.5, 0.5);
     const direct = roomPoint(page, 85, 147);
-    await drag(page, visual, isMobile, grip, destination(85, 147), {
+    const room = logicalRoom(page);
+    // Translate the logical delta once. Rounding both absolute anchors first
+    // introduces up to a CSS pixel of error in this deliberately short Y move.
+    const destination = {
+      x: grip.x + (85 - 26) * room.width / 180,
+      y: grip.y + (147 - 146) * room.height / 180 + referenceLift(page, isMobile),
+    };
+    await drag(page, visual, isMobile, grip, destination, {
       beforeRelease: async () => {
         const { png, matches: [item] } = await visual.bounds('A valid unsnapped preview follows the requested anchor',
           [sofa, validCue], { absent: [rejectedCue, snapCue] });
         expect(Math.abs(item.left + item.width / 2 - direct.x)).toBeLessThan(3);
-        expect(await readState(page)).toEqual(moved);
+        expect(await readState(page)).toEqual(save);
         await recordFrame(info, 'active-direct-drop', png);
       },
     });
     let final;
-    await expect.poll(async () => (final = await readState(page)).revision).toBe(save.revision + 2);
+    await expect.poll(async () => (final = await readState(page)).revision).toBe(save.revision + 1);
     expect(final.placements[0].x).toBeCloseTo(85 / 180, 2);
     expect(final.placements[0].y).toBeCloseTo((147 - 115) / 65, 2);
     expect(errors).toEqual([]);
@@ -593,8 +615,8 @@ async function compactEmptyTray(page, visual, info, name) {
   const clipHeight = landscape ? 194 : 100;
   const clipWidth = landscape ? 230 : width;
   const clip = { x: width - clipWidth, y: height - clipHeight, width: clipWidth, height: clipHeight };
-  await canvasLabels(page, ['Todos os objetos', 'na sala'], [], 'por', { clip, capture: visual.capture });
-  const png = await visual.capture();
+  await visual.labels(['Todos os objetos', 'na sala'], [], 'por', { clip, fullFrame: true });
+  const png = visual.lastFrame();
   const pixels = PNG.sync.read(png);
   const rows = [];
   for (let y = 0; y < height; y++) {
@@ -679,10 +701,10 @@ test('a small placed reward can be selected and returned to the inventory exactl
       });
     }
     const contextual = { x: 10, y: 75, width: 177, height: 34 };
-    const find = await canvasLabels(page, ['Guardar no inventário'], isMobile ? [] : ['Guardar no inventário'], 'por', {
-      clip: contextual, capture: visual.capture,
+    const find = await visual.labels(['Guardar no inventário'], isMobile ? [] : ['Guardar no inventário'], 'por', {
+      clip: contextual, fullFrame: true,
     });
-    await recordFrame(info, 'tolerant-selection-and-return-action', await visual.capture());
+    await recordFrame(info, 'tolerant-selection-and-return-action', visual.lastFrame());
     expect(await readState(page)).toEqual(save);
     await tapOrClick(page, isMobile, find('Guardar no inventário'));
     let returned;
@@ -691,8 +713,8 @@ test('a small placed reward can be selected and returned to the inventory exactl
     const { png: tray } = await visual.bounds('Only the returned figurine remains visible in the side tray', ['8ba19a'], {
       matchesFrame: ([item]) => item.left > page.viewportSize().width - 198,
     });
-    const inventoryName = await canvasLabels(page, ['Estatueta'], [], 'por', {
-      clip: { x: 692, y: 206, width: 136, height: 67 }, capture: visual.capture,
+    const inventoryName = await visual.labels(['Estatueta'], [], 'por', {
+      clip: { x: 692, y: 206, width: 136, height: 67 }, frame: tray,
     });
     expect(inventoryName('Estatueta').x).toBeGreaterThan(692);
     await recordFrame(info, 'reward-back-in-inventory', tray);
@@ -758,7 +780,7 @@ test('poster puzzle completes by dragging its six pieces', async ({ page, visual
   for (let index = 1; index < 6; index++) await place(index);
   if (isMobile) {
     await visual.step('Verify the released piece did not snap during rotation', async () => {
-      await canvasLabels(page, ['5 de 6'], [], 'por', { capture: visual.capture });
+      await visual.labels(['5 de 6'], [], 'por');
       expect(await readState(page)).toEqual(before);
     });
     await place(0);
