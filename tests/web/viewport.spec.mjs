@@ -6,7 +6,8 @@ import { readSaveSlot, seedSaveSlots, starterItems } from './ch02-storage.mjs';
 
 const test = base.extend({ visual: withCanvasFrames });
 const available = existsSync(new URL('../../scripts/services/web_viewport.js', import.meta.url));
-const sizes = [[320, 568], [390, 844], [844, 390], [740, 320], [768, 1024], [1366, 768]];
+// Finish on the compact landscape viewport so the navigation check also exercises small controls.
+const sizes = [[320, 568], [390, 844], [844, 390], [768, 1024], [1366, 768], [740, 320]];
 const startingSave = { schema_version: 1, revision: 3, owned_item_ids: starterItems,
   completed_activity_ids: [], placements: [] };
 
@@ -233,9 +234,9 @@ async function expectCanvas(page, expected) {
   ], expected));
 }
 
-async function atEachViewport(page, check) {
+async function atEachViewport(page, visual, check) {
   for (const [width, height] of sizes) {
-    await test.step(width + ' × ' + height, async () => {
+    await visual.step(width + ' × ' + height, async () => {
       await page.setViewportSize({ width, height });
       await expectCanvas(page, [0, 0, width, height]);
       await check();
@@ -243,81 +244,120 @@ async function atEachViewport(page, check) {
   }
 }
 
-test('main menu and Settings expose their essential controls at all six viewports', async ({ page, visual, isMobile }) => {
+async function expectMatrixState(page, errors) {
+  expect(JSON.parse(await readSaveSlot(page))).toEqual(startingSave);
+  expect(errors).toEqual([]);
+}
+
+async function openNeighborhood(page, capture) {
+  const errors = await openSavedHome(page, true, capture);
+  await press(page, true, capture, 'Vizinhança', decorationHudClip(page));
+  return errors;
+}
+
+async function openIntroduction(page, capture, encounter) {
+  const errors = await openNeighborhood(page, capture);
+  await press(page, true, capture, encounter, stageHeaderClip(page, 320));
+  return errors;
+}
+
+function activityPlayClip(page) {
+  const clip = stageHeaderClip(page, 260);
+  // Read the centered action without OCR interference from the heading and body.
+  return {
+    x: clip.x + Math.floor(clip.width * 0.18), y: clip.y + Math.floor(clip.height * 0.35),
+    width: Math.floor(clip.width * 0.64), height: Math.ceil(clip.height * 0.65),
+  };
+}
+
+test('main menu exposes its essential controls at all six viewports', async ({ page, visual, isMobile }) => {
   test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
   const errors = await load(page, startingSave);
   const capture = { capture: visual.capture };
   const menuLabels = ['Novo jogo', 'Continuar', 'Configurações'];
   let menu;
-  await atEachViewport(page, async () => { menu = await menuControls(page, menuLabels, capture); });
+  await atEachViewport(page, visual, async () => { menu = await menuControls(page, menuLabels, capture); });
+  await tapOrClick(page, true, menu('Continuar'));
+  await scan(page, ['Vizinhança'], decorationHudClip(page), capture);
+  await expectMatrixState(page, errors);
+});
+
+test('Settings exposes its essential controls at all six viewports', async ({ page, visual, isMobile }) => {
+  test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
+  const errors = await load(page, startingSave);
+  const capture = { capture: visual.capture };
+  const menu = await menuControls(page, ['Configurações'], capture);
   await tapOrClick(page, true, menu('Configurações'));
 
   let settings;
-  await atEachViewport(page, async () => {
+  await atEachViewport(page, visual, async () => {
     settings = await scan(page, ['Tela cheia', 'Fechar'], await settingsPanelClip(page), capture);
   });
   await tapOrClick(page, true, settings('Fechar'));
   await continueSavedGame(page, visual.capture);
-  await scan(page, ['Vizinhança'], decorationHudClip(page), { capture: visual.capture });
-  expect(JSON.parse(await readSaveSlot(page))).toEqual(startingSave);
-  expect(errors).toEqual([]);
+  await scan(page, ['Vizinhança'], decorationHudClip(page), capture);
+  await expectMatrixState(page, errors);
 });
 
-test('Home and Neighborhood expose their essential controls at all six viewports', async ({ page, visual, isMobile }) => {
+test('Home exposes its essential controls at all six viewports', async ({ page, visual, isMobile }) => {
   test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
-  const errors = await load(page, startingSave);
+  const errors = await openSavedHome(page, true, visual.capture);
   const capture = { capture: visual.capture };
-  await continueSavedGame(page, visual.capture);
   const labels = ['Ver sala', 'Inventário', 'Vizinhança', 'Ajustes'];
   let hud;
-  await atEachViewport(page, async () => {
+  await atEachViewport(page, visual, async () => {
     hud = await canvasLabels(page, labels, [], 'por', { ...homeLabelOptions(page, labels), ...capture });
   });
   await tapOrClick(page, true, hud('Vizinhança'));
+  await scan(page, ['Casa', 'espetáculo', 'do lago'], stageHeaderClip(page, 320), capture);
+  await expectMatrixState(page, errors);
+});
 
+test('Neighborhood exposes its essential controls at all six viewports', async ({ page, visual, isMobile }) => {
+  test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
+  const errors = await openNeighborhood(page, visual.capture);
+  const capture = { capture: visual.capture };
   let neighborhood;
-  await atEachViewport(page, async () => {
+  await atEachViewport(page, visual, async () => {
     neighborhood = await scan(page, ['Casa', 'espetáculo', 'do lago'], stageHeaderClip(page, 320), capture);
   });
   await tapOrClick(page, true, neighborhood('Casa'));
-  await scan(page, ['Vizinhança'], decorationHudClip(page), { capture: visual.capture });
-  expect(JSON.parse(await readSaveSlot(page))).toEqual(startingSave);
-  expect(errors).toEqual([]);
+  await scan(page, ['Vizinhança'], decorationHudClip(page), capture);
+  await expectMatrixState(page, errors);
 });
 
 for (const { name, encounter, boardColor } of [
   { name: 'poster puzzle', encounter: 'espetáculo', boardColor: '70515e' },
   { name: 'hidden-object search', encounter: 'do lago', boardColor: '69483c' },
 ]) {
-  test(name + ' controls remain visible at all six viewports', async ({ page, visual, isMobile }) => {
+  test(name + ' introduction exposes Play at all six viewports', async ({ page, visual, isMobile }) => {
     test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
-    const errors = await load(page, startingSave);
+    const errors = await openIntroduction(page, visual.capture, encounter);
     const capture = { capture: visual.capture };
-    await continueSavedGame(page, visual.capture);
-    await press(page, true, visual.capture, 'Vizinhança', decorationHudClip(page));
-    await press(page, true, visual.capture, encounter, stageHeaderClip(page, 320));
 
     let introduction;
-    await atEachViewport(page, async () => {
-      const clip = stageHeaderClip(page, 260);
-      // Read the centered action without OCR interference from the heading and body.
-      const playClip = {
-        x: clip.x + Math.floor(clip.width * 0.18), y: clip.y + Math.floor(clip.height * 0.35),
-        width: Math.floor(clip.width * 0.64), height: Math.ceil(clip.height * 0.65),
-      };
-      introduction = await scan(page, ['Jogar'], playClip, capture);
+    await atEachViewport(page, visual, async () => {
+      introduction = await scan(page, ['Jogar'], activityPlayClip(page), capture);
     });
     await tapOrClick(page, true, introduction('Jogar'));
     await visual.bounds('Confirm the activity board is visible', [boardColor]);
+    await expectMatrixState(page, errors);
+  });
+
+  test(name + ' gameplay exposes Back at all six viewports', async ({ page, visual, isMobile }) => {
+    test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
+    const errors = await openIntroduction(page, visual.capture, encounter);
+    const capture = { capture: visual.capture };
+    await press(page, true, visual.capture, 'Jogar', activityPlayClip(page));
+    await visual.bounds('Confirm the activity board is visible', [boardColor]);
 
     let back;
-    await atEachViewport(page, async () => {
+    await atEachViewport(page, visual, async () => {
       back = await scan(page, ['Voltar'], activityBackClip(page), capture);
     });
     await tapOrClick(page, true, back('Voltar'));
     await scan(page, ['Casa', encounter], stageHeaderClip(page, 320), capture);
-    expect(JSON.parse(await readSaveSlot(page))).toEqual(startingSave);
-    expect(errors).toEqual([]);
+    await expectMatrixState(page, errors);
   });
 }
 
@@ -339,7 +379,7 @@ test('canvas follows six CSS viewports, browser chrome and safe insets with rese
   const capture = { capture: visual.capture };
   await press(page, true, visual.capture, 'Novo jogo');
   await scan(page, ['Cancelar', 'Começar novo jogo'], resetDialogClip(page), capture);
-  await atEachViewport(page, () => scan(page, ['Cancelar', 'Começar novo jogo'], resetDialogClip(page), capture));
+  await atEachViewport(page, visual, () => scan(page, ['Cancelar', 'Começar novo jogo'], resetDialogClip(page), capture));
   await page.setViewportSize({ width: 844, height: 390 });
   await page.evaluate(() => {
     const style = document.documentElement.style;
