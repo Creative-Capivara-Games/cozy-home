@@ -1,0 +1,761 @@
+{
+  "status": "asset_import_native_web_passed_device_gates_remain",
+  "scope": "isolated CH-07D1 review only; no production audio or export",
+  "godot": "4.7.2.stable.official.ed1daf0bf",
+  "seconds": {
+    "initial_import": 5.049,
+    "lossless_import": 3.705,
+    "pcm_check": 0.249,
+    "native_manager": 0.894,
+    "isolated_web_export": 3.431,
+    "isolated_browser": 7.351
+  },
+  "import_settings": {
+    "music/CozyHome_Tema_Principal.wav": {
+      "force/8_bit": "false",
+      "force/mono": "false",
+      "force/max_rate": "false",
+      "force/max_rate_hz": "44100",
+      "edit/trim": "false",
+      "edit/normalize": "false",
+      "edit/loop_mode": "2",
+      "edit/loop_begin": "0",
+      "edit/loop_end": "3528000",
+      "compress/mode": "0"
+    },
+    "sfx/01_select.wav": {
+      "force/8_bit": "false",
+      "force/mono": "false",
+      "force/max_rate": "false",
+      "force/max_rate_hz": "44100",
+      "edit/trim": "false",
+      "edit/normalize": "false",
+      "edit/loop_mode": "1",
+      "edit/loop_begin": "0",
+      "edit/loop_end": "-1",
+      "compress/mode": "0"
+    },
+    "sfx/02_pickup.wav": {
+      "force/8_bit": "false",
+      "force/mono": "false",
+      "force/max_rate": "false",
+      "force/max_rate_hz": "44100",
+      "edit/trim": "false",
+      "edit/normalize": "false",
+      "edit/loop_mode": "1",
+      "edit/loop_begin": "0",
+      "edit/loop_end": "-1",
+      "compress/mode": "0"
+    },
+    "sfx/03_place.wav": {
+      "force/8_bit": "false",
+      "force/mono": "false",
+      "force/max_rate": "false",
+      "force/max_rate_hz": "44100",
+      "edit/trim": "false",
+      "edit/normalize": "false",
+      "edit/loop_mode": "1",
+      "edit/loop_begin": "0",
+      "edit/loop_end": "-1",
+      "compress/mode": "0"
+    },
+    "sfx/04_invalid.wav": {
+      "force/8_bit": "false",
+      "force/mono": "false",
+      "force/max_rate": "false",
+      "force/max_rate_hz": "44100",
+      "edit/trim": "false",
+      "edit/normalize": "false",
+      "edit/loop_mode": "1",
+      "edit/loop_begin": "0",
+      "edit/loop_end": "-1",
+      "compress/mode": "0"
+    },
+    "sfx/05_puzzle_snap.wav": {
+      "force/8_bit": "false",
+      "force/mono": "false",
+      "force/max_rate": "false",
+      "force/max_rate_hz": "44100",
+      "edit/trim": "false",
+      "edit/normalize": "false",
+      "edit/loop_mode": "1",
+      "edit/loop_begin": "0",
+      "edit/loop_end": "-1",
+      "compress/mode": "0"
+    },
+    "sfx/06_activity_complete.wav": {
+      "force/8_bit": "false",
+      "force/mono": "false",
+      "force/max_rate": "false",
+      "force/max_rate_hz": "44100",
+      "edit/trim": "false",
+      "edit/normalize": "false",
+      "edit/loop_mode": "1",
+      "edit/loop_begin": "0",
+      "edit/loop_end": "-1",
+      "compress/mode": "0"
+    },
+    "sfx/07_keepsake_reward.wav": {
+      "force/8_bit": "false",
+      "force/mono": "false",
+      "force/max_rate": "false",
+      "force/max_rate_hz": "44100",
+      "edit/trim": "false",
+      "edit/normalize": "false",
+      "edit/loop_mode": "1",
+      "edit/loop_begin": "0",
+      "edit/loop_end": "-1",
+      "compress/mode": "0"
+    }
+  },
+  "imports": {
+    "assets": [
+      {
+        "duration_seconds": 80.0,
+        "format": 1,
+        "frames": 3528000,
+        "loop_begin": 0,
+        "loop_end": 3528000,
+        "loop_mode": 1,
+        "mix_rate": 44100,
+        "path": "music/CozyHome_Tema_Principal.wav",
+        "pcm_sha256": "54f2ee0e2fe778924f67efbd9c69eb39ac2b62edec7aadb4ee7b361af1a860dc",
+        "stereo": true
+      },
+      {
+        "duration_seconds": 0.13,
+        "format": 1,
+        "frames": 5733,
+        "loop_begin": 0,
+        "loop_end": 0,
+        "loop_mode": 0,
+        "mix_rate": 44100,
+        "path": "sfx/01_select.wav",
+        "pcm_sha256": "caf9e8cce488ae91f4836df62e71a06fffea49f1564603aa5e5b95eb5f7d4ca5",
+        "stereo": false
+      },
+      {
+        "duration_seconds": 0.25,
+        "format": 1,
+        "frames": 11025,
+        "loop_begin": 0,
+        "loop_end": 0,
+        "loop_mode": 0,
+        "mix_rate": 44100,
+        "path": "sfx/02_pickup.wav",
+        "pcm_sha256": "76350454bd3a7f77e8bb6cb1bebe47bcd2fab6b3e39fe4055fd442efdccb93fe",
+        "stereo": false
+      },
+      {
+        "duration_seconds": 0.17,
+        "format": 1,
+        "frames": 7497,
+        "loop_begin": 0,
+        "loop_end": 0,
+        "loop_mode": 0,
+        "mix_rate": 44100,
+        "path": "sfx/03_place.wav",
+        "pcm_sha256": "c056d535e08cabef8a105de66932ce324f5c3e900b9b68cf787a79cda5c0f7fd",
+        "stereo": false
+      },
+      {
+        "duration_seconds": 0.28,
+        "format": 1,
+        "frames": 12348,
+        "loop_begin": 0,
+        "loop_end": 0,
+        "loop_mode": 0,
+        "mix_rate": 44100,
+        "path": "sfx/04_invalid.wav",
+        "pcm_sha256": "48a76aa4a3760abdc47ce2aae3309f79635052ba2bb79e965d156cec64aabe16",
+        "stereo": false
+      },
+      {
+        "duration_seconds": 0.25,
+        "format": 1,
+        "frames": 11025,
+        "loop_begin": 0,
+        "loop_end": 0,
+        "loop_mode": 0,
+        "mix_rate": 44100,
+        "path": "sfx/05_puzzle_snap.wav",
+        "pcm_sha256": "205fdb66f12bb9df2c297e1f65a9d11f1b72d864080d5cfca945f8fb560ad073",
+        "stereo": false
+      },
+      {
+        "duration_seconds": 0.93,
+        "format": 1,
+        "frames": 41013,
+        "loop_begin": 0,
+        "loop_end": 0,
+        "loop_mode": 0,
+        "mix_rate": 44100,
+        "path": "sfx/06_activity_complete.wav",
+        "pcm_sha256": "8d18952abcc9b6f59b601a382eaae02eac3f93f76fe53f40a22c7035226622fe",
+        "stereo": false
+      },
+      {
+        "duration_seconds": 1.35,
+        "format": 1,
+        "frames": 59535,
+        "loop_begin": 0,
+        "loop_end": 0,
+        "loop_mode": 0,
+        "mix_rate": 44100,
+        "path": "sfx/07_keepsake_reward.wav",
+        "pcm_sha256": "20cab4d22fa1f58007e3459dddf3035a553a53031d3519079c4ad1e33acb14bb",
+        "stereo": false
+      }
+    ],
+    "failures": 0,
+    "godot": "4.7.2-stable (official)"
+  },
+  "native": {
+    "audio_driver": "Dummy",
+    "checks": [
+      {
+        "check": "Theme imported as 80s lossless PCM with full forward loop",
+        "passed": true
+      },
+      {
+        "check": "Theme imported PCM matches source data byte-for-byte",
+        "passed": true
+      },
+      {
+        "check": "select imported as exact mono PCM with loop disabled",
+        "passed": true
+      },
+      {
+        "check": "pickup imported as exact mono PCM with loop disabled",
+        "passed": true
+      },
+      {
+        "check": "place imported as exact mono PCM with loop disabled",
+        "passed": true
+      },
+      {
+        "check": "invalid imported as exact mono PCM with loop disabled",
+        "passed": true
+      },
+      {
+        "check": "puzzle_snap imported as exact mono PCM with loop disabled",
+        "passed": true
+      },
+      {
+        "check": "activity_complete imported as exact mono PCM with loop disabled",
+        "passed": true
+      },
+      {
+        "check": "keepsake_reward imported as exact mono PCM with loop disabled",
+        "passed": true
+      },
+      {
+        "check": "Reject missing theme",
+        "passed": true
+      },
+      {
+        "check": "Reject missing cues",
+        "passed": true
+      },
+      {
+        "check": "Configure one long-lived manager",
+        "passed": true
+      },
+      {
+        "check": "Music and SFX use separate buses routed to Master",
+        "passed": true
+      },
+      {
+        "check": "Fresh defaults are 50% Music and 70% SFX",
+        "passed": true
+      },
+      {
+        "check": "No autoplay, queued cue or preference write before unlock",
+        "passed": true
+      },
+      {
+        "check": "Unlock while hidden does not play music",
+        "passed": true
+      },
+      {
+        "check": "First visible unlock starts music once",
+        "passed": true
+      },
+      {
+        "check": "Native playback position advances",
+        "passed": true
+      },
+      {
+        "check": "Music continues across screen destruction/replacement",
+        "passed": true
+      },
+      {
+        "check": "Duplicate configure/unlock cannot restart the theme",
+        "passed": true
+      },
+      {
+        "check": "Reject unknown cue",
+        "passed": true
+      },
+      {
+        "check": "Known cue plays after unlock",
+        "passed": true
+      },
+      {
+        "check": "One SFX voice; overlapping cue is dropped",
+        "passed": true
+      },
+      {
+        "check": "Hide pauses music, cancels cue and rejects new cues",
+        "passed": true
+      },
+      {
+        "check": "Paused music retains native playhead",
+        "passed": true
+      },
+      {
+        "check": "Foreground resumes music without restart or queued cues",
+        "passed": true
+      },
+      {
+        "check": "Native playhead continues after foreground",
+        "passed": true
+      },
+      {
+        "check": "Audio context suspension revokes availability",
+        "passed": true
+      },
+      {
+        "check": "Foreground without a fresh unlock stays paused",
+        "passed": true
+      },
+      {
+        "check": "Fresh unlock resumes the retained music instance",
+        "passed": true
+      },
+      {
+        "check": "Volume controls affect independent buses",
+        "passed": true
+      },
+      {
+        "check": "Music mute leaves SFX and continuous playhead unchanged",
+        "passed": true
+      },
+      {
+        "check": "SFX can play while music muted",
+        "passed": true
+      },
+      {
+        "check": "SFX mute stops current cue and does not overwrite level",
+        "passed": true
+      },
+      {
+        "check": "Zero slider effectively mutes without overwriting independent mute flag",
+        "passed": true
+      },
+      {
+        "check": "Raising SFX volume does not replay suppressed cues",
+        "passed": true
+      },
+      {
+        "check": "Invalid levels rejected without storage changes",
+        "passed": true
+      },
+      {
+        "check": "Unmute restores independent Music level",
+        "passed": true
+      },
+      {
+        "check": "Engine seeks to the final part of the 80s theme",
+        "passed": true
+      },
+      {
+        "check": "Engine wraps the loop and stays playing",
+        "passed": true
+      },
+      {
+        "check": "Theme loop does not issue another play/start",
+        "passed": true
+      },
+      {
+        "check": "Native mixer drains stopped playback before manager teardown",
+        "passed": true
+      },
+      {
+        "check": "New native instance restores preferences but does not autoplay",
+        "passed": true
+      },
+      {
+        "check": "Read-only preference load does not rewrite file",
+        "passed": true
+      },
+      {
+        "check": "Malformed preference record falls back to defaults and exposes error",
+        "passed": true
+      },
+      {
+        "check": "Malformed record remains untouched on load",
+        "passed": true
+      },
+      {
+        "check": "Explicit preference change can repair malformed record",
+        "passed": true
+      },
+      {
+        "check": "Storage denial preserves in-memory control, reports nonpersistent preference",
+        "passed": true
+      },
+      {
+        "check": "Explicit retry of the same preference persists after storage recovers",
+        "passed": true
+      },
+      {
+        "check": "Unrelated fixture is untouched",
+        "passed": true
+      }
+    ],
+    "engine": "4.7.2-stable (official)",
+    "failed": 0,
+    "passed": 50
+  },
+  "web_artifact": {
+    "index.audio.position.worklet.js": {
+      "bytes": 2973,
+      "sha256": "be33985bc7160d6bf9646f259cd86b259cd67b02ccb297ee5c44f8ac84327bc8"
+    },
+    "index.audio.worklet.js": {
+      "bytes": 7298,
+      "sha256": "5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3"
+    },
+    "index.html": {
+      "bytes": 5317,
+      "sha256": "b59148b19eaa91bc877e3a4f2b6eba58888c3d8caa27e9b89b0a80859ace3256"
+    },
+    "index.js": {
+      "bytes": 279815,
+      "sha256": "33c94cb3175f3333b82e2a3be5e8e86f77986f0aa2042b1631f6367a4e5bb6ba"
+    },
+    "index.pck": {
+      "bytes": 14431220,
+      "sha256": "4698ac61a6ac8aa18ae4780e6216f880432371a8dcacca5c8afb4ec42b7ec138"
+    },
+    "index.png": {
+      "bytes": 21443,
+      "sha256": "3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e"
+    },
+    "index.wasm": {
+      "bytes": 39514754,
+      "sha256": "fc74679e3b97f76878947fcd4fbe1268cbfa6188182a2e33bbc3f5dc9bfa57d0"
+    }
+  },
+  "web": {
+    "status": "passed",
+    "playwright": "1.62.1",
+    "scenarios": [
+      {
+        "name": "locked startup and trusted mouse activation",
+        "seconds": 0.06
+      },
+      {
+        "name": "continuous music across scene and independent controls",
+        "seconds": 1.568
+      },
+      {
+        "name": "visibility bridge hide/show with no restart or queued cue",
+        "seconds": 0.162
+      },
+      {
+        "name": "actual navigation pagehide plus reload preferences and new unlock",
+        "seconds": 0.5
+      },
+      {
+        "name": "trusted emulated mobile touch and loop source settings",
+        "seconds": 1.655
+      },
+      {
+        "name": "corrupt and blocked preference storage remain playable",
+        "seconds": 1.942
+      }
+    ],
+    "audio_observations": [
+      {
+        "name": "before-gesture",
+        "activation": {
+          "active": false,
+          "ever": false
+        },
+        "contexts": [
+          {
+            "state": "suspended",
+            "time": 0,
+            "sampleRate": 44100,
+            "rms": 0,
+            "peak": 0,
+            "analyser": true
+          }
+        ],
+        "starts": []
+      },
+      {
+        "name": "music-after-trusted-mouse",
+        "activation": {
+          "active": true,
+          "ever": true
+        },
+        "contexts": [
+          {
+            "state": "running",
+            "time": 0.06095238095238095,
+            "sampleRate": 44100,
+            "rms": 0.018571553365468618,
+            "peak": 0.10040283203125,
+            "analyser": true
+          }
+        ],
+        "starts": []
+      },
+      {
+        "name": "music-bus-muted",
+        "activation": {
+          "active": true,
+          "ever": true
+        },
+        "contexts": [
+          {
+            "state": "running",
+            "time": 0.19156462585034015,
+            "sampleRate": 44100,
+            "rms": 0,
+            "peak": 0,
+            "analyser": true
+          }
+        ],
+        "starts": []
+      },
+      {
+        "name": "sfx-audible-with-music-muted",
+        "activation": {
+          "active": true,
+          "ever": true
+        },
+        "contexts": [
+          {
+            "state": "running",
+            "time": 0.2002721088435374,
+            "sampleRate": 44100,
+            "rms": 0.026891073897872157,
+            "peak": 0.14396345615386963,
+            "analyser": true
+          }
+        ],
+        "starts": [
+          {
+            "duration": 1.35,
+            "loop": false,
+            "loopStart": 0,
+            "loopEnd": 0,
+            "offset": 0
+          }
+        ]
+      },
+      {
+        "name": "no-queued-sfx",
+        "activation": {
+          "active": true,
+          "ever": true
+        },
+        "contexts": [
+          {
+            "state": "running",
+            "time": 1.5615419501133787,
+            "sampleRate": 44100,
+            "rms": 0,
+            "peak": 0,
+            "analyser": true
+          }
+        ],
+        "starts": [
+          {
+            "duration": 1.35,
+            "loop": false,
+            "loopStart": 0,
+            "loopEnd": 0,
+            "offset": 0
+          }
+        ]
+      },
+      {
+        "name": "music-unmuted-with-sfx-muted",
+        "activation": {
+          "active": true,
+          "ever": true
+        },
+        "contexts": [
+          {
+            "state": "running",
+            "time": 1.6224943310657596,
+            "sampleRate": 44100,
+            "rms": 0.01816228574730212,
+            "peak": 0.085723876953125,
+            "analyser": true
+          }
+        ],
+        "starts": [
+          {
+            "duration": 1.35,
+            "loop": false,
+            "loopStart": 0,
+            "loopEnd": 0,
+            "offset": 0
+          }
+        ]
+      },
+      {
+        "name": "visibility-paused",
+        "activation": {
+          "active": true,
+          "ever": true
+        },
+        "contexts": [
+          {
+            "state": "running",
+            "time": 1.7414965986394557,
+            "sampleRate": 44100,
+            "rms": 0,
+            "peak": 0,
+            "analyser": true
+          }
+        ],
+        "starts": [
+          {
+            "duration": 1.35,
+            "loop": false,
+            "loopStart": 0,
+            "loopEnd": 0,
+            "offset": 0
+          },
+          {
+            "duration": 1.35,
+            "loop": false,
+            "loopStart": 0,
+            "loopEnd": 0,
+            "offset": 0
+          }
+        ]
+      },
+      {
+        "name": "visibility-resumed-after-new-trusted-gesture",
+        "activation": {
+          "active": true,
+          "ever": true
+        },
+        "contexts": [
+          {
+            "state": "running",
+            "time": 1.7908390022675738,
+            "sampleRate": 44100,
+            "rms": 0.0013792964636177452,
+            "peak": 0.0131988525390625,
+            "analyser": true
+          }
+        ],
+        "starts": [
+          {
+            "duration": 1.35,
+            "loop": false,
+            "loopStart": 0,
+            "loopEnd": 0,
+            "offset": 0
+          },
+          {
+            "duration": 1.35,
+            "loop": false,
+            "loopStart": 0,
+            "loopEnd": 0,
+            "offset": 0
+          }
+        ]
+      },
+      {
+        "name": "music-after-trusted-touch",
+        "activation": {
+          "active": true,
+          "ever": true
+        },
+        "contexts": [
+          {
+            "state": "running",
+            "time": 0.052244897959183675,
+            "sampleRate": 44100,
+            "rms": 0.0028873381376482918,
+            "peak": 0.0258331298828125,
+            "analyser": true
+          }
+        ],
+        "starts": []
+      },
+      {
+        "name": "music-near-end-before-wrap",
+        "activation": {
+          "active": true,
+          "ever": true
+        },
+        "contexts": [
+          {
+            "state": "running",
+            "time": 0.07256235827664399,
+            "sampleRate": 44100,
+            "rms": 0.04010638125662986,
+            "peak": 0.150482177734375,
+            "analyser": true
+          }
+        ],
+        "starts": []
+      },
+      {
+        "name": "music-after-wrap",
+        "activation": {
+          "active": true,
+          "ever": true
+        },
+        "contexts": [
+          {
+            "state": "running",
+            "time": 0.8504308390022676,
+            "sampleRate": 44100,
+            "rms": 0.02769597105997384,
+            "peak": 0.0536956787109375,
+            "analyser": true
+          }
+        ],
+        "starts": []
+      },
+      {
+        "name": "music-with-blocked-storage",
+        "activation": {
+          "active": true,
+          "ever": true
+        },
+        "contexts": [
+          {
+            "state": "running",
+            "time": 0.09287981859410431,
+            "sampleRate": 44100,
+            "rms": 0.018571553365468618,
+            "peak": 0.10040283203125,
+            "analyser": true
+          }
+        ],
+        "starts": []
+      }
+    ],
+    "chromium": "151.0.7922.34",
+    "loop_positions": {
+      "before": 79.2645111083984,
+      "after": 0.0191609971225262,
+      "start_count": 1
+    },
+    "seconds": 6.978,
+    "visibility_evidence": "Injected document.visibilityState + DOM visibilitychange for hide/show in headless shell; independently observed genuine pagehide on same-origin navigation. Physical foreground/background and OS audio interruption remain device gates."
+  }
+}

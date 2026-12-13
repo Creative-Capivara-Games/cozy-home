@@ -56,3 +56,8 @@ The vertical slice remains one decoratable room, six objects, two NPCs, two mini
 ## CH-06E — approved review archive
 
 The separate [CH-06E technical validation pipeline](../experiments/ch06e/README.md) locks the owner-supplied review archive, validates and rebuilds its 14 candidates in disposable workspaces, and checks isolated Godot texture imports without changing production resources. The [integration mapping](../experiments/ch06e/INTEGRATION.md) records geometry, puzzle, portrait and search dependencies; [provenance and terms](../experiments/ch06e/PROVENANCE.md) records current evidence and remaining rights/approval gates. The canonical ZIP and image bytes remain in the authorized owner location (not this public repository). CH-06E is independent of CH-11 and CH-13 runtime changes; neither validation nor the owner-approved review input itself authorizes production promotion or publication.
+
+
+## CH-07D1 audio review pipeline
+
+The isolated [CH-07D1 pipeline](../experiments/ch07d1/README.md) locks the external owner-approved 80-second theme and seven cues, replays both recipes, verifies PCM imports and tests an independent AudioManager in a disposable native/Web project. No review audio or temporary export is checked in; `.gdignore` excludes the experiment from production. [Integration contract](../experiments/ch07d1/INTEGRATION.md) and [provenance review](../experiments/ch07d1/PROVENANCE.md) preserve the pending promotion/device/rights gates and CH-11/CH-13 independence.

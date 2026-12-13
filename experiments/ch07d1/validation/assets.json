@@ -1,0 +1,279 @@
+{
+  "status": "asset_replay_and_pcm_checks_passed_listening_and_clearance_pending",
+  "scope": "CH-07D1 technical review input; not runtime promotion",
+  "environment": {
+    "python": "3.13.5",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "packages": {
+      "numpy": "2.3.5",
+      "scipy": "1.17.0"
+    },
+    "package_license_classifiers": {
+      "numpy": [
+        "License :: OSI Approved :: BSD License"
+      ],
+      "scipy": [
+        "License :: OSI Approved :: BSD License"
+      ]
+    }
+  },
+  "canonical_input": {
+    "archive_sha256": "d072ae07410bd6b57d24c4f303c8d283d1890f801c6044c9a9fb6ef9d6b40345",
+    "archive_bytes": 13098938,
+    "verified_members": 15,
+    "declared_input_files": 13
+  },
+  "assets": {
+    "music/CozyHome_Tema_Principal.wav": {
+      "sha256": "6d8f497a13c682224c7613a1c8d0a7d63d068c9285d9e94ec29b25d96d774e8a",
+      "bytes": 14112044,
+      "sample_rate": 44100,
+      "bits": 16,
+      "channels": 2,
+      "frames": 3528000,
+      "duration_seconds": 80.0,
+      "peak_pcm": 12725,
+      "peak_dbfs": -8.215842879018432,
+      "rms_dbfs": -19.57647973807414,
+      "clipped_samples": 0,
+      "first_sample": [
+        1173,
+        1106
+      ],
+      "last_sample": [
+        1190,
+        1121
+      ],
+      "loop": {
+        "boundary_delta_pcm": [
+          17,
+          15
+        ],
+        "boundary_delta_dbfs": [
+          -65.70002027162887,
+          -66.78717351808073
+        ],
+        "adjacent_delta_p99_pcm": 1033.0,
+        "adjacent_delta_max_pcm": [
+          3307,
+          4616
+        ],
+        "adjacent_delta_p99_by_channel_pcm": [
+          950.0,
+          1118.0
+        ],
+        "local_20ms_each_side_delta_max_pcm": [
+          1250,
+          1512
+        ],
+        "local_20ms_each_side_delta_p99_pcm": [
+          933.9199999999983,
+          1187.8499999999995
+        ],
+        "seam_below_interior_p99": true,
+        "interpretation": "Sample continuity check only; engine loop playback and human listening are separate gates."
+      }
+    },
+    "sfx/01_select.wav": {
+      "sha256": "88298c262a9ea475accbfcd02a3b81c5044e934085ca26c453e771ced80bb5bc",
+      "bytes": 11510,
+      "sample_rate": 44100,
+      "bits": 16,
+      "channels": 1,
+      "frames": 5733,
+      "duration_seconds": 0.13,
+      "peak_pcm": 6553,
+      "peak_dbfs": -13.980195340071585,
+      "rms_dbfs": -23.566136487042947,
+      "clipped_samples": 0,
+      "first_sample": [
+        0
+      ],
+      "last_sample": [
+        0
+      ]
+    },
+    "sfx/02_pickup.wav": {
+      "sha256": "6416ef2b01721d50fa026cb7d25de1185d93b0a328a10a3537971a9a8155209d",
+      "bytes": 22094,
+      "sample_rate": 44100,
+      "bits": 16,
+      "channels": 1,
+      "frames": 11025,
+      "duration_seconds": 0.25,
+      "peak_pcm": 8192,
+      "peak_dbfs": -12.041199826559248,
+      "rms_dbfs": -23.036746544438454,
+      "clipped_samples": 0,
+      "first_sample": [
+        0
+      ],
+      "last_sample": [
+        0
+      ]
+    },
+    "sfx/03_place.wav": {
+      "sha256": "d842ca13c8d9db61aca966833bb5377586d7fe01a33a711e61d2d3e9a0c7ca5b",
+      "bytes": 15038,
+      "sample_rate": 44100,
+      "bits": 16,
+      "channels": 1,
+      "frames": 7497,
+      "duration_seconds": 0.17,
+      "peak_pcm": 8847,
+      "peak_dbfs": -11.373078153765148,
+      "rms_dbfs": -21.11291560764807,
+      "clipped_samples": 0,
+      "first_sample": [
+        0
+      ],
+      "last_sample": [
+        0
+      ]
+    },
+    "sfx/04_invalid.wav": {
+      "sha256": "800e0d2001929aa097f696bb2f439caca88d0384f638e612adc29e061df68ce6",
+      "bytes": 24740,
+      "sample_rate": 44100,
+      "bits": 16,
+      "channels": 1,
+      "frames": 12348,
+      "duration_seconds": 0.28,
+      "peak_pcm": 5243,
+      "peak_dbfs": -15.91740154491989,
+      "rms_dbfs": -24.984328436759448,
+      "clipped_samples": 0,
+      "first_sample": [
+        0
+      ],
+      "last_sample": [
+        0
+      ]
+    },
+    "sfx/05_puzzle_snap.wav": {
+      "sha256": "932f34acee9cf57a0ce107ee0427817c75d80a19b9058427461509c783f6ae45",
+      "bytes": 22094,
+      "sample_rate": 44100,
+      "bits": 16,
+      "channels": 1,
+      "frames": 11025,
+      "duration_seconds": 0.25,
+      "peak_pcm": 8192,
+      "peak_dbfs": -12.041199826559248,
+      "rms_dbfs": -22.248740755047763,
+      "clipped_samples": 0,
+      "first_sample": [
+        0
+      ],
+      "last_sample": [
+        0
+      ]
+    },
+    "sfx/06_activity_complete.wav": {
+      "sha256": "7ec5f929602560220e2e2def95d87406b03cf3d6c5bff8550d5fe083da0dd28e",
+      "bytes": 82070,
+      "sample_rate": 44100,
+      "bits": 16,
+      "channels": 1,
+      "frames": 41013,
+      "duration_seconds": 0.93,
+      "peak_pcm": 10485,
+      "peak_dbfs": -9.897630003167105,
+      "rms_dbfs": -22.01725835851772,
+      "clipped_samples": 0,
+      "first_sample": [
+        0
+      ],
+      "last_sample": [
+        0
+      ]
+    },
+    "sfx/07_keepsake_reward.wav": {
+      "sha256": "5f79469867f4d24525c8543273669ffcf165ec36126f78921fcdf059107ae069",
+      "bytes": 119114,
+      "sample_rate": 44100,
+      "bits": 16,
+      "channels": 1,
+      "frames": 59535,
+      "duration_seconds": 1.35,
+      "peak_pcm": 11141,
+      "peak_dbfs": -9.37051521459366,
+      "rms_dbfs": -21.493953956441413,
+      "clipped_samples": 0,
+      "first_sample": [
+        0
+      ],
+      "last_sample": [
+        0
+      ]
+    }
+  },
+  "supplied_reports": {
+    "music_pcm_metrics_match": true,
+    "sfx_7_individual_pcm_metrics_match": true,
+    "historical_audition_mix_peak_pcm": 14970,
+    "reconstructed_20s_audition_peak_pcm": 14970,
+    "reconstructed_20s_audition_peak_dbfs": -6.804562692333311,
+    "historical_audition_note": "Simulated audition only; not gameplay or device listening.",
+    "scope": "Historical SFX mix peak reconstructed from declared timings/gains and V1; no original audition WAV for byte comparison. Not a runtime constraint."
+  },
+  "mix_headroom_bounds": {
+    "method": "Sum of normalized source sample peaks, assuming gains <= stated values and no post-gain effects. Not a true-peak/resampled/device loudness estimate.",
+    "values": {
+      "owner_defaults": {
+        "gain_music": 0.5,
+        "gain_sfx": 0.7,
+        "music_plus_one_sfx": 0.43216552734375,
+        "music_plus_two_sfx": 0.6701629638671875,
+        "music_plus_seven_distinct_sfx": 1.44713134765625,
+        "one_voice_bound_dbfs": -7.286997570965736
+      },
+      "unity": {
+        "gain_music": 1.0,
+        "gain_sfx": 1.0,
+        "music_plus_one_sfx": 0.72833251953125,
+        "music_plus_two_sfx": 1.068328857421875,
+        "music_plus_seven_distinct_sfx": 2.17828369140625,
+        "one_voice_bound_dbfs": -2.753405973434732
+      }
+    },
+    "policy": "Use one non-overlapping SFX voice or an explicitly revalidated mix policy. Two unity-gain voices cannot be guaranteed unclipped."
+  },
+  "provenance": {
+    "sfx_generator_identical_to_a9": true,
+    "a9_sfx_7_historical_hashes_match": true,
+    "a9_reference_fresh_hash_matched": true,
+    "a9_reference_rebuild_seconds": 1.305,
+    "a9_reference_track_sha256": "6b329b3fe63251e4151972a29ea752669eb8d75dccd40d2247dde97a12e7fe54",
+    "a9_generator_sha256": "de5f94d54d3aacb5fc46957fc879f506738882eac0cee568b7e158c487aba3e4",
+    "shared_a9_ast_definitions_match": [
+      "MELODY",
+      "CHORDS",
+      "tone",
+      "mix",
+      "percussion"
+    ],
+    "music_rng_seed": 132,
+    "external_sample_loads_found_in_recipe_review": false,
+    "commercial_clearance": "Owner direction approval only; confirm studio rights/distribution and final listening before promotion."
+  },
+  "replays": [
+    {
+      "seconds": {
+        "music/generate_theme.py": 4.772,
+        "sfx/generate_sfx.py": 0.221
+      },
+      "wav_hashes_matched": 8,
+      "music_report_semantically_equal": true
+    },
+    {
+      "seconds": {
+        "music/generate_theme.py": 4.784,
+        "sfx/generate_sfx.py": 0.261
+      },
+      "wav_hashes_matched": 8,
+      "music_report_semantically_equal": true
+    }
+  ],
+  "elapsed_seconds": 12.092
+}
