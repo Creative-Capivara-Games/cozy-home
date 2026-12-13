@@ -1,0 +1,11 @@
+*.wav
+*.ogg
+*.mp3
+*.zip
+*.import
+*.uid
+.godot/
+__pycache__/
+.venv/
+work/
+build/

@@ -1,0 +1,19 @@
+; Temporary review project; copied outside the production tree by validate_engine.py.
+config_version=5
+
+[application]
+config/name="Cozy Home CH-07D1 Audio Review"
+run/main_scene="res://review.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+
+[autoload]
+AudioManager="*res://audio_manager.gd"
+ReviewHarness="*res://review.gd"
+
+[display]
+window/size/viewport_width=480
+window/size/viewport_height=320
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

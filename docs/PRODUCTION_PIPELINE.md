@@ -52,3 +52,7 @@ The original archive command took 8.505 seconds wall time, including its two pas
 - Measure authoring, rework, review, and integration time for one additional configured encounter to assess scalability. The current data cover scripted replay, and the original 50-hour gameplay estimate remains provisional.
 
 The vertical slice remains one decoratable room, six objects, two NPCs, two minigames, one theme, 5–8 effects, local persistence, and Web mobile-first delivery.
+
+## CH-07D1 audio review pipeline
+
+The isolated [CH-07D1 pipeline](../experiments/ch07d1/README.md) locks the external owner-approved 80-second theme and seven cues, replays both recipes, verifies PCM imports and tests an independent AudioManager in a disposable native/Web project. No review audio or temporary export is checked in; `.gdignore` excludes the experiment from production. [Integration contract](../experiments/ch07d1/INTEGRATION.md) and [provenance review](../experiments/ch07d1/PROVENANCE.md) preserve the pending promotion/device/rights gates and CH-11/CH-13 independence.

@@ -1,0 +1,86 @@
+{
+  "scope": "Owner-approved CH-07 review candidates; not production promotion or distribution approval",
+  "source": "Original procedural synthesis from A.9 and V1 arrangement; no external samples",
+  "runtime_audio_format": "PCM16 WAV, 44100 Hz",
+  "assets": {
+    "music/CozyHome_Tema_Principal.wav": {
+      "sha256": "6d8f497a13c682224c7613a1c8d0a7d63d068c9285d9e94ec29b25d96d774e8a",
+      "bytes": 14112044,
+      "sample_rate": 44100,
+      "channels": 2,
+      "duration_seconds": 80,
+      "frames": 3528000
+    },
+    "sfx/01_select.wav": {
+      "sha256": "88298c262a9ea475accbfcd02a3b81c5044e934085ca26c453e771ced80bb5bc",
+      "bytes": 11510,
+      "sample_rate": 44100,
+      "channels": 1,
+      "duration_seconds": 0.13,
+      "frames": 5733
+    },
+    "sfx/02_pickup.wav": {
+      "sha256": "6416ef2b01721d50fa026cb7d25de1185d93b0a328a10a3537971a9a8155209d",
+      "bytes": 22094,
+      "sample_rate": 44100,
+      "channels": 1,
+      "duration_seconds": 0.25,
+      "frames": 11025
+    },
+    "sfx/03_place.wav": {
+      "sha256": "d842ca13c8d9db61aca966833bb5377586d7fe01a33a711e61d2d3e9a0c7ca5b",
+      "bytes": 15038,
+      "sample_rate": 44100,
+      "channels": 1,
+      "duration_seconds": 0.17,
+      "frames": 7497
+    },
+    "sfx/04_invalid.wav": {
+      "sha256": "800e0d2001929aa097f696bb2f439caca88d0384f638e612adc29e061df68ce6",
+      "bytes": 24740,
+      "sample_rate": 44100,
+      "channels": 1,
+      "duration_seconds": 0.28,
+      "frames": 12348
+    },
+    "sfx/05_puzzle_snap.wav": {
+      "sha256": "932f34acee9cf57a0ce107ee0427817c75d80a19b9058427461509c783f6ae45",
+      "bytes": 22094,
+      "sample_rate": 44100,
+      "channels": 1,
+      "duration_seconds": 0.25,
+      "frames": 11025
+    },
+    "sfx/06_activity_complete.wav": {
+      "sha256": "7ec5f929602560220e2e2def95d87406b03cf3d6c5bff8550d5fe083da0dd28e",
+      "bytes": 82070,
+      "sample_rate": 44100,
+      "channels": 1,
+      "duration_seconds": 0.93,
+      "frames": 41013
+    },
+    "sfx/07_keepsake_reward.wav": {
+      "sha256": "5f79469867f4d24525c8543273669ffcf165ec36126f78921fcdf059107ae069",
+      "bytes": 119114,
+      "sample_rate": 44100,
+      "channels": 1,
+      "duration_seconds": 1.35,
+      "frames": 59535
+    }
+  },
+  "input_files": {
+    "music/CozyHome_Tema_Principal.wav": "6d8f497a13c682224c7613a1c8d0a7d63d068c9285d9e94ec29b25d96d774e8a",
+    "sfx/01_select.wav": "88298c262a9ea475accbfcd02a3b81c5044e934085ca26c453e771ced80bb5bc",
+    "sfx/02_pickup.wav": "6416ef2b01721d50fa026cb7d25de1185d93b0a328a10a3537971a9a8155209d",
+    "sfx/03_place.wav": "d842ca13c8d9db61aca966833bb5377586d7fe01a33a711e61d2d3e9a0c7ca5b",
+    "sfx/04_invalid.wav": "800e0d2001929aa097f696bb2f439caca88d0384f638e612adc29e061df68ce6",
+    "sfx/05_puzzle_snap.wav": "932f34acee9cf57a0ce107ee0427817c75d80a19b9058427461509c783f6ae45",
+    "sfx/06_activity_complete.wav": "7ec5f929602560220e2e2def95d87406b03cf3d6c5bff8550d5fe083da0dd28e",
+    "sfx/07_keepsake_reward.wav": "5f79469867f4d24525c8543273669ffcf165ec36126f78921fcdf059107ae069",
+    "music/generate_theme.py": "cb2d4bbcddc72faf6a10d3118d5854bb4dcf7b3bde360d222deb153293c236e0",
+    "music/validation.json": "485ac7de9ae92339dbd40eb311a58e098c6a8c28f2282f42e3fd8750c0c4a248",
+    "sfx/generate_sfx.py": "f26c9e643b58518e878f43caa23b84def503721910358061e10ffdfd2f4241f9",
+    "sfx/validation.json": "3ab0ceb44c92126ff1020a6f50796bd9d489e56cc8fba0f33bac92b71e3e13f9",
+    "requirements.txt": "1668a3152e33680d94637b13421c15e68bd97cd8701f7f555c691f5bc5c0b9f3"
+  }
+}

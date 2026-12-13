@@ -1,0 +1,29 @@
+{
+  "duration_seconds": 80.0,
+  "sample_rate": 44100,
+  "channels": 2,
+  "bits": 16,
+  "bpm": 96,
+  "bars": 32,
+  "structure": [
+    "A",
+    "B",
+    "A prime",
+    "C"
+  ],
+  "peak_dbfs": -8.215842879018432,
+  "rms_dbfs": -19.57647973807414,
+  "clipped_samples": 0,
+  "boundary_delta_pcm": [
+    17,
+    15
+  ],
+  "adjacent_delta_p99_pcm": 1033.0,
+  "deterministic_pcm": true,
+  "sha256": "6d8f497a13c682224c7613a1c8d0a7d63d068c9285d9e94ec29b25d96d774e8a",
+  "python": "3.13.5",
+  "numpy": "2.3.5",
+  "scipy": "1.17.0",
+  "source": "Original A.9 procedural score (selected audition A), new original B/C phrases; no external samples.",
+  "original_reference_sha256": "6b329b3fe63251e4151972a29ea752669eb8d75dccd40d2247dde97a12e7fe54"
+}

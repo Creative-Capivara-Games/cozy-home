@@ -1,0 +1,65 @@
+{
+  "source": "A.9 generate_sfx.py, main; unchanged recipe",
+  "assets": {
+    "01_select.wav": {
+      "duration_s": 0.13,
+      "peak": 6553,
+      "sha256": "88298c262a9ea475accbfcd02a3b81c5044e934085ca26c453e771ced80bb5bc",
+      "start_s": 1.0,
+      "first_sample": 0,
+      "last_sample": 0
+    },
+    "02_pickup.wav": {
+      "duration_s": 0.25,
+      "peak": 8192,
+      "sha256": "6416ef2b01721d50fa026cb7d25de1185d93b0a328a10a3537971a9a8155209d",
+      "start_s": 3.5,
+      "first_sample": 0,
+      "last_sample": 0
+    },
+    "03_place.wav": {
+      "duration_s": 0.17,
+      "peak": 8847,
+      "sha256": "d842ca13c8d9db61aca966833bb5377586d7fe01a33a711e61d2d3e9a0c7ca5b",
+      "start_s": 6.0,
+      "first_sample": 0,
+      "last_sample": 0
+    },
+    "04_invalid.wav": {
+      "duration_s": 0.28,
+      "peak": 5243,
+      "sha256": "800e0d2001929aa097f696bb2f439caca88d0384f638e612adc29e061df68ce6",
+      "start_s": 8.5,
+      "first_sample": 0,
+      "last_sample": 0
+    },
+    "05_puzzle_snap.wav": {
+      "duration_s": 0.25,
+      "peak": 8192,
+      "sha256": "932f34acee9cf57a0ce107ee0427817c75d80a19b9058427461509c783f6ae45",
+      "start_s": 11.0,
+      "first_sample": 0,
+      "last_sample": 0
+    },
+    "06_activity_complete.wav": {
+      "duration_s": 0.93,
+      "peak": 10485,
+      "sha256": "7ec5f929602560220e2e2def95d87406b03cf3d6c5bff8550d5fe083da0dd28e",
+      "start_s": 13.5,
+      "first_sample": 0,
+      "last_sample": 0
+    },
+    "07_keepsake_reward.wav": {
+      "duration_s": 1.35,
+      "peak": 11141,
+      "sha256": "5f79469867f4d24525c8543273669ffcf165ec36126f78921fcdf059107ae069",
+      "start_s": 16.0,
+      "first_sample": 0,
+      "last_sample": 0
+    }
+  },
+  "mix_peak": 14970,
+  "mix_music_gain": 0.7,
+  "mix_sfx_gain": 0.8,
+  "note": "Simulated audition only; not gameplay or device listening."
+}

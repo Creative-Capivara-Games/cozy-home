@@ -1,0 +1,66 @@
+{
+  "archive_sha256": "d072ae07410bd6b57d24c4f303c8d283d1890f801c6044c9a9fb6ef9d6b40345",
+  "archive_bytes": 13098938,
+  "members": {
+    "README.md": {
+      "sha256": "e17b5e7489cc24a4d08a5e495080813254d1c37601d37162382127c87b1c1501",
+      "bytes": 627
+    },
+    "manifest.json": {
+      "sha256": "858c03700010d7ad6e8645c56a5839290490afa738f0241a4c8d48fdbc378754",
+      "bytes": 3541
+    },
+    "music/CozyHome_Tema_Principal.wav": {
+      "sha256": "6d8f497a13c682224c7613a1c8d0a7d63d068c9285d9e94ec29b25d96d774e8a",
+      "bytes": 14112044
+    },
+    "music/generate_theme.py": {
+      "sha256": "cb2d4bbcddc72faf6a10d3118d5854bb4dcf7b3bde360d222deb153293c236e0",
+      "bytes": 6280
+    },
+    "music/validation.json": {
+      "sha256": "485ac7de9ae92339dbd40eb311a58e098c6a8c28f2282f42e3fd8750c0c4a248",
+      "bytes": 737
+    },
+    "requirements.txt": {
+      "sha256": "1668a3152e33680d94637b13421c15e68bd97cd8701f7f555c691f5bc5c0b9f3",
+      "bytes": 27
+    },
+    "sfx/01_select.wav": {
+      "sha256": "88298c262a9ea475accbfcd02a3b81c5044e934085ca26c453e771ced80bb5bc",
+      "bytes": 11510
+    },
+    "sfx/02_pickup.wav": {
+      "sha256": "6416ef2b01721d50fa026cb7d25de1185d93b0a328a10a3537971a9a8155209d",
+      "bytes": 22094
+    },
+    "sfx/03_place.wav": {
+      "sha256": "d842ca13c8d9db61aca966833bb5377586d7fe01a33a711e61d2d3e9a0c7ca5b",
+      "bytes": 15038
+    },
+    "sfx/04_invalid.wav": {
+      "sha256": "800e0d2001929aa097f696bb2f439caca88d0384f638e612adc29e061df68ce6",
+      "bytes": 24740
+    },
+    "sfx/05_puzzle_snap.wav": {
+      "sha256": "932f34acee9cf57a0ce107ee0427817c75d80a19b9058427461509c783f6ae45",
+      "bytes": 22094
+    },
+    "sfx/06_activity_complete.wav": {
+      "sha256": "7ec5f929602560220e2e2def95d87406b03cf3d6c5bff8550d5fe083da0dd28e",
+      "bytes": 82070
+    },
+    "sfx/07_keepsake_reward.wav": {
+      "sha256": "5f79469867f4d24525c8543273669ffcf165ec36126f78921fcdf059107ae069",
+      "bytes": 119114
+    },
+    "sfx/generate_sfx.py": {
+      "sha256": "f26c9e643b58518e878f43caa23b84def503721910358061e10ffdfd2f4241f9",
+      "bytes": 1797
+    },
+    "sfx/validation.json": {
+      "sha256": "3ab0ceb44c92126ff1020a6f50796bd9d489e56cc8fba0f33bac92b71e3e13f9",
+      "bytes": 1860
+    }
+  }
+}
