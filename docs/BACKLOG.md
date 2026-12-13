@@ -57,6 +57,10 @@ This is a product priority and integration sequence, not a new technical depende
 
 No new art, audio, geometry, schema, cost or exposure approval is implied by this scheduling decision. All existing review, provenance, CI, trusted preview, physical-device and merge gates remain in force. Re-estimate remaining effort at the applicable design gates.
 
+### Approved integration refinement (2026-12-13)
+
+See [CH-13 approved contracts](gameplay/ch13-approved-contracts.md) and [CH-07 approved contract](gameplay/ch07-approved-contract.md). CH-06E historical package validation and CH-07D1 isolated infrastructure can proceed independently. The runtime sequence is CH-11 acceptance → CH-13B geometry/camera → CH-13C presentation → CH-06 revised asset integration and integrated validation → CH-07D2/E → CH-12 → CH-08. This refines the preceding product priorities without new time or exposure commitments. Final numeric tuning, new poster textures, art clearance and device gates remain open.
+
 ## Narrative delivery sequence (CH-09–12)
 
 Proposed after CH-03/04/05 and usability refinements CH-03A/B and CH-01A (#32–34) are integrated and accepted. CH-09 design can proceed in parallel; no runtime work on an unapproved dependency. The original 50-hour estimate above is a historical gameplay timebox, not remaining effort; estimates below are additional scoped active team-hours, not deadlines. Re-estimate after owner review of this design and the explicit CH-11 migration decision.
