@@ -1,0 +1,608 @@
+{
+  "status": "review_candidate_not_runtime_approved",
+  "asset_count": 14,
+  "art_density": 2,
+  "room_raster": [
+    360,
+    360
+  ],
+  "room_logical_reference": [
+    180,
+    180
+  ],
+  "candidate_horizon_raster_y": 254,
+  "existing_horizon_raster_y": 230,
+  "palette_status": "candidate_not_frozen",
+  "palette": [
+    "#291821",
+    "#43242A",
+    "#65312B",
+    "#88432D",
+    "#A4512F",
+    "#C06A3B",
+    "#DA854B",
+    "#F0A555",
+    "#F9C16D",
+    "#F9D39B",
+    "#FCE4B8",
+    "#FFF1D2",
+    "#FFE9A0",
+    "#D4A479",
+    "#B17D58",
+    "#805739",
+    "#9F3926",
+    "#C24D2D",
+    "#DF6035",
+    "#ED7941",
+    "#F49550",
+    "#A13032",
+    "#CD4837",
+    "#EB6351",
+    "#513044",
+    "#79425B",
+    "#A6667F",
+    "#D2939E",
+    "#283C2D",
+    "#3C592E",
+    "#557438",
+    "#718D3E",
+    "#96AE4C",
+    "#BCCD68",
+    "#D9DF91",
+    "#263E52",
+    "#345B79",
+    "#407B9F",
+    "#65A1BB",
+    "#95C6C9",
+    "#C7DFD6",
+    "#374E49",
+    "#557C71",
+    "#7AA395",
+    "#A3C5AA",
+    "#493F50",
+    "#77717D",
+    "#B9B2B0",
+    "#1E161B",
+    "#2E221D",
+    "#564438",
+    "#9E9178",
+    "#D9C9AA",
+    "#F7B984",
+    "#FFD19D",
+    "#E89B6B",
+    "#C66B4B",
+    "#4B2821",
+    "#6E5630",
+    "#A6933D",
+    "#E2C35D",
+    "#1E5260",
+    "#1669A6",
+    "#F8F6DB",
+    "#FED798",
+    "#FED396",
+    "#FED193",
+    "#FDBC71",
+    "#FDB166",
+    "#FDAD62",
+    "#FDAA5E",
+    "#FDA65B",
+    "#FDA557",
+    "#FBBF7D",
+    "#D6BB94",
+    "#F5822B",
+    "#F06014",
+    "#EA5A1A",
+    "#EC590F",
+    "#E65A1C",
+    "#E35318",
+    "#D27446",
+    "#70725E",
+    "#DF4E18",
+    "#DA4C19",
+    "#CD4112",
+    "#A03011",
+    "#4C2224",
+    "#FCCC65",
+    "#FAB730",
+    "#FC9A23",
+    "#D4914C",
+    "#DE692C",
+    "#E13A2E",
+    "#9C4748",
+    "#523E5E",
+    "#CD1A29",
+    "#9E0927",
+    "#661B57",
+    "#6A0833",
+    "#491549",
+    "#430836",
+    "#2D103C",
+    "#250522",
+    "#FECE5F",
+    "#EACA51",
+    "#F9A233",
+    "#BE9B32",
+    "#DA7D2F",
+    "#CC631F",
+    "#A5643C",
+    "#696931",
+    "#A74C21",
+    "#983821",
+    "#6D3D2C",
+    "#642827",
+    "#3F362D",
+    "#3B2024",
+    "#2E1215",
+    "#0E080E",
+    "#F9A33F",
+    "#F57919",
+    "#F25015",
+    "#CA4913",
+    "#A91F12",
+    "#54201B",
+    "#311312",
+    "#140208",
+    "#FAD175",
+    "#F99D32",
+    "#F18525",
+    "#787C08",
+    "#984420",
+    "#642522",
+    "#311912",
+    "#12040A",
+    "#F8AD43",
+    "#FA982E",
+    "#EF731B",
+    "#435978",
+    "#973006",
+    "#5A190F",
+    "#1B223E",
+    "#100309",
+    "#FAD6AA",
+    "#FAB761",
+    "#EEA562",
+    "#D67963",
+    "#C75A75",
+    "#A13982",
+    "#512639",
+    "#180413",
+    "#F9CD96",
+    "#FBB559",
+    "#FC975C",
+    "#E39567",
+    "#E07159",
+    "#D64548",
+    "#633532",
+    "#1C050F"
+  ],
+  "provenance": {
+    "provider": "ChatGPT image generation; source PNGs retained",
+    "model_version_and_seed": "unavailable",
+    "commercial_terms_review": "pending",
+    "generation_ids": {
+      "portrait_source.png": "e8d466a1-aa47-44c6-9294-f4a41648c798",
+      "search_board_source.png": "3d01e0a4-dbe1-4d67-bbbc-54330cc69a80",
+      "poster_source.png": "660fde97-8a1f-4251-be1d-c4ef7beab4eb"
+    },
+    "source_sha256": {
+      "portrait_source.png": "02a578e578a9ad5dc490d7cd713b982fdadbb0dafa383669a55090e0d1abe5ec",
+      "character_guide_v12.png": "12b39541bf858491b1b83c007b034f938ec82afb11cf727681edf2f4eedea17e",
+      "search_board_source.png": "596454a351ec982ccf6d2bbef1f8a8ec8e658f949974a3a71a071723c384a70e",
+      "poster_source.png": "4a9f65a31a2b904cf7d892ae4f6463c893791498f39c56147c825fbc6b1c2136",
+      "approved_minigame_board.png": "8b9c434a886df7b41d30bd44725c7042aa1caaa4fbda9d290ab9425c86e47ebf",
+      "approved_portrait_board.png": "60df6a73cc7c15125bb442c9fa0dbad20f0a48a4052a118969e1288bb4016576"
+    }
+  },
+  "assets": {
+    "decoration/room": {
+      "source": "reference_v6/assets/room.png",
+      "status": "approved_visual_reference_runtime_pending",
+      "file": "assets/decoration/room.png",
+      "raster_size": [
+        360,
+        360
+      ],
+      "visible_bbox": [
+        0,
+        0,
+        360,
+        360
+      ],
+      "sha256": "e9a168d52c0678f8b8ab93479253ccc128c86306e2464ab02673f1a212cc30ea"
+    },
+    "decoration/sofa": {
+      "source": "asset_reference.png",
+      "status": "approved_visual_reference_runtime_pending",
+      "file": "assets/decoration/sofa.png",
+      "raster_size": [
+        240,
+        108
+      ],
+      "candidate_logical_size": [
+        120.0,
+        54.0
+      ],
+      "raster_pivot": [
+        120,
+        108
+      ],
+      "preview_anchor": [
+        166,
+        280
+      ],
+      "visible_bbox": [
+        0,
+        0,
+        240,
+        108
+      ],
+      "crop": [
+        0,
+        430,
+        700,
+        810
+      ],
+      "sha256": "4058dc3b57a0457c9cfb9b647ee58aef6dc0422896645674fc2f2078022db776"
+    },
+    "decoration/fixed_shelf": {
+      "source": "shelf_figure_reference.png",
+      "status": "approved_visual_reference_runtime_pending",
+      "file": "assets/decoration/fixed_shelf.png",
+      "raster_size": [
+        92,
+        24
+      ],
+      "candidate_logical_size": [
+        46.0,
+        12.0
+      ],
+      "raster_pivot": [
+        46,
+        0
+      ],
+      "preview_anchor": [
+        308,
+        124
+      ],
+      "visible_bbox": [
+        0,
+        0,
+        92,
+        24
+      ],
+      "crop": [
+        575,
+        0,
+        1090,
+        465
+      ],
+      "sha256": "8f1c47403021daf0303346a1a88947bb9e2a3c2dda2a4de02b563349896a0313"
+    },
+    "decoration/plant": {
+      "source": "asset_reference.png",
+      "status": "approved_visual_reference_runtime_pending",
+      "file": "assets/decoration/plant.png",
+      "raster_size": [
+        76,
+        114
+      ],
+      "candidate_logical_size": [
+        38.0,
+        57.0
+      ],
+      "raster_pivot": [
+        38,
+        114
+      ],
+      "preview_anchor": [
+        317,
+        268
+      ],
+      "visible_bbox": [
+        0,
+        0,
+        76,
+        114
+      ],
+      "crop": [
+        915,
+        380,
+        1254,
+        810
+      ],
+      "sha256": "40554206aa8b5628fa3333d5ea7b512eb0b608b278f3c526cc2381e5a747e0c0"
+    },
+    "decoration/floor_lamp": {
+      "source": "asset_reference.png",
+      "status": "approved_visual_reference_runtime_pending",
+      "file": "assets/decoration/floor_lamp.png",
+      "raster_size": [
+        56,
+        174
+      ],
+      "candidate_logical_size": [
+        28.0,
+        87.0
+      ],
+      "raster_pivot": [
+        28,
+        174
+      ],
+      "preview_anchor": [
+        36,
+        270
+      ],
+      "visible_bbox": [
+        0,
+        0,
+        56,
+        174
+      ],
+      "crop": [
+        710,
+        395,
+        915,
+        810
+      ],
+      "sha256": "fa35c2d49757c357983c3db0bbcb24d7308c2dca30d2c1fed6671a808119fba7"
+    },
+    "decoration/vintage_figure": {
+      "source": "shelf_figure_reference.png",
+      "status": "approved_visual_reference_runtime_pending",
+      "file": "assets/decoration/vintage_figure.png",
+      "raster_size": [
+        42,
+        28
+      ],
+      "candidate_logical_size": [
+        21.0,
+        14.0
+      ],
+      "raster_pivot": [
+        21,
+        28
+      ],
+      "preview_anchor": [
+        303,
+        124
+      ],
+      "visible_bbox": [
+        0,
+        0,
+        42,
+        28
+      ],
+      "crop": [
+        1090,
+        465,
+        1536,
+        1024
+      ],
+      "sha256": "667f11ea32958ea20d0daa38254d189575fd1c8b231581dcb73d58f57dfc8fd2"
+    },
+    "portraits/roberto": {
+      "source": "sources/portrait_source.png",
+      "crop": [
+        0,
+        0,
+        440,
+        724
+      ],
+      "status": "new_extraction_requires_review",
+      "npc_id": "roberto",
+      "required_in_initial_slice": false,
+      "file": "assets/portraits/roberto.png",
+      "raster_size": [
+        160,
+        160
+      ],
+      "visible_bbox": [
+        10,
+        4,
+        150,
+        156
+      ],
+      "sha256": "02cad47108bcc5a67297a579da830fa3fcf51d619997f0bd4d9e7c52216be042"
+    },
+    "portraits/tita": {
+      "source": "sources/portrait_source.png",
+      "crop": [
+        440,
+        0,
+        864,
+        724
+      ],
+      "status": "new_extraction_requires_review",
+      "npc_id": "tita",
+      "required_in_initial_slice": false,
+      "file": "assets/portraits/tita.png",
+      "raster_size": [
+        160,
+        160
+      ],
+      "visible_bbox": [
+        17,
+        4,
+        143,
+        156
+      ],
+      "sha256": "59c9003c899dec792a6bee1ab03cc1ee63a77113e1b23efc83b4123907d2926b"
+    },
+    "portraits/davi": {
+      "source": "sources/portrait_source.png",
+      "crop": [
+        864,
+        0,
+        1282,
+        724
+      ],
+      "status": "new_extraction_requires_review",
+      "npc_id": "davi",
+      "required_in_initial_slice": true,
+      "file": "assets/portraits/davi.png",
+      "raster_size": [
+        160,
+        160
+      ],
+      "visible_bbox": [
+        13,
+        4,
+        147,
+        156
+      ],
+      "sha256": "858194a019f8e6faa662a17bf93c09660cb306e13a7893c859a910615fb4fa4e"
+    },
+    "portraits/dona_nataliana": {
+      "source": "sources/portrait_source.png",
+      "crop": [
+        1282,
+        0,
+        1716,
+        724
+      ],
+      "status": "new_extraction_requires_review",
+      "npc_id": "dona_nataliana",
+      "required_in_initial_slice": true,
+      "file": "assets/portraits/dona_nataliana.png",
+      "raster_size": [
+        160,
+        160
+      ],
+      "visible_bbox": [
+        17,
+        4,
+        143,
+        156
+      ],
+      "sha256": "8045f692df4ac7138b3cab0f9a85881a97e7b9a72e3460de08e511bfb4f10826"
+    },
+    "portraits/dona_bia": {
+      "source": "sources/portrait_source.png",
+      "crop": [
+        1716,
+        0,
+        2172,
+        724
+      ],
+      "status": "new_extraction_requires_review",
+      "npc_id": "dona_bia",
+      "required_in_initial_slice": false,
+      "file": "assets/portraits/dona_bia.png",
+      "raster_size": [
+        160,
+        160
+      ],
+      "visible_bbox": [
+        10,
+        4,
+        150,
+        156
+      ],
+      "sha256": "1ce6f1b720fbcbe0f30b06c56f4e9ba5da4138dc52132b10e920982a33680691"
+    },
+    "minigames/davi_poster": {
+      "source": "sources/poster_source.png",
+      "grid": [
+        3,
+        2
+      ],
+      "piece_size": [
+        96,
+        96
+      ],
+      "status": "approved_visual_reference_runtime_pending",
+      "file": "assets/minigames/davi_poster.png",
+      "raster_size": [
+        288,
+        192
+      ],
+      "visible_bbox": [
+        0,
+        0,
+        288,
+        192
+      ],
+      "sha256": "8d3a2ec6364c53ffd883cb1d6d5dd2a5a91d37d2c62ab37cb275794026abda41"
+    },
+    "minigames/nataliana_room": {
+      "source": "sources/search_board_source.png",
+      "crop": [
+        1020,
+        540,
+        1440,
+        820
+      ],
+      "status": "new_crop_requires_review",
+      "note": "Close-up candidate extracted from generated board, not the final approved search scene. Review difficulty and target regions.",
+      "file": "assets/minigames/nataliana_room.png",
+      "raster_size": [
+        480,
+        320
+      ],
+      "visible_bbox": [
+        0,
+        0,
+        480,
+        320
+      ],
+      "sha256": "80b8bacdbf29f2619829c9d30352670eeb8bf2e4a154f2aa9eb509a10214c988"
+    },
+    "decoration/framed_show_poster": {
+      "source": "assets/minigames/davi_poster.png",
+      "candidate_logical_size": [
+        29,
+        37
+      ],
+      "raster_pivot": [
+        29,
+        0
+      ],
+      "preview_anchor": [
+        207,
+        65
+      ],
+      "status": "revised_frame_requires_review",
+      "note": "Full landscape poster inside vertical matte, no stretched art.",
+      "file": "assets/decoration/framed_show_poster.png",
+      "raster_size": [
+        58,
+        74
+      ],
+      "visible_bbox": [
+        0,
+        0,
+        58,
+        74
+      ],
+      "sha256": "b4f56610c22ad521df4b8400ef047d62a5fa7c5c3add14c89b0f229844f64837"
+    }
+  },
+  "search_regions_normalized": {
+    "lantern": [
+      0.09523809523809523,
+      0.3357142857142857,
+      0.22380952380952382,
+      0.5357142857142857
+    ],
+    "book": [
+      0.319047619047619,
+      0.5071428571428571,
+      0.3404761904761905,
+      0.2857142857142857
+    ],
+    "magnifying_glass": [
+      0.6904761904761905,
+      0.6714285714285714,
+      0.2619047619047619,
+      0.2785714285714286
+    ]
+  },
+  "runtime_validation": "not performed",
+  "notes": [
+    "v6 dimensions and horizon differ from the runtime geometry; CH-13 approval required",
+    "new portraits and search crop and revised framed reward require owner review",
+    "normalized raster images, not independently verified native pixel-art hand-authored grid",
+    "no expression variants extracted; approved board retained",
+    "v6 body sprites are obsolete appearance references, not production portraits"
+  ]
+}
