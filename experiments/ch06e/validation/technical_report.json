@@ -1,0 +1,1308 @@
+{
+  "status": "asset_import_render_checks_passed_review_gates_remain",
+  "scope": "CH-06E review only; not runtime approval",
+  "environment": {
+    "python": "3.13.5",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "packages": {
+      "Pillow": "12.3.0",
+      "numpy": "2.3.5",
+      "scipy": "1.17.0"
+    },
+    "zlib": "1.3.1",
+    "freetype": "2.14.3"
+  },
+  "canonical_input": {
+    "archive_sha256": "598a77a3ffcccc7f557e7d0aed53462d21fae3663b5db54d9982d91db7fb77c9",
+    "members": 48
+  },
+  "input_checks": {
+    "assets": {
+      "decoration/room": {
+        "sha256": "e9a168d52c0678f8b8ab93479253ccc128c86306e2464ab02673f1a212cc30ea",
+        "size": [
+          360,
+          360
+        ],
+        "visible_bbox": [
+          0,
+          0,
+          360,
+          360
+        ],
+        "transparent_pixels": 0,
+        "visible_colors": 87,
+        "status_in_supplied_manifest": "approved_visual_reference_runtime_pending"
+      },
+      "decoration/sofa": {
+        "sha256": "4058dc3b57a0457c9cfb9b647ee58aef6dc0422896645674fc2f2078022db776",
+        "size": [
+          240,
+          108
+        ],
+        "visible_bbox": [
+          0,
+          0,
+          240,
+          108
+        ],
+        "transparent_pixels": 5036,
+        "visible_colors": 70,
+        "status_in_supplied_manifest": "approved_visual_reference_runtime_pending"
+      },
+      "decoration/fixed_shelf": {
+        "sha256": "8f1c47403021daf0303346a1a88947bb9e2a3c2dda2a4de02b563349896a0313",
+        "size": [
+          92,
+          24
+        ],
+        "visible_bbox": [
+          0,
+          0,
+          92,
+          24
+        ],
+        "transparent_pixels": 837,
+        "visible_colors": 26,
+        "status_in_supplied_manifest": "approved_visual_reference_runtime_pending"
+      },
+      "decoration/plant": {
+        "sha256": "40554206aa8b5628fa3333d5ea7b512eb0b608b278f3c526cc2381e5a747e0c0",
+        "size": [
+          76,
+          114
+        ],
+        "visible_bbox": [
+          0,
+          0,
+          76,
+          114
+        ],
+        "transparent_pixels": 3209,
+        "visible_colors": 65,
+        "status_in_supplied_manifest": "approved_visual_reference_runtime_pending"
+      },
+      "decoration/floor_lamp": {
+        "sha256": "fa35c2d49757c357983c3db0bbcb24d7308c2dca30d2c1fed6671a808119fba7",
+        "size": [
+          56,
+          174
+        ],
+        "visible_bbox": [
+          0,
+          0,
+          56,
+          174
+        ],
+        "transparent_pixels": 5577,
+        "visible_colors": 42,
+        "status_in_supplied_manifest": "approved_visual_reference_runtime_pending"
+      },
+      "decoration/vintage_figure": {
+        "sha256": "667f11ea32958ea20d0daa38254d189575fd1c8b231581dcb73d58f57dfc8fd2",
+        "size": [
+          42,
+          28
+        ],
+        "visible_bbox": [
+          0,
+          0,
+          42,
+          28
+        ],
+        "transparent_pixels": 454,
+        "visible_colors": 57,
+        "status_in_supplied_manifest": "approved_visual_reference_runtime_pending"
+      },
+      "portraits/roberto": {
+        "sha256": "02cad47108bcc5a67297a579da830fa3fcf51d619997f0bd4d9e7c52216be042",
+        "size": [
+          160,
+          160
+        ],
+        "visible_bbox": [
+          10,
+          4,
+          150,
+          156
+        ],
+        "transparent_pixels": 11246,
+        "visible_colors": 100,
+        "status_in_supplied_manifest": "new_extraction_requires_review"
+      },
+      "portraits/tita": {
+        "sha256": "59c9003c899dec792a6bee1ab03cc1ee63a77113e1b23efc83b4123907d2926b",
+        "size": [
+          160,
+          160
+        ],
+        "visible_bbox": [
+          17,
+          4,
+          143,
+          156
+        ],
+        "transparent_pixels": 11479,
+        "visible_colors": 127,
+        "status_in_supplied_manifest": "new_extraction_requires_review"
+      },
+      "portraits/davi": {
+        "sha256": "858194a019f8e6faa662a17bf93c09660cb306e13a7893c859a910615fb4fa4e",
+        "size": [
+          160,
+          160
+        ],
+        "visible_bbox": [
+          13,
+          4,
+          147,
+          156
+        ],
+        "transparent_pixels": 11353,
+        "visible_colors": 112,
+        "status_in_supplied_manifest": "new_extraction_requires_review"
+      },
+      "portraits/dona_nataliana": {
+        "sha256": "8045f692df4ac7138b3cab0f9a85881a97e7b9a72e3460de08e511bfb4f10826",
+        "size": [
+          160,
+          160
+        ],
+        "visible_bbox": [
+          17,
+          4,
+          143,
+          156
+        ],
+        "transparent_pixels": 11850,
+        "visible_colors": 127,
+        "status_in_supplied_manifest": "new_extraction_requires_review"
+      },
+      "portraits/dona_bia": {
+        "sha256": "1ce6f1b720fbcbe0f30b06c56f4e9ba5da4138dc52132b10e920982a33680691",
+        "size": [
+          160,
+          160
+        ],
+        "visible_bbox": [
+          10,
+          4,
+          150,
+          156
+        ],
+        "transparent_pixels": 9342,
+        "visible_colors": 135,
+        "status_in_supplied_manifest": "new_extraction_requires_review"
+      },
+      "minigames/davi_poster": {
+        "sha256": "8d3a2ec6364c53ffd883cb1d6d5dd2a5a91d37d2c62ab37cb275794026abda41",
+        "size": [
+          288,
+          192
+        ],
+        "visible_bbox": [
+          0,
+          0,
+          288,
+          192
+        ],
+        "transparent_pixels": 0,
+        "visible_colors": 147,
+        "status_in_supplied_manifest": "approved_visual_reference_runtime_pending"
+      },
+      "minigames/nataliana_room": {
+        "sha256": "80b8bacdbf29f2619829c9d30352670eeb8bf2e4a154f2aa9eb509a10214c988",
+        "size": [
+          480,
+          320
+        ],
+        "visible_bbox": [
+          0,
+          0,
+          480,
+          320
+        ],
+        "transparent_pixels": 0,
+        "visible_colors": 159,
+        "status_in_supplied_manifest": "new_crop_requires_review"
+      },
+      "decoration/framed_show_poster": {
+        "sha256": "b4f56610c22ad521df4b8400ef047d62a5fa7c5c3add14c89b0f229844f64837",
+        "size": [
+          58,
+          74
+        ],
+        "visible_bbox": [
+          0,
+          0,
+          58,
+          74
+        ],
+        "transparent_pixels": 0,
+        "visible_colors": 104,
+        "status_in_supplied_manifest": "revised_frame_requires_review"
+      }
+    },
+    "palette_colors": 160,
+    "used_palette_colors": 160,
+    "body_study_assets_not_for_promotion": 3,
+    "v6_asset_hashes": 10,
+    "source_hashes": 6
+  },
+  "art_relationships": {
+    "puzzle_pieces": 6,
+    "puzzle_reassembled_pixels": true,
+    "reward_inset_xywh": [
+      8,
+      23,
+      42,
+      28
+    ],
+    "reward_inset_pixel_match": true,
+    "search_targets": {
+      "lantern": {
+        "normalized": [
+          0.09523809523809523,
+          0.3357142857142857,
+          0.22380952380952382,
+          0.5357142857142857
+        ],
+        "raster_xywh": [
+          45.71428571428571,
+          107.42857142857142,
+          107.42857142857143,
+          171.42857142857142
+        ]
+      },
+      "book": {
+        "normalized": [
+          0.319047619047619,
+          0.5071428571428571,
+          0.3404761904761905,
+          0.2857142857142857
+        ],
+        "raster_xywh": [
+          153.14285714285714,
+          162.28571428571428,
+          163.42857142857144,
+          91.42857142857142
+        ]
+      },
+      "magnifying_glass": {
+        "normalized": [
+          0.6904761904761905,
+          0.6714285714285714,
+          0.2619047619047619,
+          0.2785714285714286
+        ],
+        "raster_xywh": [
+          331.42857142857144,
+          214.85714285714283,
+          125.71428571428572,
+          89.14285714285714
+        ]
+      }
+    },
+    "search_normalized_non_overlap": true,
+    "nearest_2x_preview_pixel_replication": true,
+    "search_crop_source_size": [
+      420,
+      280
+    ],
+    "search_raster_size": [
+      480,
+      320
+    ]
+  },
+  "replays": [
+    {
+      "seconds": {
+        "reference_v6/build.py": 1.487,
+        "build.py": 3.237
+      },
+      "candidate_hashes": 14,
+      "v6_hashes": 10,
+      "preview_hashes": 6,
+      "manifests_equal_as_json": true
+    },
+    {
+      "seconds": {
+        "reference_v6/build.py": 1.39,
+        "build.py": 3.224
+      },
+      "candidate_hashes": 14,
+      "v6_hashes": 10,
+      "preview_hashes": 6,
+      "manifests_equal_as_json": true
+    }
+  ],
+  "godot": {
+    "status": "render_passed",
+    "asset_count_expected": 14,
+    "engine_expected": "4.7.2.stable.official.ed1daf0bf",
+    "actual_render": {
+      "status": "passed",
+      "verification": {
+        "asset_count": 14,
+        "assets": [
+          {
+            "has_mipmaps": false,
+            "import_parameters": {
+              "compress/mode": 0,
+              "detect_3d/compress_to": 0,
+              "mipmaps/generate": false,
+              "mipmaps/limit": -1,
+              "process/fix_alpha_border": false,
+              "process/premult_alpha": false,
+              "process/size_limit": 0
+            },
+            "imported_dimensions": [
+              92,
+              24
+            ],
+            "imported_rgba_sha256": "6f190155c7fe9ae1e3e2558d9390b2f8d4248fb207eb2ef1a248954a46c3896a",
+            "nearest_filter_configured": true,
+            "path": "assets/decoration/fixed_shelf.png",
+            "rendered": {
+              "alpha_pixels_checked": 8832,
+              "dimensions": [
+                184,
+                48
+              ],
+              "mismatch_pixels": 0,
+              "nearest": true,
+              "opaque_pixels_checked": 5484,
+              "scale": 2
+            },
+            "rgba_exact": true,
+            "source_dimensions": [
+              92,
+              24
+            ],
+            "source_rgba_sha256": "6f190155c7fe9ae1e3e2558d9390b2f8d4248fb207eb2ef1a248954a46c3896a",
+            "source_sha256": "8f1c47403021daf0303346a1a88947bb9e2a3c2dda2a4de02b563349896a0313",
+            "texture_type": "CompressedTexture2D"
+          },
+          {
+            "has_mipmaps": false,
+            "import_parameters": {
+              "compress/mode": 0,
+              "detect_3d/compress_to": 0,
+              "mipmaps/generate": false,
+              "mipmaps/limit": -1,
+              "process/fix_alpha_border": false,
+              "process/premult_alpha": false,
+              "process/size_limit": 0
+            },
+            "imported_dimensions": [
+              56,
+              174
+            ],
+            "imported_rgba_sha256": "b186214a15ae698a3617c024814b4569f7b3257bb7acb9ef107a1fb12d909502",
+            "nearest_filter_configured": true,
+            "path": "assets/decoration/floor_lamp.png",
+            "rendered": {
+              "alpha_pixels_checked": 38976,
+              "dimensions": [
+                112,
+                348
+              ],
+              "mismatch_pixels": 0,
+              "nearest": true,
+              "opaque_pixels_checked": 16668,
+              "scale": 2
+            },
+            "rgba_exact": true,
+            "source_dimensions": [
+              56,
+              174
+            ],
+            "source_rgba_sha256": "b186214a15ae698a3617c024814b4569f7b3257bb7acb9ef107a1fb12d909502",
+            "source_sha256": "fa35c2d49757c357983c3db0bbcb24d7308c2dca30d2c1fed6671a808119fba7",
+            "texture_type": "CompressedTexture2D"
+          },
+          {
+            "has_mipmaps": false,
+            "import_parameters": {
+              "compress/mode": 0,
+              "detect_3d/compress_to": 0,
+              "mipmaps/generate": false,
+              "mipmaps/limit": -1,
+              "process/fix_alpha_border": false,
+              "process/premult_alpha": false,
+              "process/size_limit": 0
+            },
+            "imported_dimensions": [
+              58,
+              74
+            ],
+            "imported_rgba_sha256": "5fa35c69bdb27cdcc446c7bbd8b79e24e64c6c89c19d917397a7357936fb7313",
+            "nearest_filter_configured": true,
+            "path": "assets/decoration/framed_show_poster.png",
+            "rendered": {
+              "alpha_pixels_checked": 17168,
+              "dimensions": [
+                116,
+                148
+              ],
+              "mismatch_pixels": 0,
+              "nearest": true,
+              "opaque_pixels_checked": 17168,
+              "scale": 2
+            },
+            "rgba_exact": true,
+            "source_dimensions": [
+              58,
+              74
+            ],
+            "source_rgba_sha256": "5fa35c69bdb27cdcc446c7bbd8b79e24e64c6c89c19d917397a7357936fb7313",
+            "source_sha256": "b4f56610c22ad521df4b8400ef047d62a5fa7c5c3add14c89b0f229844f64837",
+            "texture_type": "CompressedTexture2D"
+          },
+          {
+            "has_mipmaps": false,
+            "import_parameters": {
+              "compress/mode": 0,
+              "detect_3d/compress_to": 0,
+              "mipmaps/generate": false,
+              "mipmaps/limit": -1,
+              "process/fix_alpha_border": false,
+              "process/premult_alpha": false,
+              "process/size_limit": 0
+            },
+            "imported_dimensions": [
+              76,
+              114
+            ],
+            "imported_rgba_sha256": "7053b00a84ad4542fa8808d15c883dec2bcc50a5509f055b0e0e501bfb6cd232",
+            "nearest_filter_configured": true,
+            "path": "assets/decoration/plant.png",
+            "rendered": {
+              "alpha_pixels_checked": 34656,
+              "dimensions": [
+                152,
+                228
+              ],
+              "mismatch_pixels": 0,
+              "nearest": true,
+              "opaque_pixels_checked": 21820,
+              "scale": 2
+            },
+            "rgba_exact": true,
+            "source_dimensions": [
+              76,
+              114
+            ],
+            "source_rgba_sha256": "7053b00a84ad4542fa8808d15c883dec2bcc50a5509f055b0e0e501bfb6cd232",
+            "source_sha256": "40554206aa8b5628fa3333d5ea7b512eb0b608b278f3c526cc2381e5a747e0c0",
+            "texture_type": "CompressedTexture2D"
+          },
+          {
+            "has_mipmaps": false,
+            "import_parameters": {
+              "compress/mode": 0,
+              "detect_3d/compress_to": 0,
+              "mipmaps/generate": false,
+              "mipmaps/limit": -1,
+              "process/fix_alpha_border": false,
+              "process/premult_alpha": false,
+              "process/size_limit": 0
+            },
+            "imported_dimensions": [
+              360,
+              360
+            ],
+            "imported_rgba_sha256": "6bcb012fcfe108fef6dbad4ab91e0f2a9702fdc9ca855057c38b5660f821094d",
+            "nearest_filter_configured": true,
+            "path": "assets/decoration/room.png",
+            "rendered": {
+              "alpha_pixels_checked": 518400,
+              "dimensions": [
+                720,
+                720
+              ],
+              "mismatch_pixels": 0,
+              "nearest": true,
+              "opaque_pixels_checked": 518400,
+              "scale": 2
+            },
+            "rgba_exact": true,
+            "source_dimensions": [
+              360,
+              360
+            ],
+            "source_rgba_sha256": "6bcb012fcfe108fef6dbad4ab91e0f2a9702fdc9ca855057c38b5660f821094d",
+            "source_sha256": "e9a168d52c0678f8b8ab93479253ccc128c86306e2464ab02673f1a212cc30ea",
+            "texture_type": "CompressedTexture2D"
+          },
+          {
+            "has_mipmaps": false,
+            "import_parameters": {
+              "compress/mode": 0,
+              "detect_3d/compress_to": 0,
+              "mipmaps/generate": false,
+              "mipmaps/limit": -1,
+              "process/fix_alpha_border": false,
+              "process/premult_alpha": false,
+              "process/size_limit": 0
+            },
+            "imported_dimensions": [
+              240,
+              108
+            ],
+            "imported_rgba_sha256": "10e1be980e77be308b13c9c9eb08c3d08cb8a8fcaf7386efdc2d6d0f806803eb",
+            "nearest_filter_configured": true,
+            "path": "assets/decoration/sofa.png",
+            "rendered": {
+              "alpha_pixels_checked": 103680,
+              "dimensions": [
+                480,
+                216
+              ],
+              "mismatch_pixels": 0,
+              "nearest": true,
+              "opaque_pixels_checked": 83536,
+              "scale": 2
+            },
+            "rgba_exact": true,
+            "source_dimensions": [
+              240,
+              108
+            ],
+            "source_rgba_sha256": "10e1be980e77be308b13c9c9eb08c3d08cb8a8fcaf7386efdc2d6d0f806803eb",
+            "source_sha256": "4058dc3b57a0457c9cfb9b647ee58aef6dc0422896645674fc2f2078022db776",
+            "texture_type": "CompressedTexture2D"
+          },
+          {
+            "has_mipmaps": false,
+            "import_parameters": {
+              "compress/mode": 0,
+              "detect_3d/compress_to": 0,
+              "mipmaps/generate": false,
+              "mipmaps/limit": -1,
+              "process/fix_alpha_border": false,
+              "process/premult_alpha": false,
+              "process/size_limit": 0
+            },
+            "imported_dimensions": [
+              42,
+              28
+            ],
+            "imported_rgba_sha256": "4afeaa68780b29df2bb41f7e5a998beffb1f470c958c7e3688d635bd8879b380",
+            "nearest_filter_configured": true,
+            "path": "assets/decoration/vintage_figure.png",
+            "rendered": {
+              "alpha_pixels_checked": 4704,
+              "dimensions": [
+                84,
+                56
+              ],
+              "mismatch_pixels": 0,
+              "nearest": true,
+              "opaque_pixels_checked": 2888,
+              "scale": 2
+            },
+            "rgba_exact": true,
+            "source_dimensions": [
+              42,
+              28
+            ],
+            "source_rgba_sha256": "4afeaa68780b29df2bb41f7e5a998beffb1f470c958c7e3688d635bd8879b380",
+            "source_sha256": "667f11ea32958ea20d0daa38254d189575fd1c8b231581dcb73d58f57dfc8fd2",
+            "texture_type": "CompressedTexture2D"
+          },
+          {
+            "has_mipmaps": false,
+            "import_parameters": {
+              "compress/mode": 0,
+              "detect_3d/compress_to": 0,
+              "mipmaps/generate": false,
+              "mipmaps/limit": -1,
+              "process/fix_alpha_border": false,
+              "process/premult_alpha": false,
+              "process/size_limit": 0
+            },
+            "imported_dimensions": [
+              288,
+              192
+            ],
+            "imported_rgba_sha256": "27653fc683ae75188fcc0618e46d6aed723bac078cd8154dd1da9307309230c8",
+            "nearest_filter_configured": true,
+            "path": "assets/minigames/davi_poster.png",
+            "rendered": {
+              "alpha_pixels_checked": 221184,
+              "dimensions": [
+                576,
+                384
+              ],
+              "mismatch_pixels": 0,
+              "nearest": true,
+              "opaque_pixels_checked": 221184,
+              "scale": 2
+            },
+            "rgba_exact": true,
+            "source_dimensions": [
+              288,
+              192
+            ],
+            "source_rgba_sha256": "27653fc683ae75188fcc0618e46d6aed723bac078cd8154dd1da9307309230c8",
+            "source_sha256": "8d3a2ec6364c53ffd883cb1d6d5dd2a5a91d37d2c62ab37cb275794026abda41",
+            "texture_type": "CompressedTexture2D"
+          },
+          {
+            "has_mipmaps": false,
+            "import_parameters": {
+              "compress/mode": 0,
+              "detect_3d/compress_to": 0,
+              "mipmaps/generate": false,
+              "mipmaps/limit": -1,
+              "process/fix_alpha_border": false,
+              "process/premult_alpha": false,
+              "process/size_limit": 0
+            },
+            "imported_dimensions": [
+              480,
+              320
+            ],
+            "imported_rgba_sha256": "88bfefac16678408b59f694a72a94809983cd974740ad228eddff18ec60b1b65",
+            "nearest_filter_configured": true,
+            "path": "assets/minigames/nataliana_room.png",
+            "rendered": {
+              "alpha_pixels_checked": 614400,
+              "dimensions": [
+                960,
+                640
+              ],
+              "mismatch_pixels": 0,
+              "nearest": true,
+              "opaque_pixels_checked": 614400,
+              "scale": 2
+            },
+            "rgba_exact": true,
+            "source_dimensions": [
+              480,
+              320
+            ],
+            "source_rgba_sha256": "88bfefac16678408b59f694a72a94809983cd974740ad228eddff18ec60b1b65",
+            "source_sha256": "80b8bacdbf29f2619829c9d30352670eeb8bf2e4a154f2aa9eb509a10214c988",
+            "texture_type": "CompressedTexture2D"
+          },
+          {
+            "has_mipmaps": false,
+            "import_parameters": {
+              "compress/mode": 0,
+              "detect_3d/compress_to": 0,
+              "mipmaps/generate": false,
+              "mipmaps/limit": -1,
+              "process/fix_alpha_border": false,
+              "process/premult_alpha": false,
+              "process/size_limit": 0
+            },
+            "imported_dimensions": [
+              160,
+              160
+            ],
+            "imported_rgba_sha256": "fdc111a59f002e1820ff3f696b9c20b760f38147b58f4016bc186bf57c65733b",
+            "nearest_filter_configured": true,
+            "path": "assets/portraits/davi.png",
+            "rendered": {
+              "alpha_pixels_checked": 102400,
+              "dimensions": [
+                320,
+                320
+              ],
+              "mismatch_pixels": 0,
+              "nearest": true,
+              "opaque_pixels_checked": 56988,
+              "scale": 2
+            },
+            "rgba_exact": true,
+            "source_dimensions": [
+              160,
+              160
+            ],
+            "source_rgba_sha256": "fdc111a59f002e1820ff3f696b9c20b760f38147b58f4016bc186bf57c65733b",
+            "source_sha256": "858194a019f8e6faa662a17bf93c09660cb306e13a7893c859a910615fb4fa4e",
+            "texture_type": "CompressedTexture2D"
+          },
+          {
+            "has_mipmaps": false,
+            "import_parameters": {
+              "compress/mode": 0,
+              "detect_3d/compress_to": 0,
+              "mipmaps/generate": false,
+              "mipmaps/limit": -1,
+              "process/fix_alpha_border": false,
+              "process/premult_alpha": false,
+              "process/size_limit": 0
+            },
+            "imported_dimensions": [
+              160,
+              160
+            ],
+            "imported_rgba_sha256": "9879ab0c1489e2ae93f6bce93dc36f34ef5d74cad8f8e0e53ad0b80a70847cff",
+            "nearest_filter_configured": true,
+            "path": "assets/portraits/dona_bia.png",
+            "rendered": {
+              "alpha_pixels_checked": 102400,
+              "dimensions": [
+                320,
+                320
+              ],
+              "mismatch_pixels": 0,
+              "nearest": true,
+              "opaque_pixels_checked": 65032,
+              "scale": 2
+            },
+            "rgba_exact": true,
+            "source_dimensions": [
+              160,
+              160
+            ],
+            "source_rgba_sha256": "9879ab0c1489e2ae93f6bce93dc36f34ef5d74cad8f8e0e53ad0b80a70847cff",
+            "source_sha256": "1ce6f1b720fbcbe0f30b06c56f4e9ba5da4138dc52132b10e920982a33680691",
+            "texture_type": "CompressedTexture2D"
+          },
+          {
+            "has_mipmaps": false,
+            "import_parameters": {
+              "compress/mode": 0,
+              "detect_3d/compress_to": 0,
+              "mipmaps/generate": false,
+              "mipmaps/limit": -1,
+              "process/fix_alpha_border": false,
+              "process/premult_alpha": false,
+              "process/size_limit": 0
+            },
+            "imported_dimensions": [
+              160,
+              160
+            ],
+            "imported_rgba_sha256": "1f0d8d1fa853dc2969935eaada3f9f543abce9746f856c5ac5aa9c6314c5add9",
+            "nearest_filter_configured": true,
+            "path": "assets/portraits/dona_nataliana.png",
+            "rendered": {
+              "alpha_pixels_checked": 102400,
+              "dimensions": [
+                320,
+                320
+              ],
+              "mismatch_pixels": 0,
+              "nearest": true,
+              "opaque_pixels_checked": 55000,
+              "scale": 2
+            },
+            "rgba_exact": true,
+            "source_dimensions": [
+              160,
+              160
+            ],
+            "source_rgba_sha256": "1f0d8d1fa853dc2969935eaada3f9f543abce9746f856c5ac5aa9c6314c5add9",
+            "source_sha256": "8045f692df4ac7138b3cab0f9a85881a97e7b9a72e3460de08e511bfb4f10826",
+            "texture_type": "CompressedTexture2D"
+          },
+          {
+            "has_mipmaps": false,
+            "import_parameters": {
+              "compress/mode": 0,
+              "detect_3d/compress_to": 0,
+              "mipmaps/generate": false,
+              "mipmaps/limit": -1,
+              "process/fix_alpha_border": false,
+              "process/premult_alpha": false,
+              "process/size_limit": 0
+            },
+            "imported_dimensions": [
+              160,
+              160
+            ],
+            "imported_rgba_sha256": "082dc8793b9e059bead6a851bc2ebfd307010d099c89bf820bd50ff02d9361a3",
+            "nearest_filter_configured": true,
+            "path": "assets/portraits/roberto.png",
+            "rendered": {
+              "alpha_pixels_checked": 102400,
+              "dimensions": [
+                320,
+                320
+              ],
+              "mismatch_pixels": 0,
+              "nearest": true,
+              "opaque_pixels_checked": 57416,
+              "scale": 2
+            },
+            "rgba_exact": true,
+            "source_dimensions": [
+              160,
+              160
+            ],
+            "source_rgba_sha256": "082dc8793b9e059bead6a851bc2ebfd307010d099c89bf820bd50ff02d9361a3",
+            "source_sha256": "02cad47108bcc5a67297a579da830fa3fcf51d619997f0bd4d9e7c52216be042",
+            "texture_type": "CompressedTexture2D"
+          },
+          {
+            "has_mipmaps": false,
+            "import_parameters": {
+              "compress/mode": 0,
+              "detect_3d/compress_to": 0,
+              "mipmaps/generate": false,
+              "mipmaps/limit": -1,
+              "process/fix_alpha_border": false,
+              "process/premult_alpha": false,
+              "process/size_limit": 0
+            },
+            "imported_dimensions": [
+              160,
+              160
+            ],
+            "imported_rgba_sha256": "181d2cfcee885db10bccd304cc6e2eb2e2d8078445e1b30a46de15303e1b49c3",
+            "nearest_filter_configured": true,
+            "path": "assets/portraits/tita.png",
+            "rendered": {
+              "alpha_pixels_checked": 102400,
+              "dimensions": [
+                320,
+                320
+              ],
+              "mismatch_pixels": 0,
+              "nearest": true,
+              "opaque_pixels_checked": 56484,
+              "scale": 2
+            },
+            "rgba_exact": true,
+            "source_dimensions": [
+              160,
+              160
+            ],
+            "source_rgba_sha256": "181d2cfcee885db10bccd304cc6e2eb2e2d8078445e1b30a46de15303e1b49c3",
+            "source_sha256": "59c9003c899dec792a6bee1ab03cc1ee63a77113e1b23efc83b4123907d2926b",
+            "texture_type": "CompressedTexture2D"
+          }
+        ],
+        "canvas_default_nearest": true,
+        "display_driver": "X11",
+        "engine": "4.7.2-stable (official)",
+        "errors": [],
+        "explicit_nearest_filter": true,
+        "mode": "render",
+        "passed": true,
+        "rendering_driver_actual": "opengl3",
+        "rendering_method_actual": "gl_compatibility",
+        "rendering_method_config": "gl_compatibility",
+        "video_adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+        "video_adapter_api_version": "4.5 (Core Profile) Mesa 25.0.7-2+deb13u1",
+        "video_adapter_vendor": "Mesa",
+        "exit_code": 0,
+        "engine_errors": []
+      }
+    },
+    "errors": [],
+    "engine_actual": "4.7.2.stable.official.ed1daf0bf",
+    "import_exit_code": 0,
+    "import_errors": [],
+    "import_verification": {
+      "asset_count": 14,
+      "assets": [
+        {
+          "has_mipmaps": false,
+          "import_parameters": {
+            "compress/mode": 0,
+            "detect_3d/compress_to": 0,
+            "mipmaps/generate": false,
+            "mipmaps/limit": -1,
+            "process/fix_alpha_border": false,
+            "process/premult_alpha": false,
+            "process/size_limit": 0
+          },
+          "imported_dimensions": [
+            92,
+            24
+          ],
+          "imported_rgba_sha256": "6f190155c7fe9ae1e3e2558d9390b2f8d4248fb207eb2ef1a248954a46c3896a",
+          "nearest_filter_configured": true,
+          "path": "assets/decoration/fixed_shelf.png",
+          "rgba_exact": true,
+          "source_dimensions": [
+            92,
+            24
+          ],
+          "source_rgba_sha256": "6f190155c7fe9ae1e3e2558d9390b2f8d4248fb207eb2ef1a248954a46c3896a",
+          "source_sha256": "8f1c47403021daf0303346a1a88947bb9e2a3c2dda2a4de02b563349896a0313",
+          "texture_type": "CompressedTexture2D"
+        },
+        {
+          "has_mipmaps": false,
+          "import_parameters": {
+            "compress/mode": 0,
+            "detect_3d/compress_to": 0,
+            "mipmaps/generate": false,
+            "mipmaps/limit": -1,
+            "process/fix_alpha_border": false,
+            "process/premult_alpha": false,
+            "process/size_limit": 0
+          },
+          "imported_dimensions": [
+            56,
+            174
+          ],
+          "imported_rgba_sha256": "b186214a15ae698a3617c024814b4569f7b3257bb7acb9ef107a1fb12d909502",
+          "nearest_filter_configured": true,
+          "path": "assets/decoration/floor_lamp.png",
+          "rgba_exact": true,
+          "source_dimensions": [
+            56,
+            174
+          ],
+          "source_rgba_sha256": "b186214a15ae698a3617c024814b4569f7b3257bb7acb9ef107a1fb12d909502",
+          "source_sha256": "fa35c2d49757c357983c3db0bbcb24d7308c2dca30d2c1fed6671a808119fba7",
+          "texture_type": "CompressedTexture2D"
+        },
+        {
+          "has_mipmaps": false,
+          "import_parameters": {
+            "compress/mode": 0,
+            "detect_3d/compress_to": 0,
+            "mipmaps/generate": false,
+            "mipmaps/limit": -1,
+            "process/fix_alpha_border": false,
+            "process/premult_alpha": false,
+            "process/size_limit": 0
+          },
+          "imported_dimensions": [
+            58,
+            74
+          ],
+          "imported_rgba_sha256": "5fa35c69bdb27cdcc446c7bbd8b79e24e64c6c89c19d917397a7357936fb7313",
+          "nearest_filter_configured": true,
+          "path": "assets/decoration/framed_show_poster.png",
+          "rgba_exact": true,
+          "source_dimensions": [
+            58,
+            74
+          ],
+          "source_rgba_sha256": "5fa35c69bdb27cdcc446c7bbd8b79e24e64c6c89c19d917397a7357936fb7313",
+          "source_sha256": "b4f56610c22ad521df4b8400ef047d62a5fa7c5c3add14c89b0f229844f64837",
+          "texture_type": "CompressedTexture2D"
+        },
+        {
+          "has_mipmaps": false,
+          "import_parameters": {
+            "compress/mode": 0,
+            "detect_3d/compress_to": 0,
+            "mipmaps/generate": false,
+            "mipmaps/limit": -1,
+            "process/fix_alpha_border": false,
+            "process/premult_alpha": false,
+            "process/size_limit": 0
+          },
+          "imported_dimensions": [
+            76,
+            114
+          ],
+          "imported_rgba_sha256": "7053b00a84ad4542fa8808d15c883dec2bcc50a5509f055b0e0e501bfb6cd232",
+          "nearest_filter_configured": true,
+          "path": "assets/decoration/plant.png",
+          "rgba_exact": true,
+          "source_dimensions": [
+            76,
+            114
+          ],
+          "source_rgba_sha256": "7053b00a84ad4542fa8808d15c883dec2bcc50a5509f055b0e0e501bfb6cd232",
+          "source_sha256": "40554206aa8b5628fa3333d5ea7b512eb0b608b278f3c526cc2381e5a747e0c0",
+          "texture_type": "CompressedTexture2D"
+        },
+        {
+          "has_mipmaps": false,
+          "import_parameters": {
+            "compress/mode": 0,
+            "detect_3d/compress_to": 0,
+            "mipmaps/generate": false,
+            "mipmaps/limit": -1,
+            "process/fix_alpha_border": false,
+            "process/premult_alpha": false,
+            "process/size_limit": 0
+          },
+          "imported_dimensions": [
+            360,
+            360
+          ],
+          "imported_rgba_sha256": "6bcb012fcfe108fef6dbad4ab91e0f2a9702fdc9ca855057c38b5660f821094d",
+          "nearest_filter_configured": true,
+          "path": "assets/decoration/room.png",
+          "rgba_exact": true,
+          "source_dimensions": [
+            360,
+            360
+          ],
+          "source_rgba_sha256": "6bcb012fcfe108fef6dbad4ab91e0f2a9702fdc9ca855057c38b5660f821094d",
+          "source_sha256": "e9a168d52c0678f8b8ab93479253ccc128c86306e2464ab02673f1a212cc30ea",
+          "texture_type": "CompressedTexture2D"
+        },
+        {
+          "has_mipmaps": false,
+          "import_parameters": {
+            "compress/mode": 0,
+            "detect_3d/compress_to": 0,
+            "mipmaps/generate": false,
+            "mipmaps/limit": -1,
+            "process/fix_alpha_border": false,
+            "process/premult_alpha": false,
+            "process/size_limit": 0
+          },
+          "imported_dimensions": [
+            240,
+            108
+          ],
+          "imported_rgba_sha256": "10e1be980e77be308b13c9c9eb08c3d08cb8a8fcaf7386efdc2d6d0f806803eb",
+          "nearest_filter_configured": true,
+          "path": "assets/decoration/sofa.png",
+          "rgba_exact": true,
+          "source_dimensions": [
+            240,
+            108
+          ],
+          "source_rgba_sha256": "10e1be980e77be308b13c9c9eb08c3d08cb8a8fcaf7386efdc2d6d0f806803eb",
+          "source_sha256": "4058dc3b57a0457c9cfb9b647ee58aef6dc0422896645674fc2f2078022db776",
+          "texture_type": "CompressedTexture2D"
+        },
+        {
+          "has_mipmaps": false,
+          "import_parameters": {
+            "compress/mode": 0,
+            "detect_3d/compress_to": 0,
+            "mipmaps/generate": false,
+            "mipmaps/limit": -1,
+            "process/fix_alpha_border": false,
+            "process/premult_alpha": false,
+            "process/size_limit": 0
+          },
+          "imported_dimensions": [
+            42,
+            28
+          ],
+          "imported_rgba_sha256": "4afeaa68780b29df2bb41f7e5a998beffb1f470c958c7e3688d635bd8879b380",
+          "nearest_filter_configured": true,
+          "path": "assets/decoration/vintage_figure.png",
+          "rgba_exact": true,
+          "source_dimensions": [
+            42,
+            28
+          ],
+          "source_rgba_sha256": "4afeaa68780b29df2bb41f7e5a998beffb1f470c958c7e3688d635bd8879b380",
+          "source_sha256": "667f11ea32958ea20d0daa38254d189575fd1c8b231581dcb73d58f57dfc8fd2",
+          "texture_type": "CompressedTexture2D"
+        },
+        {
+          "has_mipmaps": false,
+          "import_parameters": {
+            "compress/mode": 0,
+            "detect_3d/compress_to": 0,
+            "mipmaps/generate": false,
+            "mipmaps/limit": -1,
+            "process/fix_alpha_border": false,
+            "process/premult_alpha": false,
+            "process/size_limit": 0
+          },
+          "imported_dimensions": [
+            288,
+            192
+          ],
+          "imported_rgba_sha256": "27653fc683ae75188fcc0618e46d6aed723bac078cd8154dd1da9307309230c8",
+          "nearest_filter_configured": true,
+          "path": "assets/minigames/davi_poster.png",
+          "rgba_exact": true,
+          "source_dimensions": [
+            288,
+            192
+          ],
+          "source_rgba_sha256": "27653fc683ae75188fcc0618e46d6aed723bac078cd8154dd1da9307309230c8",
+          "source_sha256": "8d3a2ec6364c53ffd883cb1d6d5dd2a5a91d37d2c62ab37cb275794026abda41",
+          "texture_type": "CompressedTexture2D"
+        },
+        {
+          "has_mipmaps": false,
+          "import_parameters": {
+            "compress/mode": 0,
+            "detect_3d/compress_to": 0,
+            "mipmaps/generate": false,
+            "mipmaps/limit": -1,
+            "process/fix_alpha_border": false,
+            "process/premult_alpha": false,
+            "process/size_limit": 0
+          },
+          "imported_dimensions": [
+            480,
+            320
+          ],
+          "imported_rgba_sha256": "88bfefac16678408b59f694a72a94809983cd974740ad228eddff18ec60b1b65",
+          "nearest_filter_configured": true,
+          "path": "assets/minigames/nataliana_room.png",
+          "rgba_exact": true,
+          "source_dimensions": [
+            480,
+            320
+          ],
+          "source_rgba_sha256": "88bfefac16678408b59f694a72a94809983cd974740ad228eddff18ec60b1b65",
+          "source_sha256": "80b8bacdbf29f2619829c9d30352670eeb8bf2e4a154f2aa9eb509a10214c988",
+          "texture_type": "CompressedTexture2D"
+        },
+        {
+          "has_mipmaps": false,
+          "import_parameters": {
+            "compress/mode": 0,
+            "detect_3d/compress_to": 0,
+            "mipmaps/generate": false,
+            "mipmaps/limit": -1,
+            "process/fix_alpha_border": false,
+            "process/premult_alpha": false,
+            "process/size_limit": 0
+          },
+          "imported_dimensions": [
+            160,
+            160
+          ],
+          "imported_rgba_sha256": "fdc111a59f002e1820ff3f696b9c20b760f38147b58f4016bc186bf57c65733b",
+          "nearest_filter_configured": true,
+          "path": "assets/portraits/davi.png",
+          "rgba_exact": true,
+          "source_dimensions": [
+            160,
+            160
+          ],
+          "source_rgba_sha256": "fdc111a59f002e1820ff3f696b9c20b760f38147b58f4016bc186bf57c65733b",
+          "source_sha256": "858194a019f8e6faa662a17bf93c09660cb306e13a7893c859a910615fb4fa4e",
+          "texture_type": "CompressedTexture2D"
+        },
+        {
+          "has_mipmaps": false,
+          "import_parameters": {
+            "compress/mode": 0,
+            "detect_3d/compress_to": 0,
+            "mipmaps/generate": false,
+            "mipmaps/limit": -1,
+            "process/fix_alpha_border": false,
+            "process/premult_alpha": false,
+            "process/size_limit": 0
+          },
+          "imported_dimensions": [
+            160,
+            160
+          ],
+          "imported_rgba_sha256": "9879ab0c1489e2ae93f6bce93dc36f34ef5d74cad8f8e0e53ad0b80a70847cff",
+          "nearest_filter_configured": true,
+          "path": "assets/portraits/dona_bia.png",
+          "rgba_exact": true,
+          "source_dimensions": [
+            160,
+            160
+          ],
+          "source_rgba_sha256": "9879ab0c1489e2ae93f6bce93dc36f34ef5d74cad8f8e0e53ad0b80a70847cff",
+          "source_sha256": "1ce6f1b720fbcbe0f30b06c56f4e9ba5da4138dc52132b10e920982a33680691",
+          "texture_type": "CompressedTexture2D"
+        },
+        {
+          "has_mipmaps": false,
+          "import_parameters": {
+            "compress/mode": 0,
+            "detect_3d/compress_to": 0,
+            "mipmaps/generate": false,
+            "mipmaps/limit": -1,
+            "process/fix_alpha_border": false,
+            "process/premult_alpha": false,
+            "process/size_limit": 0
+          },
+          "imported_dimensions": [
+            160,
+            160
+          ],
+          "imported_rgba_sha256": "1f0d8d1fa853dc2969935eaada3f9f543abce9746f856c5ac5aa9c6314c5add9",
+          "nearest_filter_configured": true,
+          "path": "assets/portraits/dona_nataliana.png",
+          "rgba_exact": true,
+          "source_dimensions": [
+            160,
+            160
+          ],
+          "source_rgba_sha256": "1f0d8d1fa853dc2969935eaada3f9f543abce9746f856c5ac5aa9c6314c5add9",
+          "source_sha256": "8045f692df4ac7138b3cab0f9a85881a97e7b9a72e3460de08e511bfb4f10826",
+          "texture_type": "CompressedTexture2D"
+        },
+        {
+          "has_mipmaps": false,
+          "import_parameters": {
+            "compress/mode": 0,
+            "detect_3d/compress_to": 0,
+            "mipmaps/generate": false,
+            "mipmaps/limit": -1,
+            "process/fix_alpha_border": false,
+            "process/premult_alpha": false,
+            "process/size_limit": 0
+          },
+          "imported_dimensions": [
+            160,
+            160
+          ],
+          "imported_rgba_sha256": "082dc8793b9e059bead6a851bc2ebfd307010d099c89bf820bd50ff02d9361a3",
+          "nearest_filter_configured": true,
+          "path": "assets/portraits/roberto.png",
+          "rgba_exact": true,
+          "source_dimensions": [
+            160,
+            160
+          ],
+          "source_rgba_sha256": "082dc8793b9e059bead6a851bc2ebfd307010d099c89bf820bd50ff02d9361a3",
+          "source_sha256": "02cad47108bcc5a67297a579da830fa3fcf51d619997f0bd4d9e7c52216be042",
+          "texture_type": "CompressedTexture2D"
+        },
+        {
+          "has_mipmaps": false,
+          "import_parameters": {
+            "compress/mode": 0,
+            "detect_3d/compress_to": 0,
+            "mipmaps/generate": false,
+            "mipmaps/limit": -1,
+            "process/fix_alpha_border": false,
+            "process/premult_alpha": false,
+            "process/size_limit": 0
+          },
+          "imported_dimensions": [
+            160,
+            160
+          ],
+          "imported_rgba_sha256": "181d2cfcee885db10bccd304cc6e2eb2e2d8078445e1b30a46de15303e1b49c3",
+          "nearest_filter_configured": true,
+          "path": "assets/portraits/tita.png",
+          "rgba_exact": true,
+          "source_dimensions": [
+            160,
+            160
+          ],
+          "source_rgba_sha256": "181d2cfcee885db10bccd304cc6e2eb2e2d8078445e1b30a46de15303e1b49c3",
+          "source_sha256": "59c9003c899dec792a6bee1ab03cc1ee63a77113e1b23efc83b4123907d2926b",
+          "texture_type": "CompressedTexture2D"
+        }
+      ],
+      "canvas_default_nearest": true,
+      "display_driver": "headless",
+      "engine": "4.7.2-stable (official)",
+      "errors": [],
+      "explicit_nearest_filter": true,
+      "mode": "import",
+      "passed": true,
+      "rendering_method_config": "gl_compatibility",
+      "exit_code": 0,
+      "engine_errors": []
+    }
+  },
+  "render_summary": {
+    "alpha_pixels_checked": 2074000,
+    "opaque_rgb_pixels_checked": 1792468,
+    "mismatch_pixels": 0
+  },
+  "provenance": {
+    "provider": "ChatGPT image generation; source PNGs retained",
+    "model_version_and_seed": "unavailable",
+    "commercial_terms_review": "general provider terms checked; specific rights clearance pending",
+    "palette_status": "candidate_not_frozen",
+    "art_status": "review_candidate_not_runtime_approved"
+  }
+}

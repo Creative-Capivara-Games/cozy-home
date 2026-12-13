@@ -1,0 +1,22 @@
+; Standalone asset review project. Copied to a disposable directory by the validator.
+config_version=5
+
+[application]
+config/name="Cozy Home CH-06E import review"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/canvas_textures/default_texture_filter=0
+
+[importer_defaults]
+texture={
+"compress/mode": 0,
+"detect_3d/compress_to": 0,
+"mipmaps/generate": false,
+"mipmaps/limit": -1,
+"process/fix_alpha_border": false,
+"process/premult_alpha": false,
+"process/size_limit": 0
+}

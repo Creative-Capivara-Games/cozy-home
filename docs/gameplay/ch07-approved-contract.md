@@ -1,0 +1,13 @@
+# CH-07 — approved audio direction and integration contract
+
+Status: owner accepted the V1 theme and seven SFX as audition candidates, and approved the architectural direction. Device listening, production promotion and runtime integration remain pending. [Issue #7](https://github.com/Creative-Capivara-Games/cozy-home/issues/7).
+
+- Selected audition A is the original A.9 direction C, Cozy Retro Hybrid. Retain 96 BPM, original eight-bar melody, synthesized flute, guitar plucks, bass and restrained syncopation. V1 extends the arrangement to 80 seconds (A–B–A'–C). One loop and seven cues only.
+- Preserve canonical review package and reproducible generators, source/manifest hashes, provenance, format/headroom and loop evidence. Actual listening and Godot Web loop verification remain gates; numerical continuity alone is insufficient.
+- Global AudioManager with continuous music across screens, separate Music/SFX buses, independent preferences and mute. Provisional defaults 50% music and 70% SFX, tune on devices. Preferences persist independently from gameplay saves and survive new game. Expand existing settings panel at runtime integration; preserve fullscreen functionality.
+- Browser gesture unlock, no duplicate music instances, safe visibility suspend/resume and graceful unavailable audio. Do not block gameplay on audio failure.
+- Bind select to intentional selection, pickup to confirmed drag start, place to successfully persisted valid placement, invalid to explicit invalid drop, puzzle_snap to actual correct snap/find, activity_complete to completion, keepsake_reward to authoritative new grant. Avoid duplicate cues from touch emulation, cancellation, rotation, load and replay; failed persistence must not emit success/reward.
+- D1 isolated preparation/infrastructure: verify canonical V1/seven SFX and prepare isolated manager/bus/preferences/gesture/visibility checks. No gameplay binding, save contract, settings UI, protected-test or hosting change. Keep review assets out of production export. D2 integrates only after coordinating CH-11 and CH-13; E validates actual phone speakers/headphones, looping, mix, controls, preference persistence and event identity.
+- No automatic merge, deploy, public exposure or new scope. Follow AGENTS.md and implementation runbook.
+
+Owner decisions: [theme selection](https://github.com/Creative-Capivara-Games/cozy-home/issues/7#issuecomment-7669842158), [V1](https://github.com/Creative-Capivara-Games/cozy-home/issues/7#issuecomment-7669911187), [SFX](https://github.com/Creative-Capivara-Games/cozy-home/issues/7#issuecomment-7669931541), [architecture](https://github.com/Creative-Capivara-Games/cozy-home/issues/7#issuecomment-7669940181).

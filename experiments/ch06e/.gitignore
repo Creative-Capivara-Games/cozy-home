@@ -1,0 +1,10 @@
+# Canonical owner archive, extracted art and reports stay local unless separately approved.
+*.zip
+*.png
+input/
+work/
+.venv/
+__pycache__/
+.godot/
+*.import
+*.uid
