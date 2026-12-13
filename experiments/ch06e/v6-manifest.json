@@ -1,0 +1,413 @@
+{
+  "status": "visual_scale_experiment_only",
+  "raster_room": [
+    360,
+    360
+  ],
+  "reference_logical_room": [
+    180,
+    180
+  ],
+  "art_density": 2,
+  "raster_horizon_y": 254,
+  "current_runtime_horizon_y": 230,
+  "palette_candidate": [
+    "#291821",
+    "#43242A",
+    "#65312B",
+    "#88432D",
+    "#A4512F",
+    "#C06A3B",
+    "#DA854B",
+    "#F0A555",
+    "#F9C16D",
+    "#F9D39B",
+    "#FCE4B8",
+    "#FFF1D2",
+    "#FFE9A0",
+    "#D4A479",
+    "#B17D58",
+    "#805739",
+    "#9F3926",
+    "#C24D2D",
+    "#DF6035",
+    "#ED7941",
+    "#F49550",
+    "#A13032",
+    "#CD4837",
+    "#EB6351",
+    "#513044",
+    "#79425B",
+    "#A6667F",
+    "#D2939E",
+    "#283C2D",
+    "#3C592E",
+    "#557438",
+    "#718D3E",
+    "#96AE4C",
+    "#BCCD68",
+    "#D9DF91",
+    "#263E52",
+    "#345B79",
+    "#407B9F",
+    "#65A1BB",
+    "#95C6C9",
+    "#C7DFD6",
+    "#374E49",
+    "#557C71",
+    "#7AA395",
+    "#A3C5AA",
+    "#493F50",
+    "#77717D",
+    "#B9B2B0",
+    "#1E161B",
+    "#2E221D",
+    "#564438",
+    "#9E9178",
+    "#D9C9AA",
+    "#F7B984",
+    "#FFD19D",
+    "#E89B6B",
+    "#C66B4B",
+    "#4B2821",
+    "#6E5630",
+    "#A6933D",
+    "#E2C35D",
+    "#1E5260",
+    "#1669A6",
+    "#F8F6DB",
+    "#FED798",
+    "#FED396",
+    "#FED193",
+    "#FDBC71",
+    "#FDB166",
+    "#FDAD62",
+    "#FDAA5E",
+    "#FDA65B",
+    "#FDA557",
+    "#FBBF7D",
+    "#D6BB94",
+    "#F5822B",
+    "#F06014",
+    "#EA5A1A",
+    "#EC590F",
+    "#E65A1C",
+    "#E35318",
+    "#D27446",
+    "#70725E",
+    "#DF4E18",
+    "#DA4C19",
+    "#CD4112",
+    "#A03011",
+    "#4C2224"
+  ],
+  "note": "Illustration-derived scale, not current runtime dimensions. Standing character heights are experimental. No geometry/save changes authorized. Generated art normalized to raster grid, not hand-authored native pixel art. Commercial rights review pending; exact model and seed unavailable.",
+  "source_generation_ids": {
+    "room_reference.png": "71df0130-5925-49e1-ad5c-19eac49659f8",
+    "asset_reference.png": "499ed4dc-7713-4fe2-8891-3bd65ca932f6",
+    "shelf_figure_reference.png": "f3732122-6ff3-4f2f-8834-2657371a55f8",
+    "approved_scale_reference.png": "ac515360-42f4-48e9-98ab-fb865ac9181f"
+  },
+  "assets": {
+    "sofa": {
+      "file": "assets/sofa.png",
+      "raster_size": [
+        240,
+        108
+      ],
+      "candidate_logical_size": [
+        120.0,
+        54.0
+      ],
+      "raster_pivot": [
+        120,
+        108
+      ],
+      "preview_anchor": [
+        166,
+        280
+      ],
+      "visible_bbox": [
+        0,
+        0,
+        240,
+        108
+      ],
+      "source": "asset_reference.png",
+      "crop": [
+        0,
+        430,
+        700,
+        810
+      ]
+    },
+    "floor_lamp": {
+      "file": "assets/floor_lamp.png",
+      "raster_size": [
+        56,
+        174
+      ],
+      "candidate_logical_size": [
+        28.0,
+        87.0
+      ],
+      "raster_pivot": [
+        28,
+        174
+      ],
+      "preview_anchor": [
+        36,
+        270
+      ],
+      "visible_bbox": [
+        0,
+        0,
+        56,
+        174
+      ],
+      "source": "asset_reference.png",
+      "crop": [
+        710,
+        395,
+        915,
+        810
+      ]
+    },
+    "plant": {
+      "file": "assets/plant.png",
+      "raster_size": [
+        76,
+        114
+      ],
+      "candidate_logical_size": [
+        38.0,
+        57.0
+      ],
+      "raster_pivot": [
+        38,
+        114
+      ],
+      "preview_anchor": [
+        317,
+        268
+      ],
+      "visible_bbox": [
+        0,
+        0,
+        76,
+        114
+      ],
+      "source": "asset_reference.png",
+      "crop": [
+        915,
+        380,
+        1254,
+        810
+      ]
+    },
+    "framed_show_poster": {
+      "file": "assets/framed_show_poster.png",
+      "raster_size": [
+        58,
+        74
+      ],
+      "candidate_logical_size": [
+        29.0,
+        37.0
+      ],
+      "raster_pivot": [
+        29,
+        0
+      ],
+      "preview_anchor": [
+        207,
+        65
+      ],
+      "visible_bbox": [
+        0,
+        0,
+        58,
+        74
+      ],
+      "source": "asset_reference.png",
+      "crop": [
+        470,
+        820,
+        750,
+        1170
+      ]
+    },
+    "fixed_shelf": {
+      "file": "assets/fixed_shelf.png",
+      "raster_size": [
+        92,
+        24
+      ],
+      "candidate_logical_size": [
+        46.0,
+        12.0
+      ],
+      "raster_pivot": [
+        46,
+        0
+      ],
+      "preview_anchor": [
+        308,
+        124
+      ],
+      "visible_bbox": [
+        0,
+        0,
+        92,
+        24
+      ],
+      "source": "shelf_figure_reference.png",
+      "crop": [
+        575,
+        0,
+        1090,
+        465
+      ]
+    },
+    "vintage_figure": {
+      "file": "assets/vintage_figure.png",
+      "raster_size": [
+        42,
+        28
+      ],
+      "candidate_logical_size": [
+        21.0,
+        14.0
+      ],
+      "raster_pivot": [
+        21,
+        28
+      ],
+      "preview_anchor": [
+        303,
+        124
+      ],
+      "visible_bbox": [
+        0,
+        0,
+        42,
+        28
+      ],
+      "source": "shelf_figure_reference.png",
+      "crop": [
+        1090,
+        465,
+        1536,
+        1024
+      ]
+    },
+    "roberto": {
+      "file": "assets/roberto.png",
+      "raster_size": [
+        82,
+        184
+      ],
+      "candidate_logical_size": [
+        41.0,
+        92.0
+      ],
+      "raster_pivot": [
+        41,
+        184
+      ],
+      "preview_anchor": [
+        96,
+        313
+      ],
+      "visible_bbox": [
+        0,
+        0,
+        81,
+        184
+      ],
+      "source": "asset_reference.png",
+      "crop": [
+        0,
+        0,
+        325,
+        430
+      ]
+    },
+    "tita": {
+      "file": "assets/tita.png",
+      "raster_size": [
+        82,
+        174
+      ],
+      "candidate_logical_size": [
+        41.0,
+        87.0
+      ],
+      "raster_pivot": [
+        41,
+        174
+      ],
+      "preview_anchor": [
+        186,
+        313
+      ],
+      "visible_bbox": [
+        2,
+        0,
+        80,
+        174
+      ],
+      "source": "asset_reference.png",
+      "crop": [
+        330,
+        0,
+        565,
+        430
+      ]
+    },
+    "davi": {
+      "file": "assets/davi.png",
+      "raster_size": [
+        72,
+        136
+      ],
+      "candidate_logical_size": [
+        36.0,
+        68.0
+      ],
+      "raster_pivot": [
+        36,
+        136
+      ],
+      "preview_anchor": [
+        265,
+        313
+      ],
+      "visible_bbox": [
+        2,
+        0,
+        69,
+        136
+      ],
+      "source": "asset_reference.png",
+      "crop": [
+        565,
+        70,
+        770,
+        425
+      ]
+    }
+  },
+  "sha256": {
+    "plant.png": "40554206aa8b5628fa3333d5ea7b512eb0b608b278f3c526cc2381e5a747e0c0",
+    "fixed_shelf.png": "8f1c47403021daf0303346a1a88947bb9e2a3c2dda2a4de02b563349896a0313",
+    "floor_lamp.png": "fa35c2d49757c357983c3db0bbcb24d7308c2dca30d2c1fed6671a808119fba7",
+    "davi.png": "1d1578cd760d82e32f3d9c37cd508bd3e8be4efbeff6b6eca35aeb58386d833a",
+    "vintage_figure.png": "667f11ea32958ea20d0daa38254d189575fd1c8b231581dcb73d58f57dfc8fd2",
+    "tita.png": "a6ad25d48ebb6ba89c550fd3942ed8b5b9262dd7703db07a32a17e53494adecb",
+    "sofa.png": "4058dc3b57a0457c9cfb9b647ee58aef6dc0422896645674fc2f2078022db776",
+    "framed_show_poster.png": "d99dae7544238f6a1330f1a232a630b8791621c1bc7af0a65fe08a1452a60732",
+    "room.png": "e9a168d52c0678f8b8ab93479253ccc128c86306e2464ab02673f1a212cc30ea",
+    "roberto.png": "f34d1c01e5ef6a4a74a958c0df01ea1ec2a9bc9a973002610d936424471d7522"
+  }
+}

@@ -52,3 +52,7 @@ The original archive command took 8.505 seconds wall time, including its two pas
 - Measure authoring, rework, review, and integration time for one additional configured encounter to assess scalability. The current data cover scripted replay, and the original 50-hour gameplay estimate remains provisional.
 
 The vertical slice remains one decoratable room, six objects, two NPCs, two minigames, one theme, 5–8 effects, local persistence, and Web mobile-first delivery.
+
+## CH-06E — approved review archive
+
+The separate [CH-06E technical validation pipeline](../experiments/ch06e/README.md) locks the owner-supplied review archive, validates and rebuilds its 14 candidates in disposable workspaces, and checks isolated Godot texture imports without changing production resources. The [integration mapping](../experiments/ch06e/INTEGRATION.md) records geometry, puzzle, portrait and search dependencies; [provenance and terms](../experiments/ch06e/PROVENANCE.md) records current evidence and remaining rights/approval gates. The canonical ZIP and image bytes remain in the authorized owner location (not this public repository). CH-06E is independent of CH-11 and CH-13 runtime changes; neither validation nor the owner-approved review input itself authorizes production promotion or publication.

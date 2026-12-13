@@ -1,0 +1,200 @@
+{
+  "canonical_archive": "CozyHome_CH06.zip (upload displayed as CozyHome_CH06 (1).zip)",
+  "archive_sha256": "598a77a3ffcccc7f557e7d0aed53462d21fae3663b5db54d9982d91db7fb77c9",
+  "archive_bytes": 22752664,
+  "root_prefix": "CozyHome_CH06/CozyHome_CH06_Review/",
+  "members": {
+    "README.md": {
+      "bytes": 3147,
+      "sha256": "e9d9662a66159bae63c2ec9c7c65cfd68ca915f31de92345f23797b4f9ff2740"
+    },
+    "assets/decoration/fixed_shelf.png": {
+      "bytes": 1160,
+      "sha256": "8f1c47403021daf0303346a1a88947bb9e2a3c2dda2a4de02b563349896a0313"
+    },
+    "assets/decoration/floor_lamp.png": {
+      "bytes": 6644,
+      "sha256": "fa35c2d49757c357983c3db0bbcb24d7308c2dca30d2c1fed6671a808119fba7"
+    },
+    "assets/decoration/framed_show_poster.png": {
+      "bytes": 3767,
+      "sha256": "b4f56610c22ad521df4b8400ef047d62a5fa7c5c3add14c89b0f229844f64837"
+    },
+    "assets/decoration/plant.png": {
+      "bytes": 8773,
+      "sha256": "40554206aa8b5628fa3333d5ea7b512eb0b608b278f3c526cc2381e5a747e0c0"
+    },
+    "assets/decoration/room.png": {
+      "bytes": 66248,
+      "sha256": "e9a168d52c0678f8b8ab93479253ccc128c86306e2464ab02673f1a212cc30ea"
+    },
+    "assets/decoration/sofa.png": {
+      "bytes": 21539,
+      "sha256": "4058dc3b57a0457c9cfb9b647ee58aef6dc0422896645674fc2f2078022db776"
+    },
+    "assets/decoration/vintage_figure.png": {
+      "bytes": 2099,
+      "sha256": "667f11ea32958ea20d0daa38254d189575fd1c8b231581dcb73d58f57dfc8fd2"
+    },
+    "assets/minigames/davi_poster.png": {
+      "bytes": 73209,
+      "sha256": "8d3a2ec6364c53ffd883cb1d6d5dd2a5a91d37d2c62ab37cb275794026abda41"
+    },
+    "assets/minigames/nataliana_room.png": {
+      "bytes": 176796,
+      "sha256": "80b8bacdbf29f2619829c9d30352670eeb8bf2e4a154f2aa9eb509a10214c988"
+    },
+    "assets/portraits/davi.png": {
+      "bytes": 18584,
+      "sha256": "858194a019f8e6faa662a17bf93c09660cb306e13a7893c859a910615fb4fa4e"
+    },
+    "assets/portraits/dona_bia.png": {
+      "bytes": 24987,
+      "sha256": "1ce6f1b720fbcbe0f30b06c56f4e9ba5da4138dc52132b10e920982a33680691"
+    },
+    "assets/portraits/dona_nataliana.png": {
+      "bytes": 22362,
+      "sha256": "8045f692df4ac7138b3cab0f9a85881a97e7b9a72e3460de08e511bfb4f10826"
+    },
+    "assets/portraits/roberto.png": {
+      "bytes": 20624,
+      "sha256": "02cad47108bcc5a67297a579da830fa3fcf51d619997f0bd4d9e7c52216be042"
+    },
+    "assets/portraits/tita.png": {
+      "bytes": 22546,
+      "sha256": "59c9003c899dec792a6bee1ab03cc1ee63a77113e1b23efc83b4123907d2926b"
+    },
+    "build.py": {
+      "bytes": 9050,
+      "sha256": "280c77e2f9eaf180bebb7fa6af49a74445d2e337f6e8a83becaf48b5ac80013d"
+    },
+    "manifest.json": {
+      "bytes": 12980,
+      "sha256": "fba25cbeedefa506141ec1700b05f7b2b6d1cc04d837a7609e353caf4e829b50"
+    },
+    "previews/composition.png": {
+      "bytes": 96840,
+      "sha256": "a8d97d09d9e92e753295b11d1960d09fb6b31702231d9bc44c3447ddd34dcf68"
+    },
+    "previews/composition_2x.png": {
+      "bytes": 117810,
+      "sha256": "2c9d1ac275270ae794920855669d5d7a20b08b5fd534b8b01ffa06ef274d0343"
+    },
+    "previews/portraits.png": {
+      "bytes": 110706,
+      "sha256": "c1f2cf3eb5940c87c0f742d7a96f8b96c2bbbf26353d7feff715f96e31c4e086"
+    },
+    "previews/puzzle_grid.png": {
+      "bytes": 80523,
+      "sha256": "8b5fe54c1afc91fca47376dcab68e1504bce73465e8d03adba22cbddd981fe9e"
+    },
+    "previews/search.png": {
+      "bytes": 164560,
+      "sha256": "6125941c8dfa2601b67fdedb02a949371f3e90ace808e775edd2a1f1ee93ef15"
+    },
+    "previews/search_regions.png": {
+      "bytes": 165843,
+      "sha256": "d3252373770305caf55290f69f43b1ad2bf129892a9529b5978b040587387879"
+    },
+    "reference_v6/README.md": {
+      "bytes": 1225,
+      "sha256": "8e176f7f1a40a806eaa07cd4eb4ef2d10f2419fb48c8ddfeb392cb13b05241ad"
+    },
+    "reference_v6/assets/davi.png": {
+      "bytes": 9852,
+      "sha256": "1d1578cd760d82e32f3d9c37cd508bd3e8be4efbeff6b6eca35aeb58386d833a"
+    },
+    "reference_v6/assets/fixed_shelf.png": {
+      "bytes": 1160,
+      "sha256": "8f1c47403021daf0303346a1a88947bb9e2a3c2dda2a4de02b563349896a0313"
+    },
+    "reference_v6/assets/floor_lamp.png": {
+      "bytes": 6644,
+      "sha256": "fa35c2d49757c357983c3db0bbcb24d7308c2dca30d2c1fed6671a808119fba7"
+    },
+    "reference_v6/assets/framed_show_poster.png": {
+      "bytes": 5294,
+      "sha256": "d99dae7544238f6a1330f1a232a630b8791621c1bc7af0a65fe08a1452a60732"
+    },
+    "reference_v6/assets/plant.png": {
+      "bytes": 8773,
+      "sha256": "40554206aa8b5628fa3333d5ea7b512eb0b608b278f3c526cc2381e5a747e0c0"
+    },
+    "reference_v6/assets/roberto.png": {
+      "bytes": 16725,
+      "sha256": "f34d1c01e5ef6a4a74a958c0df01ea1ec2a9bc9a973002610d936424471d7522"
+    },
+    "reference_v6/assets/room.png": {
+      "bytes": 66248,
+      "sha256": "e9a168d52c0678f8b8ab93479253ccc128c86306e2464ab02673f1a212cc30ea"
+    },
+    "reference_v6/assets/sofa.png": {
+      "bytes": 21539,
+      "sha256": "4058dc3b57a0457c9cfb9b647ee58aef6dc0422896645674fc2f2078022db776"
+    },
+    "reference_v6/assets/tita.png": {
+      "bytes": 15223,
+      "sha256": "a6ad25d48ebb6ba89c550fd3942ed8b5b9262dd7703db07a32a17e53494adecb"
+    },
+    "reference_v6/assets/vintage_figure.png": {
+      "bytes": 2099,
+      "sha256": "667f11ea32958ea20d0daa38254d189575fd1c8b231581dcb73d58f57dfc8fd2"
+    },
+    "reference_v6/build.py": {
+      "bytes": 6221,
+      "sha256": "992b53e8ee40220a8d5858a3780995a261d6e426f9659c7959269b8d4768d13d"
+    },
+    "reference_v6/manifest.json": {
+      "bytes": 7596,
+      "sha256": "c09f35b61b6ab4999036dc494693b7fc62d940b29d3ca93d2bf1143a23980b3a"
+    },
+    "reference_v6/sources/approved_scale_reference.png": {
+      "bytes": 2493208,
+      "sha256": "f22353da05722d3f365a5e46f55a4298e6efb9d4171b7946e5e79db90378aade"
+    },
+    "reference_v6/sources/asset_reference.png": {
+      "bytes": 1933519,
+      "sha256": "3a1292c4797382dd5a12159300369157c49fb6a1871afa942d6293acd30811a2"
+    },
+    "reference_v6/sources/room_reference.png": {
+      "bytes": 1983348,
+      "sha256": "4e1b423ef912a8b8884783712b08c220e0fe5f7701b7b68a22e01cea516ac5d2"
+    },
+    "reference_v6/sources/shelf_figure_reference.png": {
+      "bytes": 1550778,
+      "sha256": "74da0309faad04c270797b2c294a9ce7874facd296542101c6d1087b2289089a"
+    },
+    "requirements.txt": {
+      "bytes": 42,
+      "sha256": "d538ac6c0cbfabc0e95e9f4e026a502d30a60069f2f2026c1e43d5e68b7c8aaf"
+    },
+    "sources/approved_minigame_board.png": {
+      "bytes": 2629409,
+      "sha256": "8b9c434a886df7b41d30bd44725c7042aa1caaa4fbda9d290ab9425c86e47ebf"
+    },
+    "sources/approved_portrait_board.png": {
+      "bytes": 2635730,
+      "sha256": "60df6a73cc7c15125bb442c9fa0dbad20f0a48a4052a118969e1288bb4016576"
+    },
+    "sources/character_guide_v12.png": {
+      "bytes": 2460233,
+      "sha256": "12b39541bf858491b1b83c007b034f938ec82afb11cf727681edf2f4eedea17e"
+    },
+    "sources/portrait_source.png": {
+      "bytes": 1734063,
+      "sha256": "02a578e578a9ad5dc490d7cd713b982fdadbb0dafa383669a55090e0d1abe5ec"
+    },
+    "sources/poster_source.png": {
+      "bytes": 2137257,
+      "sha256": "4a9f65a31a2b904cf7d892ae4f6463c893791498f39c56147c825fbc6b1c2136"
+    },
+    "sources/search_board_source.png": {
+      "bytes": 2621601,
+      "sha256": "596454a351ec982ccf6d2bbef1f8a8ec8e658f949974a3a71a071723c384a70e"
+    },
+    "validation.json": {
+      "bytes": 219,
+      "sha256": "3da98138c239bb7a9f50d3100415f6a4a37843a8f44ca63fbda0e39aa47e7023"
+    }
+  }
+}
