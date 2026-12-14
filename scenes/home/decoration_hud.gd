@@ -19,6 +19,7 @@ func _ready() -> void:
 	_header.minimum_size_changed.connect(_position_overlays)
 	_feedback.minimum_size_changed.connect(_position_overlays)
 	return_item.minimum_size_changed.connect(_position_overlays)
+	return_item.visibility_changed.connect(_position_overlays)
 	resized.connect(_position_overlays)
 	_feedback_timer.timeout.connect(set_status.bind(""))
 	_position_overlays()
@@ -78,8 +79,8 @@ func _position_overlays() -> void:
 	_header.size = _header.get_combined_minimum_size()
 	_header.position = Vector2(MARGIN, MARGIN)
 	_feedback.size = Vector2(minf(304.0, size.x - MARGIN * 2.0), 0.0)
-	_feedback.position = Vector2(MARGIN, header_end() + 4.0)
 	edit.size = edit.get_combined_minimum_size()
 	edit.position = Vector2(MARGIN, size.y - edit.size.y - MARGIN)
 	return_item.size = return_item.get_combined_minimum_size()
-	return_item.position = _feedback.position
+	return_item.position = Vector2(MARGIN, header_end() + 4.0)
+	_feedback.position = return_item.position + (Vector2(0.0, return_item.size.y + 4.0) if return_item.visible else Vector2.ZERO)

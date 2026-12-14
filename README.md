@@ -42,6 +42,7 @@ Complete both activities, earn unique rewards, place/rearrange five of six objec
 - [Creative direction](docs/CREATIVE_VISION.md)
 - [Narrative bible and CH-09 proposal](docs/NARRATIVE_BIBLE.md)
 - [CH-11 narrative hub and persistence migration](docs/gameplay/ch11-narrative.md)
+- [CH-13B room geometry, placement and camera](docs/gameplay/ch13b-room-geometry.md)
 - [Production pipeline](docs/PRODUCTION_PIPELINE.md)
 - [Product validation](docs/PRODUCT_VALIDATION.md)
 - [Hosting decision](docs/HOSTING_DECISION.md)

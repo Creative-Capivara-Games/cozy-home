@@ -9,6 +9,9 @@ const INVALID_CUE := Color("#9c3a40")
 
 var catalog: ContentCatalog
 var placements: Array[Dictionary] = []
+var unresolved_placements: Array[Dictionary] = []
+var camera := RoomCamera.new()
+var _reset_on_visible_layout := false
 var selected: ItemDefinition
 var preview: PlacementResolver.Result
 var drag_source: ItemDefinition
@@ -24,13 +27,43 @@ var ghost_valid: bool:
 		return preview != null and preview.is_valid()
 
 
+func _ready() -> void:
+	resized.connect(_on_resize)
+
+
+func _on_resize() -> void:
+	_sync_camera()
+	queue_redraw()
+
+
+func _sync_camera() -> void:
+	if catalog != null:
+		camera.configure(catalog.room.bounds, size)
+		if _reset_on_visible_layout and is_visible_in_tree() and size.x > 0.0 and size.y > 0.0:
+			# GameShell calls present while Home is hidden. Allow its first
+			# visible projection to use the real responsive viewport rather
+			# than a stale initial square layout. Later resize preserves edit.
+			var was_overview := camera.overview
+			camera.reset()
+			camera.set_overview(was_overview)
+			_reset_on_visible_layout = false
+
+
 func show_snapshot(content: ContentCatalog, snapshot: Dictionary) -> void:
 	catalog = content
+	_sync_camera()
 	placements.clear()
+	unresolved_placements.clear()
 	for entry: Dictionary in snapshot.get("placements", []):
 		var item := catalog.find_item(entry["item_id"])
-		if catalog.room.item_fits(item, _saved_anchor(entry)):
+		var surface := catalog.room.find_surface(entry["surface_id"])
+		if PlacementResolver.is_eligible_coordinates(catalog.room, item, surface,
+				Vector2(entry["x"], entry["y"])):
 			placements.append(entry)
+		else:
+			# A previously legal record may no longer fit. It is not a new
+			# placement and remains in the authoritative session snapshot.
+			unresolved_placements.append(entry)
 	placements.sort_custom(_is_behind)
 	queue_redraw()
 
@@ -43,25 +76,56 @@ func set_preview(item: ItemDefinition, result: PlacementResolver.Result = null,
 	queue_redraw()
 
 
+func reset_camera() -> void:
+	_sync_camera()
+	camera.reset()
+	_reset_on_visible_layout = not is_visible_in_tree()
+	queue_redraw()
+
+
+func set_overview(enabled: bool) -> void:
+	_sync_camera()
+	camera.set_overview(enabled)
+	queue_redraw()
+
+
+func overview_rect() -> Rect2:
+	_sync_camera()
+	return camera.overview_rect()
+
+
 func image_rect() -> Rect2:
-	var extent := catalog.room.bounds.size
-	var scale_factor := minf(size.x / extent.x, size.y / extent.y)
-	var fitted := extent * maxf(scale_factor, 0.01)
-	return Rect2((size - fitted) * 0.5, fitted)
+	_sync_camera()
+	return camera.image_rect()
+
+
+func pan_by(canvas_delta: Vector2) -> void:
+	_sync_camera()
+	var inverse := get_global_transform_with_canvas().affine_inverse()
+	camera.pan_by(inverse * canvas_delta - inverse.origin)
+	queue_redraw()
+
+
+func zoom_at(factor: float, canvas_focal: Vector2) -> void:
+	pinch_between(canvas_focal, canvas_focal, factor)
+
+
+func pinch_between(old_mid: Vector2, new_mid: Vector2, factor: float) -> void:
+	_sync_camera()
+	var inverse := get_global_transform_with_canvas().affine_inverse()
+	camera.pinch_between(inverse * old_mid, inverse * new_mid, factor)
+	queue_redraw()
 
 
 func room_point(canvas_point: Vector2) -> Vector2:
+	_sync_camera()
 	var local := get_global_transform_with_canvas().affine_inverse() * canvas_point
-	var frame := image_rect()
-	var bounds := catalog.room.bounds
-	return bounds.position + (local - frame.position) / frame.size * bounds.size
+	return camera.room_point(local)
 
 
 func canvas_point(point: Vector2) -> Vector2:
-	var frame := image_rect()
-	var bounds := catalog.room.bounds
-	var local := frame.position + (point - bounds.position) / bounds.size * frame.size
-	return get_global_transform_with_canvas() * local
+	_sync_camera()
+	return get_global_transform_with_canvas() * camera.view_point(point)
 
 
 func room_distance(viewport_units: float) -> float:
@@ -75,7 +139,7 @@ func find_item(point: Vector2, tolerance := 0.0) -> ItemDefinition:
 	for i in range(placements.size() - 1, -1, -1):
 		var entry := placements[i]
 		var item := catalog.find_item(entry["item_id"])
-		var area := Rect2(_saved_anchor(entry) - item.anchor, Vector2(item.size))
+		var area := item.selection_rect_at(_saved_anchor(entry))
 		if area.has_point(point):
 			return item
 		if tolerance > 0.0:
@@ -121,16 +185,18 @@ func _draw() -> void:
 	var stage := Rect2(bounds.position - frame.position / scale_factor, size / scale_factor)
 	draw_set_transform(frame.position - bounds.position * scale_factor, 0.0, scale_factor)
 	_draw_placeholder_room(stage)
-	if catalog.room.background != null:
+	# Production art is not activated by CH-13B. Only draw a future room
+	# texture when its authored density matches the logical room exactly.
+	if catalog.room.background != null and catalog.room.background.get_size() == Vector2(catalog.room.expected_art_size()):
 		draw_texture_rect(catalog.room.background, bounds, false)
 	for id in catalog.room.fixed_item_ids:
 		var item := catalog.find_item(id)
-		var shelf := catalog.room.find_surface(&"shelf").region
-		var anchor := Vector2(shelf.get_center().x, shelf.end.y + item.size.y)
-		paint_item(self, item, Rect2(anchor - item.anchor, Vector2(item.size)))
+		var anchor: Vector2 = catalog.room.fixed_anchor(id)
+		if item != null and anchor.is_finite():
+			paint_item(self, item, item.visual_rect_at(anchor))
 	for entry in placements:
 		var item := catalog.find_item(entry["item_id"])
-		var area := Rect2(_saved_anchor(entry) - item.anchor, Vector2(item.size))
+		var area := item.visual_rect_at(_saved_anchor(entry))
 		paint_item(self, item, area, SOURCE_OPACITY if drag_source == item else 1.0)
 		if selected == item and preview == null:
 			draw_rect(area.grow(1.0), VALID_CUE, false, 1.0)
@@ -149,7 +215,7 @@ func _draw_placement_guides() -> void:
 
 
 func _draw_candidate() -> void:
-	var area := Rect2(ghost - selected.anchor, Vector2(selected.size))
+	var area := selected.visual_rect_at(ghost)
 	var cue := INVALID_CUE
 	if ghost_valid:
 		cue = SNAP_CUE if preview.snapped else VALID_CUE
@@ -169,26 +235,38 @@ func _draw_candidate() -> void:
 				mark + Vector2(3, -2)]), ink, 1.2)
 
 func _draw_placeholder_room(stage: Rect2) -> void:
-	var floor := catalog.room.find_surface(&"floor").region
-	var horizon := floor.position.y
+	# The original procedural art extends the wall and floor outside the
+	# logical room, without widening placement regions or stretching a raster.
+	var horizon := catalog.room.horizon_y
 	draw_rect(stage, Color("#f3d6a0"))
-	draw_rect(Rect2(stage.position.x, horizon, stage.size.x, stage.end.y - horizon),
-			Color("#c78b65"))
-	draw_line(Vector2(stage.position.x, horizon), Vector2(stage.end.x, horizon),
-			Color("#96674d"), 3.0)
-	var plank_spacing := floor.size.y / 4.0
-	var y := horizon + plank_spacing
-	while y < stage.end.y:
-		draw_line(Vector2(stage.position.x, y), Vector2(stage.end.x, y), Color("#af765a"), 1.0)
-		y += plank_spacing
-	draw_rect(Rect2(19, 18, 46, 43), BORDER)
-	draw_rect(Rect2(22, 21, 40, 37), Color("#b6ccc1"))
-	draw_rect(Rect2(41, 21, 2, 37), BORDER)
-	draw_rect(Rect2(22, 39, 40, 2), BORDER)
+	var floor_top := maxf(stage.position.y, horizon)
+	if stage.end.y > floor_top:
+		draw_rect(Rect2(stage.position.x, floor_top, stage.size.x, stage.end.y - floor_top),
+				Color("#c78b65"))
+	if horizon >= stage.position.y and horizon <= stage.end.y:
+		draw_line(Vector2(stage.position.x, horizon), Vector2(stage.end.x, horizon),
+				Color("#96674d"), 3.0)
+	var plank_spacing := (catalog.room.bounds.end.y - horizon) / 4.0
+	if plank_spacing > 0.0:
+		var y := horizon + plank_spacing
+		while y < stage.end.y:
+			if y >= stage.position.y:
+				draw_line(Vector2(stage.position.x, y), Vector2(stage.end.x, y), Color("#af765a"), 1.0)
+			y += plank_spacing
+	var window := catalog.room.landmark_rect(&"window")
+	if window.has_area():
+		draw_rect(window, BORDER)
+		var glass := window.grow(-3.0)
+		if glass.has_area():
+			draw_rect(glass, Color("#b6ccc1"))
+			draw_rect(Rect2(glass.get_center().x - 1.0, glass.position.y, 2.0, glass.size.y), BORDER)
+			draw_rect(Rect2(glass.position.x, glass.get_center().y - 1.0, glass.size.x, 2.0), BORDER)
 
 
 static func paint_item(canvas: CanvasItem, item: ItemDefinition, area: Rect2, opacity := 1.0) -> void:
-	if item.texture != null:
+	var visual_size := item.visual_rect_at(Vector2.ZERO).size
+	if item.texture != null and item.texture.get_size() == Vector2(item.expected_art_size(2)) \
+			and is_equal_approx(area.size.aspect(), visual_size.aspect()):
 		canvas.draw_texture_rect(item.texture, area, false, Color(1.0, 1.0, 1.0, opacity))
 		return
 	var fills := {

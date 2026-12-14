@@ -158,6 +158,7 @@ func _add_item(item: ItemDefinition) -> void:
 	var grip := PanelContainer.new()
 	grip.custom_minimum_size = Vector2(50, 50)
 	grip.theme_type_variation = &"Inlay"
+	grip.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	grip.mouse_default_cursor_shape = CURSOR_DRAG
 	row.add_child(grip)
 	grip.draw.connect(_draw_grip.bind(grip, item))
@@ -181,7 +182,8 @@ func _select(item: ItemDefinition) -> void:
 
 
 func _draw_grip(grip: Control, item: ItemDefinition) -> void:
-	var fitted := Vector2(item.size) * minf(32.0 / item.size.x, 34.0 / item.size.y)
+	var extent := item.visual_rect_at(Vector2.ZERO).size
+	var fitted := extent * minf(32.0 / extent.x, 34.0 / extent.y)
 	DecorationRoom.paint_item(grip, item, Rect2((grip.size - fitted) * 0.5, fitted))
 
 
