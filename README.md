@@ -1,6 +1,6 @@
 # Cozy Home — mobile-first, cloud-first decoration POC
 
-Status: Phase 0 operational gate accepted; the [stable Web build](https://cozy-home-b3df0.web.app) includes the two original gameplay loops. CH-09 is a proposed narrative extension for owner review, not a runtime release. Working name only.
+Status: Phase 0 operational gate accepted; the [stable Web build](https://cozy-home-b3df0.web.app) includes the two original gameplay loops. CH-11 adds the four-episode narrative architecture pilot; runtime review, physical-device acceptance and deployment remain separate. Working name only.
 
 ## Overview
 A cozy 2D decorating and collecting game inspired by EarthBound's visual language (original assets only) and the approachable decoration loops of Unpacking, Roombox Design and My Sticker Room. The home is the main screen; short everyday encounters earn meaningful objects. Loop: decorate → select activity → play → collect → decorate.
@@ -41,6 +41,7 @@ Complete both activities, earn unique rewards, place/rearrange five of six objec
 - [First-slice design](docs/SLICE_DESIGN.md)
 - [Creative direction](docs/CREATIVE_VISION.md)
 - [Narrative bible and CH-09 proposal](docs/NARRATIVE_BIBLE.md)
+- [CH-11 narrative hub and persistence migration](docs/gameplay/ch11-narrative.md)
 - [Production pipeline](docs/PRODUCTION_PIPELINE.md)
 - [Product validation](docs/PRODUCT_VALIDATION.md)
 - [Hosting decision](docs/HOSTING_DECISION.md)

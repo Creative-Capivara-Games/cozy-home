@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="StoryArcDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/story_arc_definition.gd" id="Arc"]
+
+[resource]
+script = ExtResource("Arc")
+arc_id = &"arc_davi_broadcast"
+lead_npc_id = &"davi"
+title_key = &"ARC_DAVI_BROADCAST"
+episode_ids = Array[StringName]([&"episode_davi_broadcast"])

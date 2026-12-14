@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ContentCatalog" load_steps=18 format=3]
+[gd_resource type="Resource" script_class="ContentCatalog" load_steps=33 format=3]
 
 [ext_resource type="Script" path="res://scripts/domain/content_catalog.gd" id="Catalog"]
 [ext_resource type="Script" path="res://scripts/domain/item_definition.gd" id="Item"]
@@ -7,6 +7,22 @@
 [ext_resource type="Script" path="res://scripts/domain/activity_definition.gd" id="Activity"]
 [ext_resource type="Resource" path="res://content/activities/davi_show_poster.tres" id="Davi"]
 [ext_resource type="Resource" path="res://content/activities/nataliana_lake_creature.tres" id="Nataliana"]
+
+[ext_resource type="Script" path="res://scripts/domain/npc_definition.gd" id="NPC"]
+[ext_resource type="Script" path="res://scripts/domain/story_arc_definition.gd" id="Arc"]
+[ext_resource type="Script" path="res://scripts/domain/episode_definition.gd" id="Episode"]
+[ext_resource type="Resource" path="res://content/narrative/npcs/davi.tres" id="davi"]
+[ext_resource type="Resource" path="res://content/narrative/npcs/dona_nataliana.tres" id="dona_nataliana"]
+[ext_resource type="Resource" path="res://content/narrative/npcs/roberto.tres" id="roberto"]
+[ext_resource type="Resource" path="res://content/narrative/npcs/tita.tres" id="tita"]
+[ext_resource type="Resource" path="res://content/narrative/npcs/dona_bia.tres" id="dona_bia"]
+[ext_resource type="Resource" path="res://content/narrative/arcs/arc_davi_show.tres" id="arc_davi_show"]
+[ext_resource type="Resource" path="res://content/narrative/arcs/arc_natalina_lake.tres" id="arc_natalina_lake"]
+[ext_resource type="Resource" path="res://content/narrative/arcs/arc_davi_broadcast.tres" id="arc_davi_broadcast"]
+[ext_resource type="Resource" path="res://content/narrative/episodes/episode_davi_poster.tres" id="episode_davi_poster"]
+[ext_resource type="Resource" path="res://content/narrative/episodes/episode_natalina_lake.tres" id="episode_natalina_lake"]
+[ext_resource type="Resource" path="res://content/narrative/episodes/episode_davi_rehearsal.tres" id="episode_davi_rehearsal"]
+[ext_resource type="Resource" path="res://content/narrative/episodes/episode_davi_broadcast.tres" id="episode_davi_broadcast"]
 
 [sub_resource type="Resource" id="sofa"]
 script = ExtResource("Item")
@@ -93,3 +109,6 @@ script = ExtResource("Catalog")
 room = SubResource("living_room")
 items = Array[ExtResource("Item")]([SubResource("sofa"), SubResource("fixed_shelf"), SubResource("plant"), SubResource("floor_lamp"), SubResource("framed_show_poster"), SubResource("vintage_figure")])
 activities = Array[ExtResource("Activity")]([ExtResource("Davi"), ExtResource("Nataliana")])
+npcs = Array[ExtResource("NPC")]([ExtResource("davi"), ExtResource("dona_nataliana"), ExtResource("roberto"), ExtResource("tita"), ExtResource("dona_bia")])
+story_arcs = Array[ExtResource("Arc")]([ExtResource("arc_davi_show"), ExtResource("arc_natalina_lake"), ExtResource("arc_davi_broadcast")])
+episodes = Array[ExtResource("Episode")]([ExtResource("episode_davi_poster"), ExtResource("episode_natalina_lake"), ExtResource("episode_davi_rehearsal"), ExtResource("episode_davi_broadcast")])

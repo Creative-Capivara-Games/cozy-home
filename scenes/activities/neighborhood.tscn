@@ -35,10 +35,18 @@ theme_type_variation = &"Heading"
 size_flags_horizontal = 3
 text = "SHELL_NEIGHBORHOOD"
 
+[node name="HubStatus" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"Note"
+autowrap_mode = 3
+
 [node name="Cards" type="ScrollContainer" parent="."]
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
+follow_focus = true
 
 [node name="Encounters" type="BoxContainer" parent="Cards"]
 unique_name_in_owner = true
@@ -46,3 +54,4 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 10
 script = ExtResource("Columns")
+vertical_when_narrow = true

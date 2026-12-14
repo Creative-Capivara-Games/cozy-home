@@ -23,6 +23,7 @@ var _repository: SaveRepository
 var _session: GameSession
 var _reset_dialog: ConfirmationDialog
 var _reset_token := ""
+var _launching := false
 
 
 func _enter_tree() -> void:
@@ -37,8 +38,7 @@ func _ready() -> void:
 	_home.get_node("%ToNeighborhood").pressed.connect(_visit_neighborhood)
 	_neighborhood.get_node("%ToHome").pressed.connect(show_home)
 	_home.session_lost.connect(_recover_decoration_session)
-	_neighborhood.populate(catalog.activities)
-	_neighborhood.activity_requested.connect(_open_activity)
+	_neighborhood.episode_requested.connect(_open_episode)
 	_activity_flow.exit_requested.connect(_close_activity)
 	var home_settings: Button = _home.get_node("%SettingsButton")
 	_menu_settings.pressed.connect(_open_settings.bind(_menu_settings))
@@ -47,6 +47,15 @@ func _ready() -> void:
 	_settings.viewport_changing.connect(_cancel_viewport_gestures)
 	resized.connect(_resize_layout)
 	_resize_layout()
+	var errors := catalog.validate_narrative()
+	if not errors.is_empty() or catalog.episodes.is_empty():
+		push_error("Invalid narrative catalog: " + "; ".join(errors))
+		_show_screen(_menu, "%SettingsButton")
+		set_continue_available(false)
+		_new_game_button.disabled = true
+		_no_save.text = &"SHELL_ACTIVITY_UNAVAILABLE"
+		return
+	_neighborhood.populate(catalog)
 	await _show_save_menu()
 
 
@@ -59,17 +68,30 @@ func set_continue_available(available: bool) -> void:
 
 
 func show_home() -> void:
+	if _launching:
+		return
 	_home.present(catalog, _session)
 	_show_screen(_home, "%ToNeighborhood")
 
 
 func _visit_neighborhood() -> void:
-	if _current_screen != _home or _home.is_saving():
+	if _current_screen != _home or _home.is_saving() or _launching:
 		return
 	if _session.snapshot().is_empty():
 		await _show_save_menu()
 		return
+	_launching = true
+	_neighborhood.set_busy(true)
+	_neighborhood.refresh(_session.snapshot())
 	_show_screen(_neighborhood, "%ToHome")
+	var result := await _session.refresh_active_snapshot()
+	_launching = false
+	_neighborhood.set_busy(false)
+	if result != OK or _session.snapshot().is_empty():
+		await _show_save_menu()
+		return
+	_neighborhood.refresh(_session.snapshot())
+	_neighborhood.get_node("%ToHome").grab_focus()
 
 
 func _recover_decoration_session() -> void:
@@ -77,25 +99,50 @@ func _recover_decoration_session() -> void:
 		await _show_save_menu()
 
 
-func _open_activity(activity_id: StringName) -> void:
-	if _current_screen != _neighborhood:
+func _open_episode(episode_id: StringName) -> void:
+	if _current_screen != _neighborhood or _launching:
 		return
-	var activity := catalog.find_activity(activity_id)
-	if activity == null or activity.minigame_scene == null:
+	var episode := catalog.find_episode(episode_id)
+	var status := catalog.episode_status(episode_id, _session.snapshot())
+	if episode == null or status == ContentCatalog.EpisodeStatus.LOCKED:
 		return
-	var reward := catalog.find_item(activity.reward_item_id)
-	if reward == null:
+	var replay := status == ContentCatalog.EpisodeStatus.COMPLETED
+	_launching = true
+	_neighborhood.set_busy(true)
+	var result := await _session.check_episode_launch(episode_id, replay)
+	_launching = false
+	_neighborhood.set_busy(false)
+	if _session.snapshot().is_empty():
+		await _show_save_menu()
 		return
-	_activity_flow.present(activity, reward, _session)
+	if result != OK:
+		_neighborhood.refresh(_session.snapshot(), true)
+		_neighborhood.focus_episode(episode_id)
+		return
+	_activity_flow.present_episode(episode, catalog, _session, replay)
 	_show_screen(_activity_flow, "%Back")
 	_activity_flow.focus_action()
 
 
-func _close_activity(activity_id: StringName) -> void:
+func _open_activity(activity_id: StringName) -> void:
+	var episode := catalog.find_episode_for_activity(activity_id)
+	if episode != null:
+		await _open_episode(episode.episode_id)
+
+
+func _close_activity(episode_id: StringName) -> void:
 	if not _session.snapshot().is_empty():
+		_launching = true
+		_neighborhood.set_busy(true)
+		_neighborhood.refresh(_session.snapshot())
 		_show_screen(_neighborhood, "%ToHome")
-		_neighborhood.focus_activity(activity_id)
-		return
+		var refreshed := await _session.refresh_active_snapshot()
+		_launching = false
+		_neighborhood.set_busy(false)
+		if refreshed == OK:
+			_neighborhood.refresh(_session.snapshot())
+			_neighborhood.focus_episode(episode_id)
+			return
 	await _show_save_menu()
 
 
@@ -245,6 +292,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _cancel_viewport_gestures() -> void:
 	_home.cancel_interaction()
 	_activity_flow.cancel_interaction()
+	_neighborhood.cancel_interaction()
 
 
 func _resize_layout() -> void:

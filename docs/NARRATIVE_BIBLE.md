@@ -30,7 +30,7 @@ Each future arc may be one self-contained episode or several short ones with a l
 
 ## Proposed narrative POC
 
-Retain the two existing playable roots, their current rewards, and all mechanics and save IDs. Following CH-10/11, propose four additional episodes in CH-12: three dialogue-only episodes and a second search configured from the existing template. Six episodes, four arcs, three activity-backed episodes and three rewardless conversations exercise the system without new mechanics. Only the two current roots are implemented today; the extra search/keepsake and supporting cast assets require owner selection and review. The three dialogue-only episodes use reusable neutral backgrounds and approved portraits or clearly marked placeholders. No interactive stage performance or music template.
+Retain the two existing playable roots, their current rewards, and all mechanics and save IDs. Following CH-10/11, propose four additional episodes in CH-12: three dialogue-only episodes and a second search configured from the existing template. Six episodes, four arcs, three activity-backed episodes and three rewardless conversations exercise the system without new mechanics. CH-11 configures four validation episodes: both roots, O ensaio and A emissora do quintal. The premiere, extra search/keepsake, final copy and supporting cast artwork remain CH-12/asset review scope. The three dialogue-only episodes use reusable neutral backgrounds and approved portraits or clearly marked placeholders. No interactive stage performance or music template.
 
 | Candidate episode ID | Arc / participants | Prerequisites (all) | Story and resolution | Activity / keepsake |
 |---|---|---|---|---|
