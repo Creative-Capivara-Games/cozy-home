@@ -64,6 +64,27 @@ function scanHub(page, visual, labels) {
     width: clip.width - 2 * x, height: clip.height - y } });
 }
 
+// Both roots are fully visible after returning from the final 740×320
+// observation, but borders and the focused button can obscure OCR in the
+// whole header (CI #175). Keep the original Casa and encounter assertions;
+// isolate the selected root from the very same confirmed hub frame.
+async function scanReturnedHub(page, visual, encounter) {
+  if (!hasNarrative) return scanHub(page, visual, ['Casa', encounter]);
+  const stage = stageHeaderClip(page, 320);
+  const { width, height } = page.viewportSize();
+  const scale = Math.min(width, height) / 360;
+  if (width / scale < 580) return scanHub(page, visual, ['Casa', encounter]);
+  await scan(visual, ['Casa'], stageHeaderClip(page, 90), { fullFrame: true });
+  const right = encounter === 'do lago';
+  const inset = Math.floor(10 * scale);
+  const left = stage.x + (right ? Math.floor(stage.width / 2) : 0) + inset;
+  const top = stage.y + Math.floor((right ? 108 : 138) * scale);
+  const clip = { x: left, y: top,
+    width: Math.floor(stage.width / 2) - 2 * inset,
+    height: Math.ceil(80 * scale) };
+  await visual.labels([encounter], [], 'por', { clip, frame: visual.lastFrame() });
+}
+
 function activityBackClip(page) {
   const { width, height } = page.viewportSize();
   const scale = Math.min(width, height) / 360;
@@ -382,7 +403,7 @@ for (const { name, encounter, boardColor } of [
       back = await scan(visual, ['Voltar'], activityBackClip(page));
     }, sizes);
     await tapOrClick(page, true, back('Voltar'));
-    await scanHub(page, visual, ['Casa', encounter]);
+    await scanReturnedHub(page, visual, encounter);
     await expectMatrixState(page, errors);
   });
 }

@@ -99,3 +99,5 @@ read-only replay after an external reset. Controlled press/release fixtures
 exercise the same cancellation guards as the runtime. New CH-11-only cases
 skip on the earlier protected-test-only baseline; all existing baseline checks
 still execute. Full validation of the matching runtime is required separately.
+
+CI #175 (CH-11) failed only on the final rotated search return OCR: the recorded 740×320 frame shows "Casa" and the focused "A criatura do lago" button fully visible; whole-stage OCR missed the title. The actual runner frame reads the complete title with a root-card crop (Tesseract PSM 6). The CH-11-only return observation now checks Casa and the selected root in bounded regions of the same confirmed frame. Both labels, six viewport observations, actual Back action and unchanged-save assertions remain mandatory; the pre-CH-11 path retains its original scan.
