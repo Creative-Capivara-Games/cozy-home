@@ -1,6 +1,7 @@
 extends RefCounted
 
-const CATALOG := preload("res://content/first_slice.tres")
+const GEOMETRY_FIXTURE := preload("res://tests/room_geometry_fixture.gd")
+var CATALOG: ContentCatalog
 const DIALOGUE := preload("res://tests/dialogue_contract.gd")
 const HOME_CONTROLLER := "res://scenes/home/decoration_home.gd"
 const HOME_SCENE := "res://scenes/home/home.tscn"
@@ -24,6 +25,7 @@ class PlacementRepository extends SaveRepository:
 
 
 func run(tree: SceneTree, expect: Callable) -> void:
+	CATALOG = GEOMETRY_FIXTURE.historical_catalog()
 	tree.current_scene.hide()
 	if ResourceLoader.exists(HOME_CONTROLLER):
 		await _check_decoration(tree, expect)
@@ -63,6 +65,7 @@ func _check_decoration(tree: SceneTree, expect: Callable) -> void:
 	var home := scene.instantiate()
 	host.add_child(home)
 	home.present(CATALOG, session)
+	GEOMETRY_FIXTURE.at_historical_scale(home)
 	await _frames(tree)
 	var room: Control = home.get_node("%Room")
 	var slots: Control = home.get_node("%Slots")
@@ -136,6 +139,7 @@ func _check_decoration(tree: SceneTree, expect: Callable) -> void:
 			and session.snapshot() == winner,
 			"A concurrent placement adopts new ownership and preserves the winning arrangement")
 	home.present(CATALOG, session)
+	GEOMETRY_FIXTURE.at_historical_scale(home)
 	await _frames(tree)
 	expect.call(slots.get_child_count() == 3
 			and slots.get_child(1).get_child(1).text == "ITEM_FRAMED_SHOW_POSTER"
@@ -144,6 +148,7 @@ func _check_decoration(tree: SceneTree, expect: Callable) -> void:
 	var poster: Error = await session.place_item(&"framed_show_poster", &"wall", Vector2(0.4, 0.3))
 	var figure: Error = await session.place_item(&"vintage_figure", &"shelf", Vector2(0.7, 0.5))
 	home.present(CATALOG, session)
+	GEOMETRY_FIXTURE.at_historical_scale(home)
 	await _frames(tree)
 	expect.call(poster == OK and figure == OK and slots.get_child_count() == 1
 			and room.placements.size() == 4, "Both earned keepsakes can be placed on their distinct surfaces")
@@ -160,6 +165,7 @@ func _check_placement_navigation(tree: SceneTree, expect: Callable) -> void:
 
 	var host := _host(tree)
 	var shell := preload("res://scenes/shell/game_shell.tscn").instantiate()
+	shell.catalog = CATALOG
 	host.add_child(shell)
 	await _frames(tree)
 	shell._repository = repo
@@ -244,6 +250,7 @@ func _check_restored_geometry(tree: SceneTree, expect: Callable) -> void:
 	var home := (load(HOME_SCENE) as PackedScene).instantiate()
 	host.add_child(home)
 	home.present(CATALOG, session)
+	GEOMETRY_FIXTURE.at_historical_scale(home)
 	await _frames(tree)
 	var room: Control = home.get_node("%Room")
 	var slots: Control = home.get_node("%Slots")
@@ -254,12 +261,19 @@ func _check_restored_geometry(tree: SceneTree, expect: Callable) -> void:
 	var rejected: Error = await session.place_item(&"sofa", &"floor", Vector2(0.0, 0.8))
 	expect.call(rejected == ERR_INVALID_PARAMETER and FileAccess.get_file_as_string(path) == bytes,
 			"A new placement using the same outside footprint is rejected")
-	var placed: Error = await session.place_item(&"sofa", &"floor", Vector2(0.5, 1.0))
+	var flush_y := 1.0
+	if GEOMETRY_FIXTURE.available():
+		expect.call(await session.place_item(&"sofa", &"floor", Vector2(0.5, 1.0)) == ERR_INVALID_PARAMETER
+				and FileAccess.get_file_as_string(path) == bytes,
+				"CH-13 authoritative writes reject the exclusive normalized end edge")
+		flush_y = 0.999
+	var placed: Error = await session.place_item(&"sofa", &"floor", Vector2(0.5, flush_y))
 	var restored: Error = await session.continue_game()
 	home.present(CATALOG, session)
+	GEOMETRY_FIXTURE.at_historical_scale(home)
 	await _frames(tree)
 	expect.call(placed == OK and restored == OK and room.placements.size() == 1
-			and slots.get_child_count() == 2 and room.placements[0].y == 1.0,
+			and slots.get_child_count() == 2 and is_equal_approx(room.placements[0].y, flush_y),
 			"A valid placement flush with the room edge replaces the legacy position and restores")
 	host.queue_free()
 	await _frames(tree)
@@ -279,6 +293,7 @@ func _check_overlays(tree: SceneTree, expect: Callable) -> void:
 	home.theme = preload("res://scenes/ui/cozy_shell.tres")
 	host.add_child(home)
 	home.present(CATALOG, session)
+	GEOMETRY_FIXTURE.at_historical_scale(home)
 	await _frames(tree)
 
 	var room: Control = home.get_node("%Room")
@@ -495,6 +510,7 @@ func _check_furniture_access(tree: SceneTree, expect: Callable) -> void:
 				await session.complete_activity(PUZZLE_ID)
 				await session.complete_activity(SEARCH_ID)
 				home.present(CATALOG, session)
+				GEOMETRY_FIXTURE.at_historical_scale(home)
 				inventory.button_pressed = true
 				await _frames(tree)
 				var slots: Control = home.get_node("%Slots")
@@ -573,6 +589,7 @@ func _check_room_view_feedback(tree: SceneTree, expect: Callable) -> void:
 	host.size = Vector2(830, 360)
 	host.add_child(home)
 	home.present(CATALOG, session)
+	GEOMETRY_FIXTURE.at_historical_scale(home)
 	await _frames(tree)
 	var hud: Control = home.get_node("%HUD")
 	var room: Control = home.get_node("%Room")

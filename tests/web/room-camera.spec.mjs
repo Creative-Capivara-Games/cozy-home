@@ -1,0 +1,169 @@
+import { expect } from '@playwright/test';
+import { test } from './canvas-frames.mjs';
+import { getArtifactResource } from './artifact-probe.mjs';
+import { packedEntryScene } from '../../tools/hosting/entry-scene.mjs';
+import { decorationHudClip, tapOrClick } from './canvas-input.mjs';
+import { seedSaveSlots, readSaveSlot, starterItems } from './ch02-storage.mjs';
+import { hasRoomCamera, hasPackedRoomCamera } from './room-geometry-fixture.mjs';
+
+const windowColor = 'b6ccc1';
+const horizonColor = '96674d';
+
+async function choose(page, visual, isMobile, label, clip) {
+  const locate = await visual.labels([label], isMobile ? [] : [label], 'por', { clip });
+  await tapOrClick(page, isMobile, locate(label));
+}
+
+async function open(page, visual, isMobile, save) {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  const raw = JSON.stringify(save);
+  await seedSaveSlots(page, { current: raw, backup: raw });
+  const info = await (await getArtifactResource(page, '/build-info.json')).json();
+  const pack = await getArtifactResource(page, '/' + info.entrypoint.replace(/\.html$/, '.pck'));
+  const data = await pack.body();
+  expect(packedEntryScene(data)).toBe('shell');
+  expect(hasPackedRoomCamera(data)).toBe(true);
+  await page.goto('/');
+  await page.waitForURL('**/' + info.entrypoint);
+  await choose(page, visual, isMobile, 'Continuar');
+  return { errors, raw };
+}
+
+async function expectUntouched(page, raw) {
+  expect(await readSaveSlot(page)).toBe(raw);
+  expect(await readSaveSlot(page, 'backup')).toBe(raw);
+}
+
+const fresh = { schema_version: 2, revision: 5, owned_item_ids: starterItems, completed_activity_ids: [],
+  completed_dialogue_episode_ids: [], placements: [] };
+
+async function dragEmpty(page, visual, isMobile, from, to) {
+  if (isMobile) {
+    const client = await visual.session();
+    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...from, id: 0 }] });
+    await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...to, id: 0 }] });
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  } else {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 4 });
+    await page.mouse.up();
+  }
+}
+
+test.skip(!hasRoomCamera || Boolean(process.env.HOSTING_URL), 'CH-13B camera validation needs the local matching artifact');
+
+test('portrait room camera pans the rendered room but preserves the HUD, overview and save',
+  async ({ page, visual, isMobile }, info) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const { errors, raw } = await open(page, visual, isMobile, fresh);
+    const { png, matches: [initial, horizon] } = await visual.bounds('Initial portrait edit zoom clips the left window',
+      [windowColor, horizonColor], { matchesFrame: ([window, h]) =>
+        window.left === 0 && window.width > 30 && window.width < 80 && Math.abs(h.top - 512) < 5 });
+    // OCR from the very same captured frame so HUD and camera refer to one observation.
+    const labels = ['Vizinhança', 'Inventário', 'Ver sala'];
+    const hudBefore = await visual.labels(labels, [], 'por', { clip: decorationHudClip(page), frame: png });
+    await info.attach('camera-before-pan', { body: png, contentType: 'image/png' });
+    await dragEmpty(page, visual, isMobile, { x: 190, y: 390 }, { x: 275, y: 390 });
+    const pan = await visual.bounds('Panning right exposes the complete window at unchanged magnification',
+      [windowColor, horizonColor], { matchesFrame: ([w, h]) =>
+        w.left > 24 && w.width > initial.width + 30 && h.top === horizon.top });
+    const hudAfter = await visual.labels(labels, [], 'por', { clip: decorationHudClip(page), frame: pan.png });
+    for (const label of labels) expect(hudAfter(label)).toEqual(hudBefore(label));
+    await expectUntouched(page, raw);
+    await info.attach('camera-after-pan', { body: pan.png, contentType: 'image/png' });
+
+    await tapOrClick(page, isMobile, hudAfter('Ver sala'));
+    const overview = await visual.bounds('Overview fits the unscaled 240x180 room and full window',
+      [windowColor, horizonColor], { matchesFrame: ([w, h]) =>
+        Math.abs(w.left - 35.75) < 4 && Math.abs(w.width - 65) < 5 && Math.abs(h.top - 480) < 5 });
+    await info.attach('camera-overview', { body: overview.png, contentType: 'image/png' });
+    // The button is at the bottom left, against a lined floor. Reuse the
+    // verified overview frame and isolate the interior of the actual button.
+    const edit = await visual.labels(['Editar sala'], isMobile ? [] : ['Editar sala'], 'por', {
+      clip: { x: 11, y: 783, width: 90, height: 48 }, frame: overview.png,
+    });
+    await tapOrClick(page, isMobile, edit('Editar sala'));
+    const restored = await visual.bounds('Editing restores the panned camera exactly', [windowColor, horizonColor], {
+      matchesFrame: ([w, h]) => Math.abs(w.left - pan.matches[0].left) < 2
+        && Math.abs(w.width - pan.matches[0].width) < 2 && h.top === horizon.top,
+    });
+    await info.attach('camera-edit-restored', { body: restored.png, contentType: 'image/png' });
+    await expectUntouched(page, raw);
+    expect(errors).toEqual([]);
+  });
+
+test('camera zoom uses the native wheel or two touches and a display transition cancels the gesture',
+  async ({ page, visual, isMobile }, info) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    const { errors, raw } = await open(page, visual, isMobile, fresh);
+    const initial = await visual.bounds('Landscape edit starts at the full-room fit', [windowColor, horizonColor], {
+      matchesFrame: ([w]) => w.left > 180 && w.height > 70 && w.height < 90,
+    });
+    if (isMobile) {
+      const client = await visual.session();
+      const points = [{ x: 360, y: 210, id: 0 }, { x: 470, y: 210, id: 1 }];
+      await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [points[0]] });
+      await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points });
+      await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [
+        { x: 310, y: 210, id: 0 }, { x: 500, y: 210, id: 1 },
+      ] });
+    } else {
+      // Zoom at a visible landmark rather than clipping it out of the viewport
+      // at maximum magnification with a large wheel delta.
+      const w = initial.matches[0];
+      await page.mouse.move(w.left + w.width / 2, w.top + w.height - 10);
+      await page.mouse.wheel(0, -60);
+    }
+    const zoomed = await visual.bounds('Gesture enlarges the rendered landmark at the edit camera focus',
+      [windowColor], { matchesFrame: ([w]) => w.width > initial.matches[0].width * 1.12 });
+    await info.attach('camera-zoomed-landscape', { body: zoomed.png, contentType: 'image/png' });
+    await expectUntouched(page, raw);
+    await page.setViewportSize({ width: 390, height: 844 });
+    // Verify the rotated renderer, rather than just waiting for an arbitrary animation frame.
+    const rotated = await visual.bounds('Rotated camera renders the new portrait horizon', [horizonColor], {
+      matchesFrame: ([h]) => h.width === 390 && h.top > 450 && h.top < 600,
+    });
+    if (isMobile) {
+      const client = await visual.session();
+      await client.send('Input.dispatchTouchEvent', { type: 'touchMove',
+        touchPoints: [{ x: 140, y: 400, id: 0 }, { x: 250, y: 410, id: 1 }] });
+      await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await visual.bounds('Stale pinch release cannot move the rotated camera again', [horizonColor], {
+        matchesFrame: ([h]) => h.top === rotated.matches[0].top && h.width === rotated.matches[0].width,
+      });
+    }
+    await info.attach('camera-rotated', { body: rotated.png, contentType: 'image/png' });
+    await expectUntouched(page, raw);
+    expect(errors).toEqual([]);
+  });
+
+test('incompatible legacy support stays byte-exact until its explicit inventory return',
+  async ({ page, visual, isMobile }, info) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const save = { ...fresh, placements: [{ item_id: 'sofa', room_id: 'living_room', surface_id: 'floor',
+      x: 0.5, y: 0, order: 3 }] };
+    const { errors, raw } = await open(page, visual, isMobile, save);
+    const visible = await visual.bounds('Old sofa is in inventory, not silently relocated into the room', ['b66664'], {
+      matchesFrame: ([item]) => item.top > 740,
+    });
+    await info.attach('legacy-item-in-inventory', { body: visible.png, contentType: 'image/png' });
+    await expectUntouched(page, raw);
+    const clip = { x: 0, y: 730, width: 390, height: 114 };
+    await choose(page, visual, isMobile, 'Sofá', clip);
+    await expectUntouched(page, raw);
+    // The legacy warning lies immediately below the button; isolate the
+    // button interior so both labels do not merge during the OCR scan.
+    const returned = await visual.labels(['Guardar no inventário'], isMobile ? [] : ['Guardar no inventário'], 'por', {
+      clip: { x: 11, y: 70, width: 176, height: 43 }, fullFrame: true,
+    });
+    await info.attach('legacy-item-return-action', { body: visual.lastFrame(), contentType: 'image/png' });
+    await tapOrClick(page, isMobile, returned('Guardar no inventário'));
+    let current;
+    await expect.poll(async () => (current = JSON.parse(await readSaveSlot(page))).revision).toBe(save.revision + 1);
+    expect(current).toEqual({ ...save, revision: save.revision + 1, placements: [] });
+    expect(await readSaveSlot(page, 'backup')).toBe(raw);
+    expect(errors).toEqual([]);
+  });
