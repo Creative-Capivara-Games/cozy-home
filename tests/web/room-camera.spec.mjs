@@ -80,7 +80,12 @@ test('portrait room camera pans the rendered room but preserves the HUD, overvie
       [windowColor, horizonColor], { matchesFrame: ([w, h]) =>
         Math.abs(w.left - 35.75) < 4 && Math.abs(w.width - 65) < 5 && Math.abs(h.top - 480) < 5 });
     await info.attach('camera-overview', { body: overview.png, contentType: 'image/png' });
-    await choose(page, visual, isMobile, 'Editar sala');
+    // The button is at the bottom left, against a lined floor. Reuse the
+    // verified overview frame and isolate the interior of the actual button.
+    const edit = await visual.labels(['Editar sala'], isMobile ? [] : ['Editar sala'], 'por', {
+      clip: { x: 11, y: 783, width: 90, height: 48 }, frame: overview.png,
+    });
+    await tapOrClick(page, isMobile, edit('Editar sala'));
     const restored = await visual.bounds('Editing restores the panned camera exactly', [windowColor, horizonColor], {
       matchesFrame: ([w, h]) => Math.abs(w.left - pan.matches[0].left) < 2
         && Math.abs(w.width - pan.matches[0].width) < 2 && h.top === horizon.top,
@@ -106,8 +111,11 @@ test('camera zoom uses the native wheel or two touches and a display transition 
         { x: 310, y: 210, id: 0 }, { x: 500, y: 210, id: 1 },
       ] });
     } else {
-      await page.mouse.move(415, 210);
-      await page.mouse.wheel(0, -320);
+      // Zoom at a visible landmark rather than clipping it out of the viewport
+      // at maximum magnification with a large wheel delta.
+      const w = initial.matches[0];
+      await page.mouse.move(w.left + w.width / 2, w.top + w.height - 10);
+      await page.mouse.wheel(0, -60);
     }
     const zoomed = await visual.bounds('Gesture enlarges the rendered landmark at the edit camera focus',
       [windowColor], { matchesFrame: ([w]) => w.width > initial.matches[0].width * 1.12 });
@@ -146,7 +154,13 @@ test('incompatible legacy support stays byte-exact until its explicit inventory 
     const clip = { x: 0, y: 730, width: 390, height: 114 };
     await choose(page, visual, isMobile, 'Sofá', clip);
     await expectUntouched(page, raw);
-    await choose(page, visual, isMobile, 'Guardar no inventário', { x: 0, y: 55, width: 390, height: 110 });
+    // The legacy warning lies immediately below the button; isolate the
+    // button interior so both labels do not merge during the OCR scan.
+    const returned = await visual.labels(['Guardar no inventário'], isMobile ? [] : ['Guardar no inventário'], 'por', {
+      clip: { x: 11, y: 70, width: 176, height: 43 }, fullFrame: true,
+    });
+    await info.attach('legacy-item-return-action', { body: visual.lastFrame(), contentType: 'image/png' });
+    await tapOrClick(page, isMobile, returned('Guardar no inventário'));
     let current;
     await expect.poll(async () => (current = JSON.parse(await readSaveSlot(page))).revision).toBe(save.revision + 1);
     expect(current).toEqual({ ...save, revision: save.revision + 1, placements: [] });

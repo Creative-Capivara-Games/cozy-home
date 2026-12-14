@@ -143,3 +143,20 @@ legacy inventory return with exact IndexedDB bytes. Camera evidence uses the
 existing canonical CDP canvas fixture; no sleeps, fallback screenshots,
 additional workers or altered scenario/job deadlines. Physical-device review
 and final artwork/geometry tuning remain owner gates.
+
+The local first matched run reproduced five observation/input-fixture failures in
+three new camera cases, not in the retained decoration scenarios. The actual
+frames show the overview Edit button and legacy Return button fully visible;
+OCR of the whole floor or both the return label and its warning missed the
+complete label. Bounded button-interior crops read the original full labels;
+reuse the confirmed overview frame, then activate the real control. The large
+wheel delta also correctly reached bounded zoom but clipped the window chosen
+as measurement landmark; focus a modest wheel gesture on that visible landmark
+and retain the same magnification and rotated-frame assertions. Pinch/rotation
+already passed unchanged. The local browser uses the pinned Chrome executable;
+compare results against the official runner rather than altering OCR contracts.
+
+`tests/ch13b_viewport_report.gd` is an optional native diagnostic for the six
+viewports and three overlay states. Run it on the verified baseline and matched
+runtime with a disposable `COZY_HOME_TEST_PROFILE` / `XDG_DATA_HOME`; it
+reports actual anchor-area and landmark occlusion without mutating its save.
