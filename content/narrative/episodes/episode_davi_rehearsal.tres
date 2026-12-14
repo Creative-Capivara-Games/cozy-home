@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="EpisodeDefinition" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/episode_definition.gd" id="Episode"]
+[ext_resource type="Script" path="res://scripts/domain/dialogue_line.gd" id="DialogueLine"]
+[ext_resource type="Script" path="res://scripts/domain/dialogue_sequence.gd" id="DialogueSequence"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("DialogueLine")
+speaker_id = &"davi"
+speaker_name_key = &"SHELL_DAVI"
+text_key = &"DIALOGUE_REHEARSAL_1"
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("DialogueLine")
+speaker_id = &"tita"
+speaker_name_key = &"NPC_TITA"
+text_key = &"DIALOGUE_REHEARSAL_2"
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("DialogueLine")
+speaker_id = &"roberto"
+speaker_name_key = &"NPC_ROBERTO"
+text_key = &"DIALOGUE_REHEARSAL_3"
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("DialogueLine")
+speaker_id = &"davi"
+speaker_name_key = &"SHELL_DAVI"
+text_key = &"DIALOGUE_REHEARSAL_4"
+
+[sub_resource type="Resource" id="dialogue"]
+script = ExtResource("DialogueSequence")
+lines = Array[ExtResource("DialogueLine")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4")])
+
+[resource]
+script = ExtResource("Episode")
+episode_id = &"episode_davi_rehearsal"
+arc_id = &"arc_davi_show"
+host_npc_id = &"davi"
+participant_npc_ids = Array[StringName]([&"davi", &"tita", &"roberto"])
+title_key = &"EPISODE_DAVI_REHEARSAL"
+summary_key = &"EPISODE_DAVI_REHEARSAL_SUMMARY"
+prerequisite_episode_ids = Array[StringName]([&"episode_davi_poster"])
+setup_dialogue = SubResource("dialogue")

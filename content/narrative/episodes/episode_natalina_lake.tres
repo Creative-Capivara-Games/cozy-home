@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="EpisodeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/episode_definition.gd" id="Episode"]
+
+[resource]
+script = ExtResource("Episode")
+episode_id = &"episode_natalina_lake"
+arc_id = &"arc_natalina_lake"
+host_npc_id = &"dona_nataliana"
+participant_npc_ids = Array[StringName]([&"dona_nataliana"])
+title_key = &"SHELL_NATALIANA_ACTIVITY"
+summary_key = &"EPISODE_NATALINA_LAKE_SUMMARY"
+activity_id = &"nataliana_lake_creature"

@@ -1,7 +1,7 @@
 class_name ActivityFlow
 extends VBoxContainer
 
-signal exit_requested(activity_id: StringName)
+signal exit_requested(visit_id: StringName)
 
 @onready var _back: Button = %Back
 @onready var _title: Label = %Title
@@ -12,6 +12,11 @@ signal exit_requested(activity_id: StringName)
 @onready var _host: Control = %GameHost
 @onready var _dialogue: DialoguePresenter = %DialoguePresenter
 
+var _episode: EpisodeDefinition
+var _exit_id: StringName
+var _replay := false
+var _setup: DialogueSequence
+var _resolution: DialogueSequence
 var _activity: ActivityDefinition
 var _reward: ItemDefinition
 var _session: GameSession
@@ -19,32 +24,98 @@ var _game: Minigame
 var _primary_action: Callable
 var _dialogue_action: Callable
 var _saving := false
+var _armed_button: Button
+var _web_canvas: JavaScriptObject
+var _web_cancel: JavaScriptObject
 
 
 func _ready() -> void:
-	_back.pressed.connect(request_back)
+	_back.button_down.connect(_arm_button.bind(_back))
+	_primary.button_down.connect(_arm_button.bind(_primary))
+	_back.focus_exited.connect(_cancel_button_interaction)
+	_primary.focus_exited.connect(_cancel_button_interaction)
+	_back.pressed.connect(_run_back_action)
 	_primary.pressed.connect(_run_primary_action)
 	_dialogue.finished.connect(_finish_dialogue)
 	_dialogue.cancelled.connect(_exit)
+	resized.connect(cancel_interaction)
+	visibility_changed.connect(cancel_interaction)
+	get_viewport().size_changed.connect(cancel_interaction)
+	if OS.has_feature("web"):
+		_web_canvas = JavaScriptBridge.get_interface("document").querySelector("canvas")
+		_web_cancel = JavaScriptBridge.create_callback(func(_args: Array) -> void: cancel_interaction())
+		_web_canvas.addEventListener("touchcancel", _web_cancel, true)
+
+
+func _exit_tree() -> void:
+	if _web_canvas != null:
+		_web_canvas.removeEventListener("touchcancel", _web_cancel, true)
+		_web_canvas = null
+		_web_cancel = null
+
+
+func _arm_button(button: Button) -> void:
+	if not _saving and button.is_visible_in_tree() and not button.disabled:
+		_armed_button = button
+
+
+func _take_button(button: Button) -> bool:
+	var accepted := _armed_button == button and not _saving and button.is_visible_in_tree() and not button.disabled
+	_armed_button = null
+	return accepted
+
+
+func _run_back_action() -> void:
+	if _take_button(_back):
+		request_back()
 
 
 func _run_primary_action() -> void:
-	if _primary.is_visible_in_tree() and _primary_action.is_valid():
+	if _take_button(_primary) and _primary_action.is_valid():
 		_primary_action.call()
 
 
 func present(activity: ActivityDefinition, reward: ItemDefinition, session: GameSession) -> void:
+	# Standalone activity fixture/compatible host. Capture launch mode once;
+	# a stale replay is never reinterpreted as a new completion.
+	_episode = null
+	_exit_id = activity.activity_id
+	_replay = session.snapshot().get("completed_activity_ids", []).has(activity.activity_id)
 	_activity = activity
 	_reward = reward
 	_session = session
+	_setup = activity.setup_dialogue
+	_resolution = activity.resolution_dialogue
 	_title.text = activity.title_key
-	if (activity.setup_dialogue != null and not activity.setup_dialogue.is_valid()) \
-			or (activity.resolution_dialogue != null and not activity.resolution_dialogue.is_valid()):
+	_present_visit()
+
+
+func present_episode(episode: EpisodeDefinition, catalog: ContentCatalog,
+		session: GameSession, replay: bool) -> void:
+	_episode = episode
+	_exit_id = episode.episode_id
+	_replay = replay
+	_activity = catalog.find_activity(episode.activity_id)
+	_reward = catalog.find_item(_activity.reward_item_id) if _activity != null else null
+	_session = session
+	_setup = catalog.effective_setup_dialogue(episode.episode_id)
+	_resolution = catalog.effective_resolution_dialogue(episode.episode_id)
+	_title.text = episode.title_key
+	_present_visit()
+
+
+func _present_visit() -> void:
+	if (_setup != null and not _setup.is_valid()) or (_resolution != null and not _resolution.is_valid()):
 		_show_message(&"SHELL_ACTIVITY_UNAVAILABLE")
-	elif activity.setup_dialogue != null:
-		_show_dialogue(activity.setup_dialogue, &"SHELL_ACTIVITY_PLAY", _start)
+	elif _activity != null:
+		if _setup != null:
+			_show_dialogue(_setup, &"SHELL_ACTIVITY_PLAY", _start)
+		else:
+			_show_message(_activity.intro_key, &"SHELL_ACTIVITY_PLAY", _start)
+	elif _episode != null and _episode.is_dialogue_only() and _setup != null:
+		_show_dialogue(_setup, &"DIALOGUE_FINISH", _save_result)
 	else:
-		_show_message(activity.intro_key, &"SHELL_ACTIVITY_PLAY", _start)
+		_show_message(&"SHELL_ACTIVITY_UNAVAILABLE")
 
 
 func focus_action() -> void:
@@ -54,14 +125,34 @@ func focus_action() -> void:
 		(_primary if _primary.visible else _back).grab_focus()
 
 
+func _cancel_button_interaction() -> void:
+	if is_instance_valid(_armed_button):
+		var button := _armed_button
+		_armed_button = null
+		if not button.disabled:
+			button.disabled = true
+			button.disabled = false
+
+
 func cancel_interaction() -> void:
+	_cancel_button_interaction()
 	if _game != null:
 		_game.cancel_interaction()
 	_dialogue.cancel_interaction()
 
 
+func _input(event: InputEvent) -> void:
+	if (event is InputEventScreenTouch or event is InputEventMouseButton) and event.canceled:
+		cancel_interaction()
+
+
+func _notification(what: int) -> void:
+	if is_node_ready() and (what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT):
+		cancel_interaction()
+
+
 func request_back() -> void:
-	if _saving or _activity == null:
+	if _saving or _session == null:
 		return
 	if _game != null:
 		_game.cancel()
@@ -85,7 +176,7 @@ func _show_dialogue(sequence: DialogueSequence, action_key: StringName, action: 
 func _finish_dialogue() -> void:
 	var action := _dialogue_action
 	_clear_dialogue()
-	if action.is_valid() and _activity != null and not _saving:
+	if action.is_valid() and _session != null and not _saving:
 		action.call()
 
 
@@ -100,6 +191,19 @@ func _start() -> void:
 		_show_message(&"SHELL_ACTIVITY_UNAVAILABLE")
 		focus_action()
 		return
+	if _episode != null:
+		# Play is a second explicit action after setup. Revalidate the slots
+		# before launching; stale visits must select again.
+		_saving = true
+		_back.disabled = true
+		_show_message(&"SHELL_SAVE_LOADING")
+		var allowed := await _session.check_episode_launch(_episode.episode_id, _replay)
+		_saving = false
+		_back.disabled = false
+		if allowed != OK:
+			_show_message(&"SHELL_ACTIVITY_NO_SESSION" if _session.snapshot().is_empty() else &"SHELL_SAVE_CHANGED")
+			focus_action()
+			return
 	var instance := _activity.minigame_scene.instantiate()
 	var minigame := instance as Minigame
 	if minigame == null or minigame.configure(_activity) != OK:
@@ -134,25 +238,36 @@ func _cancel(activity_id: StringName) -> void:
 
 
 func _save_result() -> void:
-	if _saving:
+	if _saving or _session == null:
 		return
 	_saving = true
 	_back.disabled = true
 	_show_message(&"SHELL_ACTIVITY_SAVING")
-	var result := await _session.complete_activity(_activity.activity_id)
+	var result: Error
+	if _episode != null:
+		result = await _session.complete_episode(_episode.episode_id, _replay)
+	else:
+		result = await _session.complete_activity(_activity.activity_id, _replay)
 	_saving = false
 	_back.disabled = false
 	match result:
 		OK:
-			_show_result(&"SHELL_ACTIVITY_REWARD")
-			_message.text = tr("SHELL_ACTIVITY_REWARD") % tr(_reward.name_key)
-			_memory.text = _reward.memory_key
-			_memory.visible = not _reward.memory_key.is_empty()
+			if _activity != null:
+				_show_result(&"SHELL_ACTIVITY_REWARD")
+				_message.text = tr("SHELL_ACTIVITY_REWARD") % tr(_reward.name_key)
+				_memory.text = _reward.memory_key
+				_memory.visible = not _reward.memory_key.is_empty()
+			else:
+				_show_result(&"SHELL_EPISODE_COMPLETED_MESSAGE")
 		ERR_ALREADY_EXISTS:
-			_show_result(&"SHELL_ACTIVITY_ALREADY_REWARDED")
+			_show_result(&"SHELL_ACTIVITY_ALREADY_REWARDED" if _activity != null else &"SHELL_EPISODE_ALREADY_COMPLETED")
 		_:
 			if _session.snapshot().is_empty():
 				_show_message(&"SHELL_ACTIVITY_NO_SESSION")
+			elif _replay or result == ERR_INVALID_PARAMETER:
+				# A replay invalidated by replacement, or a now-locked new
+				# visit, may only exit. No retry can turn replay into completion.
+				_show_message(&"SHELL_SAVE_CHANGED")
 			else:
 				var message := &"SHELL_SAVE_CHANGED" if result == ERR_BUSY else &"SHELL_ACTIVITY_SAVE_FAILED"
 				_show_message(message, &"SHELL_ACTIVITY_RETRY", _save_result)
@@ -160,16 +275,16 @@ func _save_result() -> void:
 
 
 func _show_result(message: StringName) -> void:
-	# Only OK or a confirmed existing reward reaches this path. Closing
-	# dialogue never changes the save and can be skipped using Back.
-	if _activity.resolution_dialogue != null:
+	if _resolution != null:
 		_show_message(message, &"SHELL_DIALOGUE_CONTINUE", _show_resolution)
+	elif _episode != null and _episode.is_dialogue_only():
+		_show_message(message, &"SHELL_EPISODE_RETURN", _exit)
 	else:
 		_show_message(message)
 
 
 func _show_resolution() -> void:
-	_show_dialogue(_activity.resolution_dialogue, &"DIALOGUE_FINISH", _exit)
+	_show_dialogue(_resolution, &"DIALOGUE_FINISH", _exit)
 
 
 func _show_message(message: StringName, action_label: StringName = &"", action: Callable = Callable()) -> void:
@@ -190,12 +305,17 @@ func _clear_game() -> void:
 
 
 func _exit() -> void:
-	if _activity == null:
+	if _session == null or _saving:
 		return
-	var activity_id := _activity.activity_id
+	var visit_id := _exit_id
 	_clear_dialogue()
+	_episode = null
 	_activity = null
 	_reward = null
 	_session = null
+	_setup = null
+	_resolution = null
+	_exit_id = &""
+	_replay = false
 	_primary_action = Callable()
-	exit_requested.emit(activity_id)
+	exit_requested.emit(visit_id)

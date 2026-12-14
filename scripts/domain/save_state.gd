@@ -1,12 +1,14 @@
 class_name SaveState
 extends RefCounted
 
-const SCHEMA_VERSION := 1
+const SCHEMA_VERSION := 2
+const LEGACY_SCHEMA_VERSION := 1
 const MAX_SAFE_INTEGER := 9007199254740991
 
 var revision := 1
 var owned_item_ids: Array[StringName] = []
 var completed_activity_ids: Array[StringName] = []
+var completed_dialogue_episode_ids: Array[StringName] = []
 var placements: Array[Dictionary] = []
 
 
@@ -24,13 +26,19 @@ static func is_integer(value: Variant, minimum: int) -> bool:
 static func decode(data: Dictionary, catalog: ContentCatalog) -> SaveState:
 	var saved_version: Variant = data.get("schema_version")
 	var saved_revision: Variant = data.get("revision")
-	if not is_integer(saved_version, 1) or saved_version != SCHEMA_VERSION \
+	if not is_integer(saved_version, 1) \
+			or (saved_version != LEGACY_SCHEMA_VERSION and saved_version != SCHEMA_VERSION) \
 			or not is_integer(saved_revision, 1):
 		return null
 	var saved_items: Variant = data.get("owned_item_ids")
 	var saved_activities: Variant = data.get("completed_activity_ids")
 	var saved_placements: Variant = data.get("placements")
-	if not (saved_items is Array and saved_activities is Array and saved_placements is Array):
+	# A valid v1 snapshot is upgraded in memory only. Its activity completions
+	# already identify the corresponding episodes; do not duplicate them here.
+	var saved_dialogues: Variant = [] if saved_version == LEGACY_SCHEMA_VERSION \
+			else data.get("completed_dialogue_episode_ids")
+	if not (saved_items is Array and saved_activities is Array and saved_placements is Array \
+			and saved_dialogues is Array):
 		return null
 
 	var state := SaveState.new()
@@ -45,6 +53,13 @@ static func decode(data: Dictionary, catalog: ContentCatalog) -> SaveState:
 				or state.completed_activity_ids.has(id):
 			return null
 		state.completed_activity_ids.append(id)
+	for id: Variant in saved_dialogues:
+		if not (id is String or id is StringName) or state.completed_dialogue_episode_ids.has(id):
+			return null
+		var episode := catalog.find_episode(id)
+		if episode == null or not episode.activity_id.is_empty():
+			return null
+		state.completed_dialogue_episode_ids.append(id)
 	for starter_id: StringName in catalog.room.starter_item_ids:
 		if not state.owned_item_ids.has(starter_id):
 			return null
@@ -88,5 +103,6 @@ func encode() -> Dictionary:
 		"revision": revision,
 		"owned_item_ids": owned_item_ids.duplicate(),
 		"completed_activity_ids": completed_activity_ids.duplicate(),
+		"completed_dialogue_episode_ids": completed_dialogue_episode_ids.duplicate(),
 		"placements": placements.duplicate(true),
 	}
