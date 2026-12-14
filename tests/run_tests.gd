@@ -60,6 +60,7 @@ func _run() -> void:
 			await preload("res://tests/dialogue_contract.gd").new().run(self, _expect)
 			await preload("res://tests/gameplay_mechanics.gd").new().run(self, _expect)
 			await preload("res://tests/ch11_narrative.gd").new().run(self, _expect)
+			await preload("res://tests/ch13_room_geometry.gd").new().run(self, _expect)
 	quit(1 if failures else 0)
 
 

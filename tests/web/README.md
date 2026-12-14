@@ -101,3 +101,45 @@ skip on the earlier protected-test-only baseline; all existing baseline checks
 still execute. Full validation of the matching runtime is required separately.
 
 CI #175 (CH-11) failed only on the final rotated search return OCR: the recorded 740×320 frame shows "Casa" and the focused "A criatura do lago" button fully visible; whole-stage OCR missed the title. The actual runner frame reads the complete title with a root-card crop (Tesseract PSM 6). The CH-11-only return observation now checks Casa and the selected root in bounded regions of the same confirmed frame. Both labels, six viewport observations, actual Back action and unchanged-save assertions remain mandatory; the pre-CH-11 path retains its original scan.
+
+
+## CH-13B room geometry and camera validation
+
+The protected CH-13B tests are staged independently of the feature runtime. The
+exact `scripts/domain/room_camera.gd` marker selects the authored room
+contract; the PCK directory marker must match the checked-out runtime. Until
+that runtime lands, all existing CH-11 browser tests and their original CH-03
+room expectations execute on the protected-only baseline. New CH-13B-only
+scenarios explicitly skip on the earlier baseline and in hosted smoke tests.
+
+The historical native CH-03/03A/03B numerical fixtures retain their original
+180×180 room, item extents, surfaces and overview scale in a synthetic catalog
+when run with CH-13B, executing the same new production resolver, Home and
+session methods. This keeps prior precise snapping, touch-lift, tolerance,
+overlay, cancellation, return, CAS and restored-layer assertions meaningful.
+The only intentional contract adjustment is the formerly writable normalized
+end edge (e.g. floor `y = 1`): it remains decodable, but CH-13B new writes
+must reject it just as direct/snap interactions already did. CH-13B checks
+the near-edge successful replacement and the exclusive-edge rejection.
+
+The dedicated native CH-13B suite uses the actual authored 240×180 catalog:
+it checks exact item bounds and pivots at 2× density, contact support and
+selection geometry, all six compatible pairs and their direct/snap/normalized
+write agreement, v1 and v2 incompatible legacy records (byte-exact loads,
+read-only and explicit backup recovery, unrelated mutations, explicit
+reposition/return), CAS, camera bounds and touch/mouse interactions at all
+six existing viewports. It reports sampled accessible anchors and landmarks in
+edit and overview modes; these are provisional tuning measurements, not a
+claim of final visual acceptance.
+
+The rendered mechanics scenarios use the explicit revised geometry only on
+the CH-13B artifact, preserving the earlier normalized placement, adaptive
+touch-clearance, visual cue, cancellation, overlay and storage assertions.
+The expected affine camera transform is computed independently from the
+provisional authored values and actual viewport geometry. `room-camera.spec.mjs`
+adds real pan, desktop wheel/touch pinch, viewport-transition cancellation,
+overview/remembered edit position, stationary HUD, screenshot evidence and
+legacy inventory return with exact IndexedDB bytes. Camera evidence uses the
+existing canonical CDP canvas fixture; no sleeps, fallback screenshots,
+additional workers or altered scenario/job deadlines. Physical-device review
+and final artwork/geometry tuning remain owner gates.

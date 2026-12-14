@@ -1,6 +1,7 @@
 extends RefCounted
 
-const CATALOG := preload("res://content/first_slice.tres")
+const GEOMETRY_FIXTURE := preload("res://tests/room_geometry_fixture.gd")
+var CATALOG: ContentCatalog
 const HOME := preload("res://scenes/home/home.tscn")
 const RESOLVER := "res://scripts/domain/placement_resolver.gd"
 const PUZZLE := &"davi_show_poster"
@@ -19,6 +20,7 @@ class PausedRepository extends SaveRepository:
 
 
 func run(tree: SceneTree, expect: Callable) -> void:
+	CATALOG = GEOMETRY_FIXTURE.historical_catalog()
 	await _empty_inventory(tree, expect)
 	if not ResourceLoader.exists(RESOLVER):
 		print("SKIP: CH-03B placement assistance and inventory return require the runtime")
@@ -194,10 +196,12 @@ func _empty_inventory(tree: SceneTree, expect: Callable) -> void:
 	var home := HOME.instantiate()
 	_attach(tree, home, Vector2(390, 844))
 	home.present(CATALOG, session)
+	GEOMETRY_FIXTURE.at_historical_scale(home)
 	await _frames(tree)
 	await session.place_item(&"sofa", &"floor", Vector2(0.35, 0.5))
 	await session.place_item(&"plant", &"floor", Vector2(0.73, 0.5))
 	home.present(CATALOG, session)
+	GEOMETRY_FIXTURE.at_historical_scale(home)
 	await _frames(tree)
 	var tray: Control = home.get_node("%Inventory")
 	var slots: Control = home.get_node("%Slots")
@@ -214,6 +218,7 @@ func _empty_inventory(tree: SceneTree, expect: Callable) -> void:
 	var reloaded := GameSession.new(CATALOG, SaveRepository.new(CATALOG, directory))
 	await reloaded.continue_game()
 	home.present(CATALOG, reloaded)
+	GEOMETRY_FIXTURE.at_historical_scale(home)
 	await _frames(tree)
 	expect.call(control.visible and tray.size.y <= 76.0 and not tray.covers(home.size / 2.0),
 			"Reloading keeps the empty tray compact in portrait")
@@ -248,6 +253,7 @@ func _gestures(tree: SceneTree, expect: Callable) -> void:
 	var home := HOME.instantiate()
 	var host := _attach(tree, home, Vector2(390, 844))
 	home.present(CATALOG, session)
+	GEOMETRY_FIXTURE.at_historical_scale(home)
 	await _frames(tree)
 	var room: Variant = home.get_node("%Room")
 	var sofa := CATALOG.find_item(&"sofa")
@@ -353,12 +359,14 @@ func _gestures(tree: SceneTree, expect: Callable) -> void:
 	repo.fail = false
 	await session.place_item(&"plant", &"floor", Vector2(26.0 / 180.0, 30.0 / 65.0))
 	home.present(CATALOG, session)
+	GEOMETRY_FIXTURE.at_historical_scale(home)
 	expect.call(room.find_item(snapped - Vector2(10, 10), 4.0) == sofa
 			and room.find_item(snapped - Vector2(0, 10), 4.0).item_id == &"plant",
 			"An exact hit beats a tolerant candidate and overlapping exact hits choose the topmost item")
 
 	await session.complete_activity(PUZZLE)
 	home.present(CATALOG, session)
+	GEOMETRY_FIXTURE.at_historical_scale(home)
 	home._select_item(CATALOG.find_item(&"framed_show_poster"))
 	await _frames(tree)
 	var tap := Vector2(93, 41)
@@ -427,6 +435,7 @@ func _adaptive_matrix(tree: SceneTree, expect: Callable) -> void:
 			var item := CATALOG.find_item(pair[0])
 			var surface := CATALOG.room.find_surface(pair[1])
 			home.present(CATALOG, session)
+			GEOMETRY_FIXTURE.at_historical_scale(home)
 			var only_item: Array[ItemDefinition] = [item]
 			inventory.show_items(only_item)
 			await _frames(tree)
@@ -506,6 +515,7 @@ func _adaptive_reposition(tree: SceneTree, expect: Callable) -> void:
 	var home := HOME.instantiate()
 	var host := _attach(tree, home, Vector2(844, 390))
 	home.present(CATALOG, session)
+	GEOMETRY_FIXTURE.at_historical_scale(home)
 	await _frames(tree)
 	var room: Variant = home.get_node("%Room")
 	var before := session.snapshot()
@@ -541,6 +551,7 @@ func _adaptive_reposition(tree: SceneTree, expect: Callable) -> void:
 
 	host.size = Vector2(390, 844)
 	home.present(CATALOG, session)
+	GEOMETRY_FIXTURE.at_historical_scale(home)
 	await _frames(tree)
 	var wall := CATALOG.room.find_surface(&"wall")
 	var poster := CATALOG.find_item(&"framed_show_poster")
@@ -610,6 +621,7 @@ func _selection_priority(tree: SceneTree, expect: Callable) -> void:
 	var home := HOME.instantiate()
 	var host := _attach(tree, home, Vector2(390, 844))
 	home.present(CATALOG, session)
+	GEOMETRY_FIXTURE.at_historical_scale(home)
 	await _frames(tree)
 	var room: Variant = home.get_node("%Room")
 	var before := session.snapshot()
