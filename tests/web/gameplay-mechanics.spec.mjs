@@ -7,6 +7,7 @@ import { decorationHudClip, tapOrClick } from './canvas-input.mjs';
 import { readSaveSlot, seedSaveSlots, starterItems } from './ch02-storage.mjs';
 import { test } from './canvas-frames.mjs';
 import { advanceSetup, dialogueActionClip, hasDialogue, hasPackedDialogue } from './dialogue-fixture.mjs';
+import { afterSuccessfulMutation, hasNarrative, hasPackedNarrative } from './narrative-fixture.mjs';
 import { cropScreenshot, screenshotColorBounds } from './screenshot-bounds.mjs';
 
 // These RGB samples identify the CH-03 to CH-05 placeholders. See README.md before replacing the art.
@@ -55,7 +56,10 @@ async function newGame(page, visual, isMobile) {
       serialized = await readSaveSlot(page);
       return typeof serialized;
     }).toBe('string');
-    return JSON.parse(serialized);
+    const state = JSON.parse(serialized);
+    expect(state.schema_version).toBe(hasNarrative ? 2 : 1);
+    if (hasNarrative) expect(state.completed_dialogue_episode_ids).toEqual([]);
+    return state;
   });
 }
 
@@ -69,6 +73,7 @@ async function start(page, errors) {
   const body = await pack.body();
   expect(packedEntryScene(body)).toBe('shell');
   expect(hasPackedDialogue(body), 'Packed presenter must match the checked-out runtime').toBe(hasDialogue);
+  expect(hasPackedNarrative(body), 'Packed narrative must match the checked-out runtime').toBe(hasNarrative);
   await page.goto('/');
   await page.waitForURL('**/' + info.entrypoint);
 }
@@ -713,7 +718,7 @@ test('a small placed reward can be selected and returned to the inventory exactl
     await tapOrClick(page, isMobile, find('Guardar no inventário'));
     let returned;
     await expect.poll(async () => (returned = await readState(page)).revision).toBe(save.revision + 1);
-    expect(returned).toEqual({ ...save, revision: save.revision + 1, placements: save.placements.slice(0, -1) });
+    expect(returned).toEqual(afterSuccessfulMutation({ ...save, revision: save.revision + 1, placements: save.placements.slice(0, -1) }));
     const { png: tray } = await visual.bounds('Only the returned figurine remains visible in the side tray', ['8ba19a'], {
       matchesFrame: ([item]) => item.left > page.viewportSize().width - 198,
     });
@@ -745,6 +750,8 @@ async function expectReward(page, id, reward) {
   const state = await readState(page);
   expect(state.owned_item_ids.filter(item => item === reward)).toHaveLength(1);
   expect(state.revision).toBe(2);
+  expect(state.schema_version).toBe(hasNarrative ? 2 : 1);
+  if (hasNarrative) expect(state.completed_dialogue_episode_ids).toEqual([]);
 }
 
 test('poster puzzle completes by dragging its six pieces', async ({ page, visual, isMobile }, info) => {

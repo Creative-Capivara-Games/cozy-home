@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="EpisodeDefinition" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/episode_definition.gd" id="Episode"]
+[ext_resource type="Script" path="res://scripts/domain/dialogue_line.gd" id="DialogueLine"]
+[ext_resource type="Script" path="res://scripts/domain/dialogue_sequence.gd" id="DialogueSequence"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("DialogueLine")
+speaker_id = &"davi"
+speaker_name_key = &"SHELL_DAVI"
+text_key = &"DIALOGUE_BROADCAST_1"
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("DialogueLine")
+speaker_id = &"dona_bia"
+speaker_name_key = &"NPC_DONA_BIA"
+text_key = &"DIALOGUE_BROADCAST_2"
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("DialogueLine")
+speaker_id = &"dona_nataliana"
+speaker_name_key = &"SHELL_NATALIANA"
+text_key = &"DIALOGUE_BROADCAST_3"
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("DialogueLine")
+speaker_id = &"davi"
+speaker_name_key = &"SHELL_DAVI"
+text_key = &"DIALOGUE_BROADCAST_4"
+
+[sub_resource type="Resource" id="dialogue"]
+script = ExtResource("DialogueSequence")
+lines = Array[ExtResource("DialogueLine")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4")])
+
+[resource]
+script = ExtResource("Episode")
+episode_id = &"episode_davi_broadcast"
+arc_id = &"arc_davi_broadcast"
+host_npc_id = &"davi"
+participant_npc_ids = Array[StringName]([&"davi", &"dona_bia", &"dona_nataliana"])
+title_key = &"EPISODE_DAVI_BROADCAST"
+summary_key = &"EPISODE_DAVI_BROADCAST_SUMMARY"
+prerequisite_episode_ids = Array[StringName]([&"episode_davi_poster", &"episode_natalina_lake"])
+setup_dialogue = SubResource("dialogue")

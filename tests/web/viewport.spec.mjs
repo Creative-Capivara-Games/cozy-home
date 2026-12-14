@@ -5,6 +5,7 @@ import { decorationHudClip, homeLabelOptions, settingsPanelClip, tapOrClick } fr
 import { test } from './canvas-frames.mjs';
 import { advanceSetup, dialogueActionClip, hasDialogue } from './dialogue-fixture.mjs';
 import { readSaveSlot, seedSaveSlots, starterItems } from './ch02-storage.mjs';
+import { hasNarrative } from './narrative-fixture.mjs';
 
 const available = existsSync(new URL('../../scripts/services/web_viewport.js', import.meta.url));
 const sizes = [[320, 568], [390, 844], [844, 390], [768, 1024], [1366, 768], [740, 320]];
@@ -48,6 +49,40 @@ function stageHeaderClip(page, depth) {
   const y = Math.max(0, Math.floor((height - 736 * scale) / 2));
   return { x: Math.floor((width - stageWidth) / 2), y,
     width: stageWidth, height: Math.min(height - y, Math.ceil(depth * scale)) };
+}
+
+// The CH-11 cards introduce more borders inside the unchanged header clip.
+// If sparse OCR misses the root labels, inspect the interior of that same
+// rendered observation. The complete labels and six viewports remain required.
+function scanHub(page, visual, labels) {
+  const clip = stageHeaderClip(page, 320);
+  if (!hasNarrative) return scan(visual, labels, clip);
+  const { width, height } = page.viewportSize();
+  const scale = Math.min(width, height) / 360;
+  const x = Math.floor(25 * scale), y = Math.floor(38 * scale);
+  return scan(visual, labels, clip, { inset: { x, y,
+    width: clip.width - 2 * x, height: clip.height - y } });
+}
+
+// Both roots are fully visible after returning from the final 740×320
+// observation, but borders and the focused button can obscure OCR in the
+// whole header (CI #175). Keep the original Casa and encounter assertions;
+// isolate the selected root from the very same confirmed hub frame.
+async function scanReturnedHub(page, visual, encounter) {
+  if (!hasNarrative) return scanHub(page, visual, ['Casa', encounter]);
+  const stage = stageHeaderClip(page, 320);
+  const { width, height } = page.viewportSize();
+  const scale = Math.min(width, height) / 360;
+  if (width / scale < 580) return scanHub(page, visual, ['Casa', encounter]);
+  await scan(visual, ['Casa'], stageHeaderClip(page, 90), { fullFrame: true });
+  const right = encounter === 'do lago';
+  const inset = Math.floor(10 * scale);
+  const left = stage.x + (right ? Math.floor(stage.width / 2) : 0) + inset;
+  const top = stage.y + Math.floor((right ? 108 : 138) * scale);
+  const clip = { x: left, y: top,
+    width: Math.floor(stage.width / 2) - 2 * inset,
+    height: Math.ceil(80 * scale) };
+  await visual.labels([encounter], [], 'por', { clip, frame: visual.lastFrame() });
 }
 
 function activityBackClip(page) {
@@ -263,7 +298,8 @@ async function openNeighborhood(page, visual) {
 
 async function openIntroduction(page, visual, encounter) {
   const errors = await openNeighborhood(page, visual);
-  await press(page, true, visual, encounter, stageHeaderClip(page, 320));
+  const root = await scanHub(page, visual, [encounter]);
+  await tapOrClick(page, true, root(encounter));
   return errors;
 }
 
@@ -319,7 +355,7 @@ for (const group of groups) {
     }, group.sizes);
     if (group.navigate) {
       await tapOrClick(page, true, hud('Vizinhança'));
-      await scan(visual, ['Casa', 'espetáculo', 'do lago'], stageHeaderClip(page, 320));
+      await scanHub(page, visual, ['Casa', 'espetáculo', 'do lago']);
     }
     await expectMatrixState(page, errors);
   });
@@ -330,7 +366,7 @@ test('Neighborhood exposes its essential controls at all six viewports', async (
   const errors = await openNeighborhood(page, visual);
   let neighborhood;
   await atEachViewport(page, visual, async () => {
-    neighborhood = await scan(visual, ['Casa', 'espetáculo', 'do lago'], stageHeaderClip(page, 320));
+    neighborhood = await scanHub(page, visual, ['Casa', 'espetáculo', 'do lago']);
   }, sizes);
   await tapOrClick(page, true, neighborhood('Casa'));
   await scan(visual, ['Vizinhança'], decorationHudClip(page));
@@ -367,7 +403,7 @@ for (const { name, encounter, boardColor } of [
       back = await scan(visual, ['Voltar'], activityBackClip(page));
     }, sizes);
     await tapOrClick(page, true, back('Voltar'));
-    await scan(visual, ['Casa', encounter], stageHeaderClip(page, 320));
+    await scanReturnedHub(page, visual, encounter);
     await expectMatrixState(page, errors);
   });
 }

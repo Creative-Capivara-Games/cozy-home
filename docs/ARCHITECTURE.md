@@ -35,11 +35,11 @@ The shell resolves an available activity and its reward from the catalog and ope
 
 ## Proposed narrative content and progression (CH-10–12)
 
-Design contract for review under CH-09 (#35), **not** the current runtime or a schema migration authorization. Implement in dependency order only after the approved usability baseline (#32–34) and core encounters. See [the narrative bible](NARRATIVE_BIBLE.md) for the six-episode candidate and [backlog](BACKLOG.md#narrative-delivery-sequence-ch-0912) for estimates. Preserve the existing domain Resources, localization, GameSession, ActivityFlow, save repository and room geometry. Prefer adding small typed Resources to the current catalog instead of a new quest framework, independent persistence system or event bus.
+CH-09 defined the architecture; CH-10 implemented reusable presentation and CH-11 implements the four-episode pilot and approved schema-v2 migration. See [CH-11 implementation and persistence contract](gameplay/ch11-narrative.md). CH-12 content and CH-13 visuals remain separate. See [the narrative bible](NARRATIVE_BIBLE.md) for the six-episode candidate and [backlog](BACKLOG.md#narrative-delivery-sequence-ch-0912) for estimates. Preserve the existing domain Resources, localization, GameSession, ActivityFlow, save repository and room geometry. Prefer adding small typed Resources to the current catalog instead of a new quest framework, independent persistence system or event bus.
 
 ### Declarative data model
 
-The names below are proposed implementation identifiers, not newly registered Resources. Use stable English StringName IDs and translation keys; references below are stable IDs or typed Resource references, not strings displayed to the player.
+The names below describe the implemented CH-11 Resource model. Use stable English StringName IDs and translation keys; references below are stable IDs or typed Resource references, not strings displayed to the player.
 
 | Resource | Minimum data | Responsibility |
 |---|---|---|
@@ -57,7 +57,7 @@ Catalog validation at import/test and before use: reject duplicate/empty IDs, da
 
 ### CH-10 presentation implementation
 
-See [CH-10 implementation notes](gameplay/ch10-dialogue.md). `DialogueLine` and `DialogueSequence` are implemented as typed Resources; lines carry a stable speaker ID, localized speaker-name and line keys, and optional portrait texture. `DialoguePresenter` is a reusable, session-independent Control. The existing `ActivityDefinition` optionally references setup/resolution sequences, with its introduction key retained as fallback for compatible configurations. CH-10 only implements presentation and integrates the existing two activities. No NPC/arc/episode catalog, progression state or schema change is implemented.
+See [CH-10 implementation notes](gameplay/ch10-dialogue.md). `DialogueLine` and `DialogueSequence` are implemented as typed Resources; lines carry a stable speaker ID, localized speaker-name and line keys, and optional portrait texture. `DialoguePresenter` is a reusable, session-independent Control. The existing `ActivityDefinition` optionally references setup/resolution sequences, with its introduction key retained as fallback for compatible configurations. CH-10 implements presentation and integrates the existing two activities; CH-11 adds narrative catalog and progression without changing the reusable presenter.
 
 ### Presentation and state transitions
 
@@ -73,19 +73,19 @@ New activity-backed episode: select available → setup → existing gameplay �
 
 Dialogue-only episode: select available → ordered conversation → explicit Finish/last-line acknowledgement → await a session-owned completion operation → confirm completion only after successful commit → return. Back/reload before the acknowledgement/commit leaves progress unchanged. Block duplicate taps and navigation while saving; failure permits explicit retry or safe exit, no premature unlock. Conflict reloads the winning snapshot; retry revalidates prerequisites and completion (already completed is idempotent), never auto-applies stale writes. Replay of a completed dialogue is read-only; if external replacement/reset removes the recorded completion, return to the hub as for activity replay. If a conflict leaves no usable session, return to the save menu as today. Do not gate story completion on placing an object.
 
-### CH-11 persistence decision gate
+### CH-11 persistence migration (approved)
 
-Current schema-v1 (`scripts/domain/save_state.gd`) serializes only revision, owned_item_ids, completed_activity_ids and placements in addition to schema_version. Its decoder rejects unknown/duplicate activity IDs and enforces reward ownership iff activity completion. GameSession.complete_activity always grants that activity's unique reward. Therefore new standalone conversations cannot be represented as fake activities or unversioned extra fields that an old writer could silently discard.
+Before CH-11, schema-v1 (`scripts/domain/save_state.gd`) serialized only revision, owned_item_ids, completed_activity_ids and placements in addition to schema_version. Its decoder rejects unknown/duplicate activity IDs and enforces reward ownership iff activity completion. GameSession.complete_activity always grants that activity's unique reward. Therefore new standalone conversations cannot be represented as fake activities or unversioned extra fields that an old writer could silently discard.
 
-Proposed for owner/architecture review in CH-11: a versioned envelope (candidate schema-v2) appends a typed `completed_dialogue_episode_ids` list containing only completed dialogue-only episode IDs. Activity-backed episode completion is always derived from completed_activity_ids, including legacy saves; do not store a second copy. No narrative rewards for that list. Persist no arc/availability cache; calculate from validated catalog and current snapshot.
+The approved schema-v2 envelope appends a typed `completed_dialogue_episode_ids` list containing only completed dialogue-only episode IDs. Activity-backed episode completion is always derived from completed_activity_ids, including legacy saves; do not store a second copy. No narrative rewards for that list. Persist no arc/availability cache; calculate from validated catalog and current snapshot.
 
-Compatibility design to review before implementation:
+Approved compatibility design (slot matrix in [CH-11](gameplay/ch11-narrative.md)):
 - Continue must accept valid v1 saves via an explicit decoder path, preserving both existing activity IDs, each owned item, normalized placements/room IDs/surface IDs/orders, revision and starter state. Map the two original activities to their completed episodes automatically. Initialize the dialogue completion set empty; never grant/revoke/backfill an item or require repeating a finished activity to unlock its continuation.
 - Decode compatible v1 data into the upgraded in-memory model without a blind write on load. A successful later mutation should use the same native/IndexedDB repository and CAS against the exact observed slots, increment revision exactly once, and retain the last valid compatible snapshot as backup. Review mixed v1/v2 slots, recovery of corrupt primary, previous-version rollback/future-schema blocking, and replacement-confirmation behavior explicitly. A newer-than-supported schema must still block Continue and preserve both stored bytes. Do not silently downgrade or discard narrative progress.
 - Validate v2 dialogue IDs, uniqueness and dialogue-only membership independently of existing activity/reward and placement invariants. Preserve completion across legitimate catalog extensions; no retroactive prerequisites on existing roots or removal/renaming of released IDs without reviewed migration. Reject incompatible saves without mutation.
 - Completion writes belong to GameSession/SaveRepository (including the proposed dialogue-only transaction). Snapshot comparisons, single in-flight save, conflict reread, explicit retry and error paths remain shared. No side storage, alternate save owner, ambient write, auto-replay of commands or new backend.
 
-Exact schema shape, migration/recovery algorithm and test plan require the owner's explicit CH-11 review/approval before code. CH-09 leaves schema-v1 and all runtime files unchanged; CH-10 introduces no persistent narrative state.
+The owner approved this schema-v2 migration and mixed-version/future-schema safeguards for CH-11. CH-09 and CH-10 did not change persistence; CH-11 is the first migration.
 
 ### Test and delivery contract
 

@@ -5,6 +5,7 @@ import { delayNextCapture } from './capture-stress.mjs';
 import { packedEntryScene, packedShellLocale } from '../../tools/hosting/entry-scene.mjs';
 import { homeLabelOptions, portugueseHomeLabels, tapOrClick } from './canvas-input.mjs';
 import { databaseName, readSaveSlot, seedSaveSlots, starterItems } from './ch02-storage.mjs';
+import { hasNarrative, hasPackedNarrative } from './narrative-fixture.mjs';
 
 test.skip(Boolean(process.env.HOSTING_URL), 'Storage tests run on loopback; HTTPS checks Continue after reload');
 test.use({ locale: 'en-US' });
@@ -35,11 +36,13 @@ async function openPtBrShell(page) {
     await page.waitForURL('**/' + info.entrypoint);
     await expect(page.locator('canvas')).toBeVisible();
   };
-  return { open, homeLabels: portugueseHomeLabels(pack) };
+  const narrative = hasPackedNarrative(pack);
+  expect(narrative, 'Packed narrative marker must match the checked-out runtime').toBe(hasNarrative);
+  return { open, homeLabels: portugueseHomeLabels(pack), narrative };
 }
 
 test('a new game persists its starter state and can continue after reload', async ({ page, visual, isMobile }) => {
-  const { open, homeLabels } = await openPtBrShell(page);
+  const { open, homeLabels, narrative } = await openPtBrShell(page);
   await open();
   const fresh = await visual.labels(['Nenhum jogo salvo', 'Novo jogo'], ['Novo jogo'], 'por');
   await tapOrClick(page, isMobile, fresh('Novo jogo'));
@@ -49,7 +52,8 @@ test('a new game persists its starter state and can continue after reload', asyn
   await visual.labels(homeLabels, [], 'por', homeLabelOptions(page, homeLabels));
   expect(delayed()).toBeGreaterThan(5_000);
   const state = JSON.parse(await readSaveSlot(page));
-  expect(state.schema_version).toBe(1);
+  expect(state.schema_version).toBe(narrative ? 2 : 1);
+  if (narrative) expect(state.completed_dialogue_episode_ids).toEqual([]);
   expect(Number.isSafeInteger(state.revision) && state.revision >= 1).toBe(true);
   expect([...state.owned_item_ids].sort()).toEqual([...starterItems].sort());
   expect(state.completed_activity_ids).toEqual([]);
@@ -102,3 +106,26 @@ test('blocked save storage does not confirm a new game', async ({ page, visual, 
   await tapOrClick(page, isMobile, menu('Novo jogo'));
   await visual.labels(['Armazenamento indisponível', 'Novo jogo'], [], 'por');
 });
+
+for (const { name, backupState } of [
+  { name: 'future backup', backupState: { ...progressedSave, schema_version: 99, future_field: 'Preserve this data' } },
+  { name: 'v2 backup beside valid v1 primary', backupState: {
+    ...progressedSave, schema_version: 2, completed_dialogue_episode_ids: ['episode_davi_rehearsal'],
+  } },
+]) {
+  test('CH-11 blocks both Continue and New Game with ' + name, async ({ page, visual, isMobile }) => {
+    test.skip(!hasNarrative, 'CH-11 runtime has not landed');
+    const { open } = await openPtBrShell(page);
+    const current = JSON.stringify(progressedSave);
+    const backup = JSON.stringify(backupState);
+    await seedSaveSlots(page, { current, backup });
+    await open();
+    const labels = ['versão mais recente', 'Continuar', 'Novo jogo'];
+    const menu = await visual.labels(labels, [], 'por');
+    await tapOrClick(page, isMobile, menu('Continuar'));
+    await tapOrClick(page, isMobile, menu('Novo jogo'));
+    await visual.labels(labels, [], 'por');
+    expect(await readSaveSlot(page)).toBe(current);
+    expect(await readSaveSlot(page, 'backup')).toBe(backup);
+  });
+}

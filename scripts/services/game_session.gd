@@ -72,7 +72,73 @@ func _start_new_game(confirmed_token: String) -> Error:
 	return result
 
 
-func complete_activity(activity_id: StringName) -> Error:
+func refresh_active_snapshot() -> Error:
+	if _busy:
+		return ERR_BUSY
+	if _state == null:
+		return ERR_UNCONFIGURED
+	_busy = true
+	await _reload_active_snapshot()
+	_busy = false
+	return OK if _state != null else ERR_UNCONFIGURED
+
+
+func check_episode_launch(episode_id: StringName, replay: bool) -> Error:
+	if _busy:
+		return ERR_BUSY
+	if _state == null:
+		return ERR_UNCONFIGURED
+	if _catalog.find_episode(episode_id) == null:
+		return ERR_INVALID_PARAMETER
+	# A launch is based on the latest authoritative snapshot, not on a cached
+	# card state. This inspection never writes or repairs either slot.
+	var refreshed := await refresh_active_snapshot()
+	if refreshed != OK:
+		return refreshed
+	var desired := ContentCatalog.EpisodeStatus.COMPLETED if replay \
+			else ContentCatalog.EpisodeStatus.AVAILABLE
+	return OK if _catalog.episode_status(episode_id, _state.encode()) == desired else ERR_BUSY
+
+
+func complete_episode(episode_id: StringName, replay: bool = false) -> Error:
+	if _busy:
+		return ERR_BUSY
+	if _state == null:
+		return ERR_UNCONFIGURED
+	var episode := _catalog.find_episode(episode_id)
+	if episode == null:
+		return ERR_INVALID_PARAMETER
+	if replay or _catalog.is_episode_completed(episode_id, _state.encode()):
+		# Replay is a fixed launch mode. Even if a concurrent replacement
+		# removes the recorded completion, this branch can never commit it.
+		_busy = true
+		await _reload_active_snapshot()
+		_busy = false
+		if _state == null:
+			return ERR_UNCONFIGURED
+		return ERR_ALREADY_EXISTS if _catalog.is_episode_completed(episode_id, _state.encode()) else ERR_BUSY
+	if _catalog.episode_status(episode_id, _state.encode()) != ContentCatalog.EpisodeStatus.AVAILABLE:
+		return ERR_INVALID_PARAMETER
+
+	var next := SaveState.decode(_state.encode(), _catalog)
+	if next == null:
+		return ERR_INVALID_DATA
+	next.revision += 1
+	if episode.activity_id.is_empty():
+		next.completed_dialogue_episode_ids.append(episode_id)
+	else:
+		var activity := _catalog.find_activity(episode.activity_id)
+		if activity == null:
+			return ERR_INVALID_PARAMETER
+		next.completed_activity_ids.append(activity.activity_id)
+		next.owned_item_ids.append(activity.reward_item_id)
+	# The inspected slots underlying _state are the CAS expectation. A
+	# stale eligibility decision cannot write: conflict refreshes the winning
+	# snapshot, and any explicit retry must pass the same prerequisite check.
+	return await _commit_mutation(next)
+
+
+func complete_activity(activity_id: StringName, replay: bool = false) -> Error:
 	if _busy:
 		return ERR_BUSY
 	if _state == null:
@@ -80,27 +146,26 @@ func complete_activity(activity_id: StringName) -> Error:
 	var activity := _catalog.find_activity(activity_id)
 	if activity == null:
 		return ERR_INVALID_PARAMETER
+	var episode := _catalog.find_episode_for_activity(activity_id)
+	if episode != null:
+		return await complete_episode(episode.episode_id, replay)
 
-	_busy = true
-	if _state.completed_activity_ids.has(activity_id):
-		# Another tab may have replaced the save since this session earned it.
+	# Keep the existing activity API for standalone legacy/template fixtures.
+	# It is subject to the same explicit read-only replay and CAS guarantees.
+	if replay or _state.completed_activity_ids.has(activity_id):
+		_busy = true
 		await _reload_active_snapshot()
 		_busy = false
-		if _state != null and _state.completed_activity_ids.has(activity_id):
-			return ERR_ALREADY_EXISTS
-		return ERR_BUSY
-
+		if _state == null:
+			return ERR_UNCONFIGURED
+		return ERR_ALREADY_EXISTS if _state.completed_activity_ids.has(activity_id) else ERR_BUSY
 	var next := SaveState.decode(_state.encode(), _catalog)
+	if next == null:
+		return ERR_INVALID_DATA
 	next.revision += 1
 	next.completed_activity_ids.append(activity_id)
 	next.owned_item_ids.append(activity.reward_item_id)
-	var error := await _repository.save(next)
-	if error == OK:
-		_state = next
-	elif error == ERR_BUSY:
-		await _reload_active_snapshot()
-	_busy = false
-	return error
+	return await _commit_mutation(next)
 
 
 func place_item(item_id: StringName, surface_id: StringName, coordinates: Vector2) -> Error:
@@ -131,7 +196,7 @@ func place_item(item_id: StringName, surface_id: StringName, coordinates: Vector
 	if next == null:
 		return ERR_INVALID_PARAMETER
 
-	return await _save_decoration(next)
+	return await _commit_mutation(next)
 
 
 func return_item(item_id: StringName) -> Error:
@@ -153,10 +218,10 @@ func return_item(item_id: StringName) -> Error:
 	var next := SaveState.decode(data, _catalog)
 	if next == null:
 		return ERR_INVALID_PARAMETER
-	return await _save_decoration(next)
+	return await _commit_mutation(next)
 
 
-func _save_decoration(next: SaveState) -> Error:
+func _commit_mutation(next: SaveState) -> Error:
 	_busy = true
 	var error := await _repository.save(next)
 	if error == OK:

@@ -270,3 +270,96 @@ msgstr "Cadê meu lampião, o livro e a lupa?"
 
 msgid "DIALOGUE_NATALIANA_RESOLUTION"
 msgstr "Era bicho ou sombra de árvore? Isso já é outra história."
+
+
+# CH-11 Narrative content
+msgid "NPC_ROBERTO"
+msgstr "Roberto"
+
+msgid "NPC_TITA"
+msgstr "Tita"
+
+msgid "NPC_DONA_BIA"
+msgstr "Dona Bia"
+
+msgid "ARC_DAVI_SHOW"
+msgstr "O espetáculo"
+
+msgid "ARC_NATALINA_LAKE"
+msgstr "Histórias do lago"
+
+msgid "ARC_DAVI_BROADCAST"
+msgstr "Notícias da vila"
+
+msgid "EPISODE_DAVI_POSTER_SUMMARY"
+msgstr "Ajude Davi a anunciar seu espetáculo."
+
+msgid "EPISODE_NATALINA_LAKE_SUMMARY"
+msgstr "Encontre os objetos do causo de Dona Natalina."
+
+msgid "EPISODE_DAVI_REHEARSAL"
+msgstr "O ensaio"
+
+msgid "EPISODE_DAVI_REHEARSAL_SUMMARY"
+msgstr "O ensaio de Davi precisa de uma mãozinha."
+
+msgid "EPISODE_DAVI_BROADCAST"
+msgstr "A emissora do quintal"
+
+msgid "EPISODE_DAVI_BROADCAST_SUMMARY"
+msgstr "Davi quer contar as notícias da vizinhança."
+
+msgid "DIALOGUE_REHEARSAL_1"
+msgstr "Sumiram os figurinos! E o ensaio nem começou!"
+
+msgid "DIALOGUE_REHEARSAL_2"
+msgstr "Fantasia não precisa ser chique. Precisa deixar você brincar."
+
+msgid "DIALOGUE_REHEARSAL_3"
+msgstr "E se eu cantar? Só um refrão."
+
+msgid "DIALOGUE_REHEARSAL_4"
+msgstr "Tá, mas dessa vez eu começo!"
+
+msgid "DIALOGUE_BROADCAST_1"
+msgstr "Notícia urgente: um mistério no lago!"
+
+msgid "DIALOGUE_BROADCAST_2"
+msgstr "Na novela, isso rendia uns três capítulos."
+
+msgid "DIALOGUE_BROADCAST_3"
+msgstr "Calma, menino. Eu disse que vi uma sombra."
+
+msgid "DIALOGUE_BROADCAST_4"
+msgstr "Então a notícia de hoje é que ninguém conta a mesma história igual!"
+
+
+msgid "SHELL_EPISODE_AVAILABLE"
+msgstr "Disponível"
+
+msgid "SHELL_EPISODE_COMPLETED_STATUS"
+msgstr "Concluído — Rever"
+
+msgid "SHELL_EPISODE_REPLAY"
+msgstr "Rever: %s"
+
+msgid "SHELL_EPISODE_LOCKED"
+msgstr "Antes: %s"
+
+msgid "SHELL_MORE_STORIES"
+msgstr "Mais histórias\n%d disponíveis"
+
+msgid "SHELL_MORE_STORIES_ONE"
+msgstr "Mais histórias\n1 disponível"
+
+msgid "SHELL_LESS_STORIES"
+msgstr "Menos histórias"
+
+msgid "SHELL_EPISODE_COMPLETED_MESSAGE"
+msgstr "História concluída!"
+
+msgid "SHELL_EPISODE_ALREADY_COMPLETED"
+msgstr "História já concluída."
+
+msgid "SHELL_EPISODE_RETURN"
+msgstr "Voltar às histórias"

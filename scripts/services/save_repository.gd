@@ -31,20 +31,27 @@ func load_state(repair_backup: bool = true) -> Error:
 		return ERR_UNAVAILABLE
 	_slots = slots
 	var primary := _parse(slots["current"])
-	if _is_newer(primary):
+	var backup := _parse(slots["backup"])
+	# Check both slots before accepting either. A newer backup or a rolled
+	# back v1 primary with valid v2 progress in the backup must not be lost.
+	if _is_newer(primary) or _is_newer(backup):
 		status = Status.NEWER
 		return ERR_FILE_UNRECOGNIZED
-	loaded_state = SaveState.decode(primary, _catalog)
-	if loaded_state != null:
+	var current := SaveState.decode(primary, _catalog)
+	var recovered := SaveState.decode(backup, _catalog)
+	if current != null and recovered != null \
+			and primary.get("schema_version") == SaveState.LEGACY_SCHEMA_VERSION \
+			and backup.get("schema_version") == SaveState.SCHEMA_VERSION:
+		status = Status.NEWER
+		return ERR_FILE_UNRECOGNIZED
+	if current != null:
+		loaded_state = current
 		status = Status.READY
 		return OK
-	var backup := _parse(slots["backup"])
-	if _is_newer(backup):
-		status = Status.NEWER
-		return ERR_FILE_UNRECOGNIZED
-	var recovered := SaveState.decode(backup, _catalog)
 	if recovered != null:
 		if repair_backup:
+			# Restore the exact last valid snapshot, including its original
+			# version and revision; repair is not an eager schema migration.
 			var repaired := {"current": slots["backup"], "backup": slots["backup"]}
 			var error := await _commit(repaired)
 			if error != OK:

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="EpisodeDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/episode_definition.gd" id="Episode"]
+
+[resource]
+script = ExtResource("Episode")
+episode_id = &"episode_davi_poster"
+arc_id = &"arc_davi_show"
+host_npc_id = &"davi"
+participant_npc_ids = Array[StringName]([&"davi"])
+title_key = &"SHELL_DAVI_ACTIVITY"
+summary_key = &"EPISODE_DAVI_POSTER_SUMMARY"
+activity_id = &"davi_show_poster"
