@@ -37,7 +37,7 @@ static func open_game(flow: Node, activity: ActivityDefinition, expect: Callable
 		expect.call(message.text == activity.intro_key and button != null and button.is_visible_in_tree(),
 				"Legacy introduction remains available without a dialogue sequence")
 		if button != null:
-			button.pressed.emit()
+			activate(button)
 		return
 	var presenter := flow.get_node_or_null("%DialoguePresenter") as Control
 	expect.call(presenter != null and button != null and presenter.is_visible_in_tree(),

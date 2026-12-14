@@ -63,3 +63,39 @@ The sole additional runtime marker selects one exact name expectation, not an ei
 Headless standalone coverage dynamically assembles two speakers and a long pt-BR line, a test-only optional portrait, and no activity or save owner. It verifies invalid data, ordered explicit advances, portrait clearing, scrolling with the final control inside portrait/short landscape bounds, stale-release cancellation, one final signal, and idempotent cancellation/reopen. Integrated headless cases verify setup Back/reopening/reload, failure and retry, durable reward before the resolution, optional closure Back/Finish and read-only acknowledged replay, alongside the existing conflict paths.
 
 Web mechanics retain completion, save and gesture evidence, then confirm rendered reward/closing dialogue. The new dialogue scenario uses a real CDP touchCancel (mobile), held input across viewport change, matched first-line frames before/after release, explicit advance, Back and reopening; both save slots remain unchanged. The replay fixture loads a saved search completion, replays the real search and renders the existing-reward message and closing line without a revision or slot change. The six-viewport matrices still inspect the Play action and gameplay Back at all six sizes. No gameplay sleep, retry, new capture path, worker or deadline was introduced. Standalone long-copy/portrait tests are headless fixtures; physical-phone readability still awaits owner validation.
+
+### CH-11 narrative and schema-v2 contract
+
+The protected-test PR is reviewed and validated before the narrative runtime.
+`narrative-fixture.mjs` checks a structural runtime marker (the episode
+resource), and reads its exact path from the verified PCK directory. Schema
+assertions select the corresponding exact version, not either schema. Legacy
+v1 fixtures are retained; read-only navigation/replay/recovery checks preserve
+both slots and the original version. Only a successful mutation writes v2 with
+`completed_dialogue_episode_ids` (an empty array before dialogue completions).
+
+`narrative-progression.spec.mjs` adds rendered mouse and touch checks for:
+
+- v1 Continue without migration, two available continuations, an explicit
+  dialogue acknowledgement, exact v2 revision/ownership/placement bytes and
+  previous primary backup;
+- v2 reload and read-only dialogue replay with both slots unchanged;
+- the cross-character prerequisite remaining locked after one root, actual
+  disabled-button input, responsive rotation, and cancellation in dialogue.
+
+The storage suite also checks future or incompatible backup slots block both
+Continue and New Game, preserving the raw current and backup strings. Existing
+activity, placement, cancellation, storage and rotation assertions remain in
+place. In the CH-11 compact hub, OCR may miss text in bordered cards; the
+viewport test retains the original stage clip and all six viewports, using a
+same-frame interior inset for missing text. Result and Back button observations
+use the appropriate stage region while retaining rendered labels and actual
+input. No delays, increased timeouts, additional workers or retries.
+
+The CH-11 headless suite uses the same runtime marker and checks the authored
+narrative graph, migration and backup pairs, invalid dialogue IDs, both root
+orders, rewardless dialogue progression, failed and conflicting writes, and
+read-only replay after an external reset. Controlled press/release fixtures
+exercise the same cancellation guards as the runtime. New CH-11-only cases
+skip on the earlier protected-test-only baseline; all existing baseline checks
+still execute. Full validation of the matching runtime is required separately.

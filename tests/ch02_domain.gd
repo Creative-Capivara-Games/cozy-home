@@ -7,6 +7,7 @@ const CURRENT := "player_save.json"
 const BACKUP := "player_save.backup.json"
 const DAVI := &"davi_show_poster"
 const REWARD := "framed_show_poster"
+const NARRATIVE := preload("res://tests/narrative_fixture.gd")
 const STARTERS := ["fixed_shelf", "floor_lamp", "plant", "sofa"]
 # Compiled at the CH-02 gate, when these runtime types are available.
 const DELAYED_REPOSITORY := """
@@ -63,8 +64,9 @@ func _check_round_trip(directory: String) -> void:
 	var initial := _read(file)
 	var ids: Array = initial.get("owned_item_ids", []).duplicate()
 	ids.sort()
-	_check.call(initial.get("schema_version") == 1 and ids == STARTERS
-			and initial.get("completed_activity_ids") == [] and initial.get("placements") == [],
+	_check.call(initial.get("schema_version") == NARRATIVE.schema_version() and ids == STARTERS
+			and initial.get("completed_activity_ids") == [] and initial.get("placements") == []
+			and (initial.get("completed_dialogue_episode_ids") == [] if NARRATIVE.available() else not initial.has("completed_dialogue_episode_ids")),
 			"The initial save contains the versioned starter state")
 	var before := FileAccess.get_file_as_string(file)
 	_check.call(await game.complete_activity(&"missing_activity") != OK
