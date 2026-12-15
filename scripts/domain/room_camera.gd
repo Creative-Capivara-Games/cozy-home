@@ -4,7 +4,6 @@ extends RefCounted
 ## The overview is a complete fit; decoration zoom is relative to that fit.
 ## This pure transform owns no input, save state, or overlay layout.
 const MIN_ZOOM := 1.0
-const PORTRAIT_ZOOM := 1.5
 const MAX_ZOOM := 2.5
 
 var overview := false
@@ -44,7 +43,7 @@ func reset() -> void:
 	if not _configured:
 		return
 	overview = false
-	edit_zoom = PORTRAIT_ZOOM if _viewport.y > _viewport.x else MIN_ZOOM
+	edit_zoom = MIN_ZOOM
 	_edit_center = _bounds.get_center()
 
 

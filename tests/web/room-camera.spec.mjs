@@ -8,6 +8,7 @@ import { hasRoomCamera, hasPackedRoomCamera } from './room-geometry-fixture.mjs'
 
 const windowColor = 'b6ccc1';
 const horizonColor = '96674d';
+const shelfColor = '9b6447';
 
 async function choose(page, visual, isMobile, label, clip) {
   const locate = await visual.labels([label], isMobile ? [] : [label], 'por', { clip });
@@ -55,21 +56,47 @@ async function dragEmpty(page, visual, isMobile, from, to) {
 
 test.skip(!hasRoomCamera || Boolean(process.env.HOSTING_URL), 'CH-13B camera validation needs the local matching artifact');
 
-test('portrait room camera pans the rendered room but preserves the HUD, overview and save',
+test('portrait room starts fully framed; manual zoom and pan preserve the HUD, overview and save',
   async ({ page, visual, isMobile }, info) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const { errors, raw } = await open(page, visual, isMobile, fresh);
-    const { png, matches: [initial, horizon] } = await visual.bounds('Initial portrait edit zoom clips the left window',
-      [windowColor, horizonColor], { matchesFrame: ([window, h]) =>
-        window.left === 0 && window.width > 30 && window.width < 80 && Math.abs(h.top - 512) < 5 });
-    // OCR from the very same captured frame so HUD and camera refer to one observation.
+    const initialFit = ([w, h, shelf]) =>
+      Math.abs(w.left - 35.75) < 4 && Math.abs(w.width - 65) < 5
+      && Math.abs(h.top - 480) < 5 && Math.abs(shelf.left - 265) < 5
+      && Math.abs(shelf.width - 65) < 6;
+    const { png, matches: [initial] } = await visual.bounds('Initial portrait edit fits both landmarks',
+      [windowColor, horizonColor, shelfColor], { matchesFrame: initialFit });
     const labels = ['Vizinhança', 'Inventário', 'Ver sala'];
     const hudBefore = await visual.labels(labels, [], 'por', { clip: decorationHudClip(page), frame: png });
-    await info.attach('camera-before-pan', { body: png, contentType: 'image/png' });
+    await info.attach('camera-initial-full-fit', { body: png, contentType: 'image/png' });
+    await dragEmpty(page, visual, isMobile, { x: 190, y: 390 }, { x: 275, y: 390 });
+    await visual.bounds('Dragging empty stage cannot pan the complete fit',
+      [windowColor, horizonColor, shelfColor], { matchesFrame: initialFit });
+    await expectUntouched(page, raw);
+    // Deliberately magnify before testing pan: the default is not cropped.
+    if (isMobile) {
+      const client = await visual.session();
+      const a = { x: 145, y: 422, id: 0 }, b = { x: 245, y: 422, id: 1 };
+      await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [a] });
+      await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [a, b] });
+      await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [
+        { ...a, x: 120 }, { ...b, x: 270 },
+      ] });
+      await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    } else {
+      await page.mouse.move(195, 422);
+      await page.mouse.wheel(0, -60);
+    }
+    const zoomed = await visual.bounds('Manual zoom enlarges the room from its full fit',
+      [windowColor, horizonColor], { matchesFrame: ([w, h]) =>
+        w.height > initial.height * 1.12 && h.top > 485 });
+    await info.attach('camera-before-pan', { body: zoomed.png, contentType: 'image/png' });
     await dragEmpty(page, visual, isMobile, { x: 190, y: 390 }, { x: 275, y: 390 });
     const pan = await visual.bounds('Panning right exposes the complete window at unchanged magnification',
       [windowColor, horizonColor], { matchesFrame: ([w, h]) =>
-        w.left > 24 && w.width > initial.width + 30 && h.top === horizon.top });
+        w.left > zoomed.matches[0].left + 10 && w.left > 24
+        && Math.abs(w.width - w.height * 40 / 37) < 4
+        && w.height === zoomed.matches[0].height && h.top === zoomed.matches[1].top });
     const hudAfter = await visual.labels(labels, [], 'por', { clip: decorationHudClip(page), frame: pan.png });
     for (const label of labels) expect(hudAfter(label)).toEqual(hudBefore(label));
     await expectUntouched(page, raw);
@@ -88,7 +115,7 @@ test('portrait room camera pans the rendered room but preserves the HUD, overvie
     await tapOrClick(page, isMobile, edit('Editar sala'));
     const restored = await visual.bounds('Editing restores the panned camera exactly', [windowColor, horizonColor], {
       matchesFrame: ([w, h]) => Math.abs(w.left - pan.matches[0].left) < 2
-        && Math.abs(w.width - pan.matches[0].width) < 2 && h.top === horizon.top,
+        && Math.abs(w.width - pan.matches[0].width) < 2 && h.top === pan.matches[1].top,
     });
     await info.attach('camera-edit-restored', { body: restored.png, contentType: 'image/png' });
     await expectUntouched(page, raw);
