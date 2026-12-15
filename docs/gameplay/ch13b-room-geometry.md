@@ -6,16 +6,18 @@ Refs [#41](https://github.com/Creative-Capivara-Games/cozy-home/issues/41), [app
 
 The logical room is 240 × 180 and the compatible native room art is 480 × 360 (density 2). `RoomDefinition` owns bounds, horizon (127), density, typed fixtures, protected landmark rectangles and `SurfaceDefinition` resources. The fixed shelf pivot is (184, 62); the window landmark is (19, 18, 46, 43). The shelf's visual landmark is (161, 62, 46, 12). The original v6 360 × 360 room is not stretched or loaded; the provisional procedural wall/floor extends continuously outside the fitted logical room. Final CH-06 artwork must use the expanded native grid. Room and item textures are only drawn when their exact density dimensions match, with nearest filtering, and inventory icons preserve aspect ratio. Mismatched textures fall back to the provisional silhouettes; the future reviewed integration must replace them explicitly and validate identity/dimensions, not rely on fallback as artistic acceptance.
 
-`ItemGeometry` defines the visual rectangle, pivot, support/contact rectangle and selection rectangle independently in item-local logical coordinates. All placements reference the pivot world position. Size/pivot match the [historical v6 manifest](../../experiments/ch06e/v6-manifest.json), not a scaled copy of old sprites. The fixed shelf, contact rectangles, margins and landmark locations are provisional numeric tuning, not final art approval. `ItemDefinition` exposes visual/support/selection rectangles at an anchor and an expected art size. The old size/anchor properties remain compatible with synthetic legacy definitions; production uses typed geometry as its single source of truth.
+`ItemGeometry` defines the visual rectangle, pivot, support/contact rectangle and selection rectangle independently in item-local logical coordinates. All placements reference the pivot world position. `ItemDefinition` exposes those rectangles and the expected art size. Historical synthetic definitions continue to use the legacy size/anchor properties.
 
-| Item | Visual size | Pivot | Contact region (item-local x, y, w, h) |
-| --- | ---: | ---: | ---: |
-| sofa | 120×54 | (60,54) | (9,48,102,6) |
-| fixed_shelf | 46×12 | (23,0) | (0,0,46,2) |
-| plant | 38×57 | (19,57) | (10,55,18,2) |
-| floor_lamp | 28×87 | (14,87) | (3,82,22,5) |
-| framed_show_poster | 29×37 | (14.5,0) | (5,0,19,37) |
-| vintage_figure | 21×14 | (10.5,14) | (2.5,12,16,2) |
+The owner approved the revised furniture proportions on 2026-12-15 after comparing CH-13B at 1.0× with the [owner-approved stable 180×180 build](https://cozy-home-b3df0.web.app/versions/63e23f6cb53febde593463a88e4316a7abbbd367889a8d99233b39c56f997e2c/index.html), source `9ad995b5bafae2216e6fd73b824484701eb5f611`. The four revised rows below supersede the historical v6 catalog values. Poster, fixed shelf, surfaces and landmarks retain their authored definitions. The procedural placeholders use these rectangles directly. Future CH-06 artwork must verify the visible silhouette and transparent padding at both phone widths, align contact pixels to the pivot and support region, and verify selection against the actual rendered shape. Preserve the [historical v6 manifest](../../experiments/ch06e/v6-manifest.json) as an art reference.
+
+| Item | Visual bounds | Pivot | Contact region | Selection region | Texture at 2× |
+| --- | --- | --- | --- | --- | --- |
+| sofa | (0,0,68,34) | (34,34) | (5,28,58,6) | (1,1,66,33) | 136×68 |
+| fixed_shelf | (0,0,46,12) | (23,0) | (0,0,46,2) | (0,0,46,12) | 92×24 |
+| plant | (0,0,22,32) | (11,32) | (5,30,12,2) | (0,0,22,32) | 44×64 |
+| floor_lamp | (0,0,22,54) | (11,54) | (2,49,18,5) | (0,0,22,54) | 44×108 |
+| framed_show_poster | (0,0,29,37) | (14.5,0) | (5,0,19,37) | (0,0,29,37) | 58×74 |
+| vintage_figure | (0,0,16,18) | (8,18) | (2,16,12,2) | (0,0,16,18) | 32×36 |
 
 | Stable surface | Normalized coordinate region | Actual support region | Layer |
 | --- | --- | --- | ---: |
@@ -27,12 +29,12 @@ The solver intersects the anchor-region rectangle, the room bounds eroded by vis
 
 | Pair | Legal x | Legal y |
 | --- | --- | --- |
-| sofa / floor | 60–180 | 137–<180 |
-| plant / floor | 19–221 | 133–<180 |
-| lamp / floor | 14–226 | 136–<180 |
+| sofa / floor | 34–206 | 137–<180 |
+| plant / floor | 11–229 | 133–<180 |
+| lamp / floor | 12–228 | 136–<180 |
 | poster / wall | 14.5–225.5 | 0–90 |
-| plant / shelf | 172–196 | 64–<70 |
-| figure / shelf | 171–197 | 64–<70 |
+| plant / shelf | 169–199 | 64–<70 |
+| figure / shelf | 169–199 | 64–<70 |
 
 Direct placement is preserved when eligible; otherwise projection to the nearest eligible compatible anchor within the existing screen-space snap tolerance wins, with layer/stable-ID tie-breaking. `PlacementResolver.is_eligible()` checks both the requested anchor and normalized round-trip; `is_eligible_coordinates()` is the same authoritative normalized predicate used for session writes and restored rendering. The UI independently blocks actual pointers and requested/projected anchors under overlays. Guide outlines are derived from legal anchor rectangles; the existing check, diamond and cross convey direct/snapped/invalid feedback independently of color. Layer and saved order remain deterministic; selection walks the separate authored hit area in the rendered order, then the existing nearest tolerance fallback. The fixture shelf stays fixed. No collision packing or occlusion-driven relocation is introduced.
 
@@ -46,7 +48,11 @@ Empty-stage drag pans after the existing 8-unit slop; a tap still selects or pla
 
 Schema-v2 and CH-11 completion, rewards, revisions, CAS and recovery remain unchanged. A structurally valid normalized legacy record (including old inclusive 1.0 edges) is decoded without applying new geometry eligibility and without writes. Its normalized x/y resolve against the revised surface identified by the same stable ID. If the revised support/visual/round-trip predicate fails, that record is absent from rendered placements but remains owned and byte-preserved, available from inventory; selecting it explains the old position and provides explicit reposition or return. An unrelated mutation keeps unresolved records intact. A valid new placement replaces only that item's record with a new eligible coordinate and next revision; explicit return removes only its record, not ownership. No automatic snap, discard, schema bump or eager migration. Existing backup recovery still restores the source bytes (legacy v1 upgrade in memory only), and conflicts adopt the winning persisted snapshot.
 
+Each revised legal anchor rectangle contains its previous CH-13B rectangle. Existing normalized coordinates and their world contact points stay fixed. Structurally valid formerly unresolved records that now meet the predicate render at their saved positions. Records still outside the accepted region remain available for repair. Loading either case preserves the current and backup bytes.
+
 ## Viewport measurements and limits
+
+The matrix below records the initial full-fit correction using the previous furniture sizes. Furniture tuning retains the same projection and overlay positions.
 
 Optional reproducible diagnostic in the protected tests: from each clean checkout with the pinned toolchain imported, run
 
@@ -72,6 +78,10 @@ The original 1.5× portrait fit projected only 54.3% of the window and 84.8% of 
 ## Physical-device feedback correction (PR #71)
 
 The owner reported excessive initial portrait magnification, clipped landmarks and furniture that appeared too large. Compared the exact previous runtime head `e33026a393c78cd8d498a9f105e9992d01374fb9` (1.5×) with 1.0× using the same 240×180 geometry, HUD, assets and schema-v2 saves. Four empty and four furnished CDP captures (320×568 and 390×844, before/after) used the same normalized placements and byte-checked both save slots. At 320×568 the sofa's measured fill width was 232→154 CSS pixels; at 390×844 it was 282→188 CSS pixels. The window glass bounds move away from the clipped left edge (x=0) to x=29 and x=36 respectively; the shelf and edge furniture are fully framed. The relative in-room furniture proportions are unchanged. Manual wheel/pinch/pan, maximum zoom, remembered edit framing and overview remain unchanged. No room, item, placement or storage changes are needed. Initial edit no longer requires an immediate zoom-out; the smaller projected playfield remains a trade-off to assess on the next authorized physical-phone preview.
+
+## Owner-approved furniture proportions
+
+The visual review used the stable hosting artifact with content SHA-256 `63e23f6cb53febde593463a88e4316a7abbbd367889a8d99233b39c56f997e2c` and the [previous CH-13B](https://github.com/Creative-Capivara-Games/cozy-home/commit/bd0f2c49371509acca90f70d6132319ba7ab475f) at the same initial fit as the revised catalog. The approved experimental catalog patch has SHA-256 `486bcf155e41f43f7dff0e1e92d0fec697a467c98ba4fc418726b5784adf5056`. In the 390×844 comparison, the sofa silhouette was 112 CSS px wide on stable, 195 on the previous CH-13B, and 110 in the approved proposal. The playable floor is shallower in portrait under the 4:3 room projection. A representative three-item floor arrangement occupied 16.4%, 44.0%, and 22.8% of its visible floor pixels, respectively. These proportions measure the procedural art and the specific arrangement.
 
 ## Delivery and follow-up
 

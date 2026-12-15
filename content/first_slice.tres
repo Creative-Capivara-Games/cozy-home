@@ -29,10 +29,10 @@
 
 [sub_resource type="Resource" id="sofa_geometry"]
 script = ExtResource("Geometry")
-visual_bounds = Rect2(0, 0, 120, 54)
-pivot = Vector2(60, 54)
-support_region = Rect2(9, 48, 102, 6)
-selection_region = Rect2(2, 2, 116, 52)
+visual_bounds = Rect2(0, 0, 68, 34)
+pivot = Vector2(34, 34)
+support_region = Rect2(5, 28, 58, 6)
+selection_region = Rect2(1, 1, 66, 33)
 
 [sub_resource type="Resource" id="sofa"]
 script = ExtResource("Item")
@@ -57,10 +57,10 @@ allowed_surface_types = Array[StringName]([])
 
 [sub_resource type="Resource" id="plant_geometry"]
 script = ExtResource("Geometry")
-visual_bounds = Rect2(0, 0, 38, 57)
-pivot = Vector2(19, 57)
-support_region = Rect2(10, 55, 18, 2)
-selection_region = Rect2(1, 1, 36, 56)
+visual_bounds = Rect2(0, 0, 22, 32)
+pivot = Vector2(11, 32)
+support_region = Rect2(5, 30, 12, 2)
+selection_region = Rect2(0, 0, 22, 32)
 
 [sub_resource type="Resource" id="plant"]
 script = ExtResource("Item")
@@ -71,10 +71,10 @@ allowed_surface_types = Array[StringName]([&"floor", &"shelf"])
 
 [sub_resource type="Resource" id="floor_lamp_geometry"]
 script = ExtResource("Geometry")
-visual_bounds = Rect2(0, 0, 28, 87)
-pivot = Vector2(14, 87)
-support_region = Rect2(3, 82, 22, 5)
-selection_region = Rect2(1, 1, 26, 86)
+visual_bounds = Rect2(0, 0, 22, 54)
+pivot = Vector2(11, 54)
+support_region = Rect2(2, 49, 18, 5)
+selection_region = Rect2(0, 0, 22, 54)
 
 [sub_resource type="Resource" id="floor_lamp"]
 script = ExtResource("Item")
@@ -100,10 +100,10 @@ memory_key = &"MEMORY_SHOW_POSTER"
 
 [sub_resource type="Resource" id="vintage_figure_geometry"]
 script = ExtResource("Geometry")
-visual_bounds = Rect2(0, 0, 21, 14)
-pivot = Vector2(10.5, 14)
-support_region = Rect2(2.5, 12, 16, 2)
-selection_region = Rect2(2, 1, 17, 13)
+visual_bounds = Rect2(0, 0, 16, 18)
+pivot = Vector2(8, 18)
+support_region = Rect2(2, 16, 12, 2)
+selection_region = Rect2(0, 0, 16, 18)
 
 [sub_resource type="Resource" id="vintage_figure"]
 script = ExtResource("Item")
