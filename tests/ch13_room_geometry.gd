@@ -251,10 +251,10 @@ func _check_camera_and_access(tree: SceneTree) -> void:
 		room.reset_camera()
 		var full: Rect2 = room.overview_rect()
 		var expected_scale := minf(room.size.x / 240.0, room.size.y / 180.0)
-		var expected_zoom := 1.5 if screen.x < screen.y else 1.0
+		var expected_zoom := 1.0
 		var initial: Rect2 = room.image_rect()
 		_check(full.size.is_equal_approx(Vector2(240, 180) * expected_scale)
-				and room.camera.zoom == expected_zoom and initial.size.is_equal_approx(full.size * expected_zoom),
+				and room.camera.zoom == expected_zoom and initial == full,
 				"full-room fit and exact initial decoration zoom at %s" % screen)
 		var sample := Vector2(107.5, 84.0)
 		_check(room.room_point(room.canvas_point(sample)).distance_to(sample) < 0.0001,
@@ -262,6 +262,13 @@ func _check_camera_and_access(tree: SceneTree) -> void:
 		var hud_rect := nav.get_global_rect()
 		var original := session.snapshot()
 		var edit_access := _coverage(home, room)
+		room.pan_by(Vector2(85, 30))
+		_check(room.image_rect() == initial and session.snapshot() == original,
+				"initial fit cannot pan or write at %s" % screen)
+		if screen.x < screen.y:
+			_check(edit_access[0] == edit_access[1] and edit_access[2][&"window"] == "9/9"
+					and edit_access[2][&"fixed_shelf"] == "9/9",
+					"initial portrait fit exposes all sampled anchors and both landmarks at %s" % screen)
 		inventory.button_pressed = false
 		await _frames(tree)
 		_check(room.image_rect() == initial and nav.get_global_rect() == hud_rect and not tray.visible,

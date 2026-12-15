@@ -10,7 +10,7 @@ import { advanceSetup, dialogueActionClip, hasDialogue, hasPackedDialogue } from
 import { afterSuccessfulMutation, hasNarrative, hasPackedNarrative } from './narrative-fixture.mjs';
 import { cropScreenshot, screenshotColorBounds } from './screenshot-bounds.mjs';
 import { hasRoomCamera, hasPackedRoomCamera, roomSize, floorTop, floorHeight, sofaEdge, shelfCenter, items as cameraItems,
-  logicalRoom as cameraRoom, logicalX, logicalY as cameraY, resetExpectedCamera, pointerForAnchor } from './room-geometry-fixture.mjs';
+  logicalRoom as cameraRoom, logicalX, logicalY as cameraY, roomPoint as exactRoomPoint, resetExpectedCamera, pointerForAnchor } from './room-geometry-fixture.mjs';
 
 // These RGB samples identify the CH-03 to CH-05 placeholders. See README.md before replacing the art.
 const placeholderColors = {
@@ -387,7 +387,9 @@ test('placement assistance previews the saved snap, offsets only touch, and reje
 
     const { sofa } = placeholderColors;
     const { matches: [source] } = await visual.bounds('Locate the confirmed sofa', [sofa]);
-    const initialAnchor = roomPoint(page, original.x * roomSize.width, floorTop + original.y * floorHeight);
+    // Do not quantize the saved anchor to an integer CSS pixel before computing
+    // the grab offset: at full fit that introduces a false normalized Y error.
+    const initialAnchor = (hasRoomCamera ? exactRoomPoint : roomPoint)(page, original.x * roomSize.width, floorTop + original.y * floorHeight);
     const grab = at(source, 0.60, 0.54);
     const dragOffset = { x: grab.x - initialAnchor.x, y: grab.y - initialAnchor.y + referenceLift(page, isMobile) };
     function releaseAt(x, y) {
@@ -405,10 +407,11 @@ test('placement assistance previews the saved snap, offsets only touch, and reje
           [sofa, snapCue], { absent: [rejectedCue] });
         expect(item.left).toBeLessThan(snapped.x);
         if (hasRoomCamera) {
-          // The wider v6 sofa is partially clipped by the portrait edit camera.
-          // Its exposed right edge must match the prospective sprite's pivot.
+          // The authored sofa fits at the portrait default. Its fill edges
+          // must match the prospective sprite around the approved pivot.
           const right = roomPoint(page, sofaEdge + cameraItems.sofa.width - cameraItems.sofa.pivotX - 2, 146).x;
           expect(Math.abs(item.left + item.width - right)).toBeLessThan(4);
+          expect(Math.abs(item.left - roomPoint(page, sofaEdge - cameraItems.sofa.pivotX + 2, 146).x)).toBeLessThan(4);
         } else expect(item.left + item.width).toBeLessThan(initialAnchor.x);
         expect(item.top + item.height).toBeCloseTo(snapped.y - logicalRoom(page).height * 3 / roomSize.height, -1);
         if (isMobile) expect(near.y - item.top).toBeGreaterThan(item.height);
@@ -426,7 +429,9 @@ test('placement assistance previews the saved snap, offsets only touch, and reje
     const { matches: [confirmed] } = await visual.bounds('Locate the confirmed snapped sofa', [sofa], {
       absent: [snapCue],
     });
-    const newAnchor = roomPoint(page, sofaEdge, 146);
+    const newAnchor = hasRoomCamera
+      ? exactRoomPoint(page, moved.placements[0].x * roomSize.width, floorTop + moved.placements[0].y * floorHeight)
+      : roomPoint(page, sofaEdge, 146);
     const grip = at(confirmed, 0.5, 0.5);
     const destination = (x, y) => {
       if (hasRoomCamera) return pointerForAnchor(page, {x, y},
@@ -471,7 +476,7 @@ test('placement assistance preserves an exact unsnapped destination from a confi
     const room = logicalRoom(page);
     // Translate the logical delta once. Rounding both absolute anchors first
     // introduces up to a CSS pixel of error in this deliberately short Y move.
-    const initialAnchor = roomPoint(page, sofaEdge, 146);
+    const initialAnchor = (hasRoomCamera ? exactRoomPoint : roomPoint)(page, sofaEdge, 146);
     const destination = hasRoomCamera ? pointerForAnchor(page, {x: directX, y: 147},
       { x: grip.x - initialAnchor.x, y: grip.y - initialAnchor.y }, 'sofa', isMobile) : {
       x: grip.x + (85 - 26) * room.width / 180,

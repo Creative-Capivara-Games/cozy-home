@@ -160,3 +160,25 @@ compare results against the official runner rather than altering OCR contracts.
 viewports and three overlay states. Run it on the verified baseline and matched
 runtime with a disposable `COZY_HOME_TEST_PROFILE` / `XDG_DATA_HOME`; it
 reports actual anchor-area and landmark occlusion without mutating its save.
+
+### CH-13B portrait physical-device follow-up
+
+The initial decoration camera now fits the complete 240×180 room at 1.0×
+in both orientations, rather than defaulting to 1.5× portrait. The native
+matrix checks the exact complete-fit rectangle, no pan at minimum zoom,
+unchanged save, and all sampled portrait landmarks and anchors accessible
+in edit. The browser camera observation verifies the two complete landmarks
+before any input and explicitly zooms with the real wheel or two contacts
+before panning; it still confirms stationary HUD, the overview fit, restored
+edit transform, save bytes and gesture cancellation. Placement fixtures
+project independent authored bounds at the new default fit, with both edges
+of the snapped sofa checked. The original geometry and all existing coverage
+remain in force, including the protected-only historical baseline.
+
+At 1.0×, the first mobile snap fixture exposed a fractional CSS-pixel
+anchor-offset error (normalized Y difference 0.00535 versus the unchanged
+0.005 precision requirement). Compute grab offsets from the unrounded
+independent projection of the saved normalized coordinates, not the rounded
+click target. The existing precision checks, visual preview, and rejection
+assertions remain unchanged; both affected desktop and mobile placement
+cases passed the focused follow-up.
