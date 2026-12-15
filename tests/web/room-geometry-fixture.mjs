@@ -24,17 +24,17 @@ export function hasPackedRoomCamera(pack) {
 }
 
 // Independent expectations for the owner-approved room and the explicitly
-// provisional geometry. A future tuning PR must update these exact assertions.
+// approved item geometry. Keep these expectations independent of runtime resources.
 export const roomSize = { width: hasRoomCamera ? 240 : 180, height: 180 };
 export const floorTop = hasRoomCamera ? 127 : 115;
 export const floorHeight = 180 - floorTop;
-export const sofaEdge = hasRoomCamera ? 60 : 26;
+export const sofaEdge = hasRoomCamera ? 34 : 26;
 export const shelfCenter = hasRoomCamera ? { x: 184, y: 66 } : { x: 141, y: 84 };
 export const items = hasRoomCamera ? {
-  sofa: { width: 120, height: 54, pivotX: 60, pivotY: 54 },
-  lamp: { width: 28, height: 87, pivotX: 14, pivotY: 87 },
+  sofa: { width: 68, height: 34, pivotX: 34, pivotY: 34 },
+  lamp: { width: 22, height: 54, pivotX: 11, pivotY: 54 },
   poster: { width: 29, height: 37, pivotX: 14.5, pivotY: 0 },
-  figure: { width: 21, height: 14, pivotX: 10.5, pivotY: 14 },
+  figure: { width: 16, height: 18, pivotX: 8, pivotY: 18 },
 } : {
   sofa: { width: 52, height: 27, pivotX: 26, pivotY: 27 },
   lamp: { width: 16, height: 41, pivotX: 8, pivotY: 41 },

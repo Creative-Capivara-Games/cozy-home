@@ -176,8 +176,11 @@ func place_item(item_id: StringName, surface_id: StringName, coordinates: Vector
 	var room := _catalog.room
 	var item := _catalog.find_item(item_id)
 	var surface := room.find_surface(surface_id)
-	if (item == null or surface == null or not coordinates.is_finite()
-			or not room.item_fits(item, surface.anchor_at(coordinates))):
+	# SaveState.decode keeps legacy placements readable and does not apply
+	# new geometry to untouched records. Only this explicit mutation must
+	# pass the same contact/visual/normalized predicate as preview and snap.
+	if (not _state.owned_item_ids.has(item_id)
+			or not PlacementResolver.is_eligible_coordinates(room, item, surface, coordinates)):
 		return ERR_INVALID_PARAMETER
 
 	var data := _state.encode()

@@ -734,7 +734,14 @@ test('a small placed reward can be selected and returned to the inventory exactl
     await tapOrClick(page, isMobile, roomPoint(page, shelfCenter.x + (hasRoomCamera ? 11 : 7.5), shelfCenter.y - 9));
     if (adaptiveTouch) {
       await visual.bounds('The selected outline moves from the sofa to the figurine', [validCue], {
-        matchesFrame: ([cue]) => cue.top > (hasRoomCamera ? 100 : 140) && cue.top < 180 && cue.height < 43,
+        matchesFrame: ([cue]) => {
+          if (!hasRoomCamera) return cue.top > 140 && cue.top < 180 && cue.height < 43;
+          const figure = cameraItems.figure;
+          const top = roomPoint(page, shelfCenter.x, shelfCenter.y - figure.height - 1);
+          const outlineHeight = (figure.height + 3) * logicalRoom(page).height / roomSize.height;
+          return Math.abs(cue.left + cue.width / 2 - top.x) < 3
+            && Math.abs(cue.top - top.y) < 3 && Math.abs(cue.height - outlineHeight) < 3;
+        },
       });
     }
     const contextual = { x: 10, y: 75, width: 177, height: 34 };

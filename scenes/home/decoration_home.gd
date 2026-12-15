@@ -7,6 +7,8 @@ const MOUSE := -1
 const INACTIVE := -2
 const TAP_SLOP := 8.0
 const TOUCH_CLEARANCE := 10.0
+const WHEEL_ZOOM_STEP := 1.15
+const MIN_PINCH_DISTANCE := 2.0
 
 @export_range(0.0, 96.0) var touch_drag_offset := 48.0
 @export_range(0.0, 32.0) var snap_tolerance := 14.0
@@ -25,6 +27,14 @@ var _grab_offset := Vector2.ZERO
 var _drag_source := false
 var _placed_source: ItemDefinition
 var _moved := false
+var _pan_source := false
+var _last_pointer := Vector2.ZERO
+# Only gestures accepted by the room own touches. HUD/tray touches stay independent.
+var _room_touches: Dictionary[int, Vector2] = {}
+var _hud_touch := INACTIVE
+var _suppressed_hud_touches: Dictionary[int, bool] = {}
+var _pinching := false
+var _draining_pinch := false
 var _saving := false
 var _inventory_open := true
 var _room_view := false
@@ -36,7 +46,7 @@ func _ready() -> void:
 	_room.resized.connect(_cancel_gestures)
 	resized.connect(_layout_overlays)
 	_inventory.item_selected.connect(_select_item)
-	_inventory.scrolled.connect(_cancel_room_pointer)
+	_inventory.scrolled.connect(_cancel_room_gesture_for_scroll)
 	_hud.inventory.toggled.connect(_set_inventory_open)
 	_hud.room_view.pressed.connect(_set_room_view.bind(true))
 	_hud.edit.pressed.connect(_set_room_view.bind(false))
@@ -56,11 +66,14 @@ func _exit_tree() -> void:
 
 
 func present(catalog: ContentCatalog, session: GameSession) -> void:
+	var first_room := _catalog != catalog or _session != session
 	_catalog = catalog
 	_session = session
 	cancel_interaction()
 	_set_room_view(false)
 	_refresh()
+	if first_room:
+		_room.reset_camera()
 	_hud.set_status("")
 
 
@@ -91,6 +104,7 @@ func _set_inventory_open(open: bool) -> void:
 func _set_room_view(enabled: bool) -> void:
 	_cancel_gestures()
 	_room_view = enabled
+	_room.set_overview(enabled)
 	_inventory.visible = _inventory_open and not enabled
 	_hud.show_room_view(enabled)
 	if is_visible_in_tree():
@@ -103,7 +117,7 @@ func _select_item(item: ItemDefinition) -> void:
 	cancel_interaction()
 	_item = item
 	if _room.placement_of(item).is_empty():
-		_hud.set_status(tr("DECOR_SELECTED") % tr(item.name_key))
+		_hud.set_status("DECOR_LEGACY_SELECTED" if _has_saved_placement(item) else tr("DECOR_SELECTED") % tr(item.name_key))
 	else:
 		_hud.set_status("")
 	_room.set_preview(item)
@@ -115,26 +129,127 @@ func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or _session == null or _saving:
 		return
 	if event is InputEventScreenTouch:
-		if _pointer == INACTIVE and _inventory.handle_touch(event):
-			get_viewport().set_input_as_handled()
-		else:
-			_pointer_button(event.index, event.position, event.pressed, event.canceled)
+		_handle_room_touch(event)
 	elif event is InputEventScreenDrag:
-		if _inventory.handle_drag(event):
+		if _suppressed_hud_touches.has(event.index):
+			get_viewport().set_input_as_handled()
+		elif _room_touches.has(event.index):
+			_move_touch(event.index, event.position)
+			get_viewport().set_input_as_handled()
+		elif _inventory.handle_drag(event):
 			get_viewport().set_input_as_handled()
 		else:
 			_move_pointer(event.index, event.position)
 	elif event is InputEventMouse:
 		if event.device == InputEvent.DEVICE_ID_EMULATION:
-			if _pointer >= 0 or _inventory.owns_touch() or _inventory.covers(event.position):
+			if _pointer >= 0 or not _room_touches.is_empty() or _inventory.owns_touch() or _inventory.covers(event.position):
 				get_viewport().set_input_as_handled()
 		elif event is InputEventMouseButton:
 			if _inventory.handle_wheel(event):
 				get_viewport().set_input_as_handled()
 			elif event.button_index == MOUSE_BUTTON_LEFT:
 				_pointer_button(MOUSE, event.position, event.pressed, event.canceled)
+			elif event.pressed and not _room_view and _stage_is_open_at(event.position) \
+					and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+				_cancel_gestures()
+				var direction := 1.0 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0
+				var steps: float = event.factor if event.factor > 0.0 else 1.0
+				_room.zoom_at(pow(WHEEL_ZOOM_STEP, direction * steps), event.position)
+				get_viewport().set_input_as_handled()
 		elif event is InputEventMouseMotion:
 			_move_pointer(MOUSE, event.position)
+
+
+func _handle_room_touch(event: InputEventScreenTouch) -> void:
+	var id := event.index
+	if _suppressed_hud_touches.has(id):
+		if not event.pressed:
+			_suppressed_hud_touches.erase(id)
+		get_viewport().set_input_as_handled()
+		return
+	if id == _hud_touch and not event.pressed:
+		_hud_touch = INACTIVE
+		# Let Godot release/cancel the original native HUD button normally.
+		return
+	if event.canceled:
+		if _room_touches.has(id) or _pointer == id:
+			cancel_interaction()
+			get_viewport().set_input_as_handled()
+		elif _inventory.handle_touch(event):
+			get_viewport().set_input_as_handled()
+		return
+	if event.pressed:
+		if _hud_touch != INACTIVE:
+			_suppressed_hud_touches[id] = true
+			get_viewport().set_input_as_handled()
+			return
+		if _draining_pinch or _pinching:
+			# Never let a finger remaining from a pinch become a placement tap.
+			_room_touches[id] = event.position
+			if _room_touches.size() > 2:
+				_pinching = false
+				_draining_pinch = true
+			get_viewport().set_input_as_handled()
+			return
+		if not _room_touches.is_empty():
+			# A second finger invalidates the original drag before any release.
+			# Pinch only starts when both touches are on unobstructed stage space.
+			var first: Vector2 = _room_touches.values()[0]
+			_room_touches[id] = event.position
+			var can_pinch := not _room_view and _stage_is_open_at(first) \
+					and _stage_is_open_at(event.position)
+			_cancel_room_pointer()
+			_pinching = can_pinch
+			_draining_pinch = not _pinching
+			_update_return_action()
+			get_viewport().set_input_as_handled()
+			return
+		if _pointer == INACTIVE and _hud.covers(event.position):
+			_hud_touch = id
+			return
+		if _pointer == INACTIVE and _inventory.handle_touch(event):
+			get_viewport().set_input_as_handled()
+			return
+		_pointer_button(id, event.position, true, false)
+		if _pointer == id:
+			_room_touches[id] = event.position
+	else:
+		if _room_touches.has(id):
+			var was_pinch := _pinching or _draining_pinch
+			_room_touches.erase(id)
+			if was_pinch:
+				_pinching = false
+				_draining_pinch = not _room_touches.is_empty()
+				_update_return_action()
+				get_viewport().set_input_as_handled()
+				return
+			_pointer_button(id, event.position, false, false)
+		elif _inventory.handle_touch(event):
+			get_viewport().set_input_as_handled()
+		else:
+			_pointer_button(id, event.position, false, false)
+
+
+func _move_touch(id: int, point: Vector2) -> void:
+	if _pinching and _room_touches.size() == 2:
+		var previous: Array = _room_touches.values()
+		_room_touches[id] = point
+		var current: Array = _room_touches.values()
+		var a: Vector2 = previous[0]
+		var b: Vector2 = previous[1]
+		var c: Vector2 = current[0]
+		var d: Vector2 = current[1]
+		if not _stage_is_open_at(c) or not _stage_is_open_at(d):
+			_pinching = false
+			_draining_pinch = true
+			return
+		var distance := a.distance_to(b)
+		var next_distance := c.distance_to(d)
+		if distance >= MIN_PINCH_DISTANCE and next_distance >= MIN_PINCH_DISTANCE:
+			_room.pinch_between((a + b) * 0.5, (c + d) * 0.5, next_distance / distance)
+	elif not _draining_pinch:
+		_room_touches[id] = point
+		_move_pointer(id, point)
 
 
 func _pointer_button(id: int, point: Vector2, pressed: bool, cancelled: bool) -> void:
@@ -150,7 +265,10 @@ func _pointer_button(id: int, point: Vector2, pressed: bool, cancelled: bool) ->
 				_select_item(_item)
 			else:
 				cancel_interaction()
-		elif _drag_source or not _moved:
+		elif _pan_source and _moved:
+			_pan_to(point)
+			_reset_pointer()
+		elif _item != null and (_drag_source or not _moved):
 			var item := _item
 			var target := _resolve_target(point)
 			cancel_interaction()
@@ -174,7 +292,7 @@ func _start_pointer(id: int, point: Vector2) -> void:
 			var tolerance := _room.room_distance(selection_tolerance)
 			_placed_source = _room.find_item(room_point, tolerance)
 			placement = _room.placement_of(_placed_source)
-	if grip_item == null and _placed_source == null and (_item == null or not _stage_is_open_at(point)):
+	if grip_item == null and _placed_source == null and not _stage_is_open_at(point):
 		return
 	if grip_item != null:
 		_item = grip_item
@@ -183,8 +301,10 @@ func _start_pointer(id: int, point: Vector2) -> void:
 		var surface := _catalog.room.find_surface(placement["surface_id"])
 		_grab_offset = surface.anchor_at(Vector2(placement["x"], placement["y"])) - room_point
 	_drag_source = grip_item != null or _placed_source != null
+	_pan_source = not _drag_source
 	_pointer = id
 	_start = point
+	_last_pointer = point
 	_room.set_preview(_item)
 	_inventory.set_selected(_item)
 	_update_return_action()
@@ -210,9 +330,9 @@ func _anchor_is_open(anchor: Vector2) -> bool:
 func _resolve_target(pointer: Vector2) -> PlacementResolver.Result:
 	var desired := _room.room_point(pointer) + _grab_offset
 	if _pointer >= 0 and _moved and _drag_source:
-		var top_left := desired - _item.anchor
-		var start := _room.canvas_point(top_left)
-		var end := _room.canvas_point(top_left + Vector2(_item.size))
+		var footprint := _item.visual_rect_at(desired)
+		var start := _room.canvas_point(footprint.position)
+		var end := _room.canvas_point(footprint.end)
 		var lift := _adaptive_touch_lift(pointer.y, Rect2(start, end - start),
 				_room.get_global_rect(), touch_drag_offset)
 		desired = _room.room_point(pointer - Vector2(0.0, lift)) + _grab_offset
@@ -240,15 +360,38 @@ func _move_pointer(id: int, point: Vector2) -> void:
 		get_viewport().set_input_as_handled()
 		if _moved:
 			_room.set_preview(_item, _resolve_target(point), _placed_source)
+	elif _pan_source:
+		get_viewport().set_input_as_handled()
+		if _moved:
+			_pan_to(point)
+
+
+func _pan_to(point: Vector2) -> void:
+	# A gesture begun in empty stage space still cannot pan through overlays.
+	# Do not accumulate a skipped delta while crossing the HUD or tray.
+	if _stage_is_open_at(point) and _stage_is_open_at(_last_pointer):
+		_room.pan_by(point - _last_pointer)
+	_last_pointer = point
+
+
+func _has_saved_placement(item: ItemDefinition) -> bool:
+	if item == null or _session == null:
+		return false
+	# Unresolved legacy placements stay in the authoritative snapshot, even
+	# though the room omits their invalid visual position. Return is explicit.
+	for entry: Dictionary in _session.snapshot().get("placements", []):
+		if entry["item_id"] == item.item_id:
+			return true
+	return false
 
 
 func _update_return_action() -> void:
-	_hud.return_item.visible = (_pointer == INACTIVE and not _saving
-			and not _room.placement_of(_item).is_empty())
+	_hud.return_item.visible = (_pointer == INACTIVE and not _saving and not _pinching
+			and not _draining_pinch and _has_saved_placement(_item))
 
 
 func _return_selected() -> void:
-	if _saving or _pointer != INACTIVE or _room.placement_of(_item).is_empty():
+	if _saving or _pointer != INACTIVE or _pinching or _draining_pinch or not _has_saved_placement(_item):
 		return
 	var id := _item.item_id
 	cancel_interaction()
@@ -290,15 +433,26 @@ func _cancel_room_pointer() -> void:
 	_reset_pointer()
 
 
-func _cancel_gestures() -> void:
-	_inventory.cancel_touch()
+func _cancel_room_gesture_for_scroll() -> void:
+	_room_touches.clear()
+	_pinching = false
+	_draining_pinch = false
 	_cancel_room_pointer()
+	_update_return_action()
+
+
+func _cancel_gestures() -> void:
+	_hud_touch = INACTIVE
+	_suppressed_hud_touches.clear()
+	_inventory.cancel_touch()
+	_cancel_room_gesture_for_scroll()
 
 
 func _reset_pointer() -> void:
 	_pointer = INACTIVE
 	_grab_offset = Vector2.ZERO
 	_drag_source = false
+	_pan_source = false
 	_placed_source = null
 	_moved = false
 	_update_return_action()
@@ -322,5 +476,5 @@ func cancel_interaction() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		cancel_interaction()

@@ -40,19 +40,30 @@ func _check_geometry() -> void:
 	_check(room.call("landmark_rect", &"window") == Rect2(19, 18, 46, 43)
 			and room.call("fixed_anchor", &"fixed_shelf") == Vector2(184, 62),
 			"fixed room landmarks and fixture anchoring are authored")
-	for data: Array in [[&"sofa", Vector2(120, 54), Vector2(60, 54)],
-			[&"plant", Vector2(38, 57), Vector2(19, 57)],
-			[&"floor_lamp", Vector2(28, 87), Vector2(14, 87)],
-			[&"fixed_shelf", Vector2(46, 12), Vector2(23, 0)],
-			[&"framed_show_poster", Vector2(29, 37), Vector2(14.5, 0)],
-			[&"vintage_figure", Vector2(21, 14), Vector2(10.5, 14)]]:
+	for data: Array in [
+			[&"sofa", Rect2(0, 0, 68, 34), Vector2(34, 34),
+				Rect2(5, 28, 58, 6), Rect2(1, 1, 66, 33), [&"floor"]],
+			[&"plant", Rect2(0, 0, 22, 32), Vector2(11, 32),
+				Rect2(5, 30, 12, 2), Rect2(0, 0, 22, 32), [&"floor", &"shelf"]],
+			[&"floor_lamp", Rect2(0, 0, 22, 54), Vector2(11, 54),
+				Rect2(2, 49, 18, 5), Rect2(0, 0, 22, 54), [&"floor"]],
+			[&"fixed_shelf", Rect2(0, 0, 46, 12), Vector2(23, 0),
+				Rect2(0, 0, 46, 2), Rect2(0, 0, 46, 12), []],
+			[&"framed_show_poster", Rect2(0, 0, 29, 37), Vector2(14.5, 0),
+				Rect2(5, 0, 19, 37), Rect2(0, 0, 29, 37), [&"wall"]],
+			[&"vintage_figure", Rect2(0, 0, 16, 18), Vector2(8, 18),
+				Rect2(2, 16, 12, 2), Rect2(0, 0, 16, 18), [&"shelf"]]]:
 		var item := CATALOG.find_item(data[0])
-		var visual: Rect2 = item.call("visual_rect_at", Vector2.ZERO)
-		var support: Rect2 = item.call("support_rect_at", Vector2.ZERO)
-		var selection: Rect2 = item.call("selection_rect_at", Vector2.ZERO)
-		_check(item.get("geometry") != null and visual.size == data[1] and visual.position == -data[2]
-				and visual.encloses(support) and visual.encloses(selection),
-				"%s keeps the approved v6 size, pivot and separate authored regions" % data[0])
+		var geometry: Resource = item.get("geometry")
+		var pivot: Vector2 = data[2]
+		var visual: Rect2 = item.call("visual_rect_at", pivot)
+		var support: Rect2 = item.call("support_rect_at", pivot)
+		var selection: Rect2 = item.call("selection_rect_at", pivot)
+		_check(geometry != null and geometry.get("pivot") == pivot
+				and visual == data[1] and support == data[3] and selection == data[4]
+				and visual.encloses(support) and visual.encloses(selection)
+				and item.allowed_surface_types == data[5],
+				"%s matches approved visual, pivot, support, selection and surface types" % data[0])
 	var floor := room.find_surface(&"floor")
 	var sofa := CATALOG.find_item(&"sofa")
 	var contact := Vector2(120, 137)
