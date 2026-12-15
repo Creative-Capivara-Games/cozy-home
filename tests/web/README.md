@@ -182,3 +182,15 @@ independent projection of the saved normalized coordinates, not the rounded
 click target. The existing precision checks, visual preview, and rejection
 assertions remain unchanged; both affected desktop and mobile placement
 cases passed the focused follow-up.
+
+### CH-13B owner-approved furniture proportions
+
+The protected-only baseline retains the historical 180×180 fixtures. The
+matched CH-13B candidate asserts the exact approved visual, pivot, support,
+selection and compatible surface types. The independent browser literals
+use the approved sofa edge at x=34 and the 22×54 lamp, preserving the
+outside-edge snap, distant rejection, preview/commit agreement, lower-floor
+reach and top-grab clearance. The figurine tap stays three logical units
+outside its direct hit rectangle. The CH-13B outline check projects the
+expected figurine center, top and height at the current viewport. The
+historical outline checks, explicit inventory return and reload stay active.
