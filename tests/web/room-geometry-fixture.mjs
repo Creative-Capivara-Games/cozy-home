@@ -44,12 +44,11 @@ export const items = hasRoomCamera ? {
 
 const initialScales = new WeakMap();
 export function resetExpectedCamera(page) {
-  const { width, height } = page.viewportSize();
-  initialScales.set(page, hasRoomCamera && height > width ? 1.5 : 1);
+  initialScales.set(page, 1);
 }
 
 // The app preserves relative zoom during a resize; a fresh navigation/reload
-// initializes it from orientation. Existing placement scenarios never pan or zoom.
+// initializes it to the complete fit in either orientation. Existing placement scenarios never pan or zoom.
 export function logicalRoom(page, zoom=initialScales.get(page) ?? 1) {
   const { width, height } = page.viewportSize();
   const scale = Math.min(width / roomSize.width, height / roomSize.height) * zoom;
