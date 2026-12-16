@@ -6,6 +6,7 @@ import { test } from './canvas-frames.mjs';
 import { advanceSetup, dialogueActionClip, hasDialogue } from './dialogue-fixture.mjs';
 import { readSaveSlot, seedSaveSlots, starterItems } from './ch02-storage.mjs';
 import { hasNarrative } from './narrative-fixture.mjs';
+import { hasHomePresentation } from './room-geometry-fixture.mjs';
 
 const available = existsSync(new URL('../../scripts/services/web_viewport.js', import.meta.url));
 const sizes = [[320, 568], [390, 844], [844, 390], [768, 1024], [1366, 768], [740, 320]];
@@ -141,8 +142,18 @@ async function gameCanvasClip(page) {
   return { x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) };
 }
 
+async function chooseOpenInventory(page, isMobile, visual) {
+  if (!hasHomePresentation) return;
+  const hud = decorationHudClip(page);
+  await press(page, isMobile, visual, 'Inventário', hud);
+  await visual.bounds('The player collapses the eligible tray', ['96674d'], { absent: ['b66664'] });
+  await press(page, isMobile, visual, 'Inventário', hud);
+  await visual.bounds('The player opens the tray before changing display mode', ['b66664']);
+}
+
 test('Settings toggles browser fullscreen and reflects both states', async ({ page, visual, isMobile }, info) => {
   const errors = await openSavedHome(page, isMobile, visual);
+  await chooseOpenInventory(page, isMobile, visual);
   await openHomeSettings(page, isMobile, visual);
   const entry = await fullscreenSettings(page, visual, ['Tela cheia']);
   await tapOrClick(page, isMobile, entry('Tela cheia'));
@@ -169,6 +180,7 @@ test('Settings toggles browser fullscreen and reflects both states', async ({ pa
 
 test('Browser exits fullscreen during a drag and cancels placement', async ({ page, visual, isMobile }, info) => {
   const errors = await openSavedHome(page, isMobile, visual);
+  await chooseOpenInventory(page, isMobile, visual);
   const client = await visual.session();
   // Establish browser fullscreen directly. The Settings scenario verifies the user-facing controls.
   const result = await client.send('Runtime.evaluate', {
