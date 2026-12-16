@@ -60,7 +60,9 @@ export function homeLabelOptions(page, labels) {
   const scale = Math.min(width, height) / 360;
   const widthOfHud = Math.floor(331 * scale);
   const left = Math.floor(8 * scale);
-  const x = width > height ? width - widthOfHud : left;
+  const landscape = width > height;
+  const x = landscape ? width - widthOfHud : left;
+  const roomViewStart = (landscape ? width : widthOfHud) - Math.ceil(73 * scale);
   const interior = {
     y: Math.floor(18 * scale) - clip.y,
     height: Math.ceil(28 * scale),
@@ -71,6 +73,10 @@ export function homeLabelOptions(page, labels) {
     inset: [
       ...[...new Set([x, left])].map(start => ({ ...interior, x: start, width: widthOfHud - left })),
       { ...interior, x, width: Math.floor(90 * scale) },
+      {
+        x: roomViewStart, y: Math.floor(21 * scale) - clip.y,
+        width: Math.floor(64 * scale), height: Math.ceil(25 * scale),
+      },
     ],
   };
 }
