@@ -4,7 +4,7 @@ import { getArtifactResource } from './artifact-probe.mjs';
 import { packedEntryScene } from '../../tools/hosting/entry-scene.mjs';
 import { decorationHudClip, tapOrClick } from './canvas-input.mjs';
 import { seedSaveSlots, readSaveSlot, starterItems } from './ch02-storage.mjs';
-import { hasRoomCamera, hasPackedRoomCamera } from './room-geometry-fixture.mjs';
+import { hasRoomCamera, hasPackedRoomCamera, hasHomePresentation, hasPackedHomePresentation } from './room-geometry-fixture.mjs';
 
 const windowColor = 'b6ccc1';
 const horizonColor = '96674d';
@@ -26,6 +26,7 @@ async function open(page, visual, isMobile, save) {
   const data = await pack.body();
   expect(packedEntryScene(data)).toBe('shell');
   expect(hasPackedRoomCamera(data)).toBe(true);
+  expect(hasPackedHomePresentation(data)).toBe(hasHomePresentation);
   await page.goto('/');
   await page.waitForURL('**/' + info.entrypoint);
   await choose(page, visual, isMobile, 'Continuar');
@@ -167,6 +168,39 @@ test('camera zoom uses the native wheel or two touches and a display transition 
     expect(errors).toEqual([]);
   });
 
+test('compact landscape tray and zoom controls preserve the landmarks and save',
+  async ({ page, visual, isMobile }, info) => {
+    test.skip(!hasHomePresentation, 'The new Home presentation lands separately from its tests');
+    await page.setViewportSize({ width: 568, height: 320 });
+    const { raw, errors } = await open(page, visual, isMobile, fresh);
+    const landmarks = [windowColor, horizonColor, shelfColor];
+    const sofa = 'b66664';
+    const openTray = await visual.bounds('Initial tray is in the left gutter with full window and shelf',
+      [...landmarks, sofa], { matchesFrame: ([window, horizon, shelf, grip]) =>
+        Math.abs(window.left - 110) < 3 && Math.abs(window.width - 71) < 3
+        && Math.abs(horizon.top - 223) < 3 && Math.abs(shelf.left - 360) < 3
+        && grip.left + grip.width < 70 });
+    await info.attach('compact-landscape-open-tray', { body: openTray.png, contentType: 'image/png' });
+    await choose(page, visual, isMobile, 'Inventário', decorationHudClip(page));
+    const fit = await visual.bounds('Collapsing the tray leaves all landmarks in the same place', landmarks, {
+      absent: [sofa],
+    });
+    expect(fit.matches.slice(0, landmarks.length)).toEqual(openTray.matches.slice(0, landmarks.length));
+
+    await tapOrClick(page, isMobile, { x: 538, y: 90 });
+    await visual.bounds('Plus magnifies the rendered room', [windowColor, horizonColor], {
+      matchesFrame: ([window, horizon]) => window.height >= fit.matches[0].height * 1.12
+        && horizon.top > fit.matches[1].top + 6,
+    });
+    await tapOrClick(page, isMobile, { x: 538, y: 140 });
+    await visual.bounds('Minus returns the room to the identical complete fit', landmarks, {
+      matchesFrame: matches => matches.every((match, index) =>
+        ['left', 'top', 'width', 'height'].every(key => match[key] === fit.matches[index][key])),
+    });
+    await expectUntouched(page, raw);
+    expect(errors).toEqual([]);
+  });
+
 test('incompatible legacy support stays byte-exact until its explicit inventory return',
   async ({ page, visual, isMobile }, info) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -181,10 +215,10 @@ test('incompatible legacy support stays byte-exact until its explicit inventory 
     const clip = { x: 0, y: 730, width: 390, height: 114 };
     await choose(page, visual, isMobile, 'Sofá', clip);
     await expectUntouched(page, raw);
-    // The legacy warning lies immediately below the button; isolate the
-    // button interior so both labels do not merge during the OCR scan.
+    // Isolate the contextual action from the legacy warning and inventory names.
     const returned = await visual.labels(['Guardar no inventário'], isMobile ? [] : ['Guardar no inventário'], 'por', {
-      clip: { x: 11, y: 70, width: 176, height: 43 }, fullFrame: true,
+      clip: hasHomePresentation ? { x: 11, y: 701, width: 176, height: 43 }
+        : { x: 11, y: 70, width: 176, height: 43 }, fullFrame: true,
     });
     await info.attach('legacy-item-return-action', { body: visual.lastFrame(), contentType: 'image/png' });
     await tapOrClick(page, isMobile, returned('Guardar no inventário'));

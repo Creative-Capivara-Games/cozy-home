@@ -9,7 +9,7 @@ import { test } from './canvas-frames.mjs';
 import { advanceSetup, dialogueActionClip, hasDialogue, hasPackedDialogue } from './dialogue-fixture.mjs';
 import { afterSuccessfulMutation, hasNarrative, hasPackedNarrative } from './narrative-fixture.mjs';
 import { cropScreenshot, screenshotColorBounds } from './screenshot-bounds.mjs';
-import { hasRoomCamera, hasPackedRoomCamera, roomSize, floorTop, floorHeight, sofaEdge, shelfCenter, items as cameraItems,
+import { hasRoomCamera, hasPackedRoomCamera, hasHomePresentation, hasPackedHomePresentation, roomSize, floorTop, floorHeight, sofaEdge, shelfCenter, items as cameraItems,
   logicalRoom as cameraRoom, logicalX, logicalY as cameraY, roomPoint as exactRoomPoint, resetExpectedCamera, pointerForAnchor } from './room-geometry-fixture.mjs';
 
 // These RGB samples identify the CH-03 to CH-05 placeholders. See README.md before replacing the art.
@@ -33,6 +33,8 @@ const placeholderColors = {
 
 const runtime = path => existsSync(new URL('../../' + path, import.meta.url));
 const roomFirst = runtime('scenes/home/decoration_inventory.gd');
+const traySide = (page, grip) => hasHomePresentation ? grip.left + grip.width < logicalRoom(page).left
+  : grip.left > page.viewportSize().width - 198;
 const placementAssistance = runtime('scripts/domain/placement_resolver.gd');
 const adaptiveTouch = placementAssistance && readFileSync(
   new URL('../../scenes/home/decoration_home.gd', import.meta.url), 'utf8').includes('static func _adaptive_touch_lift(');
@@ -77,6 +79,8 @@ async function start(page, errors) {
   expect(hasPackedDialogue(body), 'Packed presenter must match the checked-out runtime').toBe(hasDialogue);
   expect(hasPackedNarrative(body), 'Packed narrative must match the checked-out runtime').toBe(hasNarrative);
   expect(hasPackedRoomCamera(body), 'Packed camera must match the checked-out runtime').toBe(hasRoomCamera);
+  expect(hasPackedHomePresentation(body), 'Packed Home presentation must match the checked-out runtime')
+    .toBe(hasHomePresentation);
   resetExpectedCamera(page);
   await page.goto('/');
   await page.waitForURL('**/' + info.entrypoint);
@@ -207,11 +211,12 @@ test('room scrolls on touch outside the drag grips', async ({ page, visual, isMo
     });
     await page.setViewportSize({ width: 844, height: 390 });
     const { matches: [rotatedGrip, rotatedPlant] } = await visual.bounds('Locate the rotated tray', gripColors, {
-      matchesFrame: ([grip, nextGrip]) => grip.left > page.viewportSize().width / 2
+      matchesFrame: ([grip, nextGrip]) => traySide(page, grip)
         && nextGrip.top > grip.top + grip.height,
     });
-    const rotatedName = at(rotatedGrip, 2.25, 0.5);
-    await drag(page, visual, true, rotatedName, { x: rotatedName.x, y: rotatedName.y - 135 });
+    const rotatedName = hasHomePresentation ? { x: at(rotatedGrip, 0.5, 0.5).x, y: 162 }
+      : at(rotatedGrip, 2.25, 0.5);
+    await drag(page, visual, true, rotatedName, { x: rotatedName.x, y: rotatedName.y - (hasHomePresentation ? 80 : 135) });
     await visual.bounds('Verify the landscape tray scrolled vertically', [plant], {
       matchesFrame: ([grip]) => grip.top < rotatedPlant.top - 3,
     });
@@ -254,7 +259,7 @@ test('seamless room stays fixed and blocks a covered effective anchor', async ({
       return ['left', 'top', 'width', 'height'].every(key => box[key] === actual[key]);
     });
   // The controls are anchored in the HUD. Each input is checked against the rendered state.
-  const inventoryButton = overlayPoint(page, 210, 33);
+  const inventoryButton = hasHomePresentation ? { x: 707, y: 36 } : overlayPoint(page, 210, 33);
   await tapOrClick(page, isMobile, inventoryButton);
   await visual.bounds('Collapsed tray keeps the wall, shelf and furniture stationary', landmarks, {
     absent: [roomFrame, lamp], matchesFrame: sameGeometry,
@@ -262,8 +267,8 @@ test('seamless room stays fixed and blocks a covered effective anchor', async ({
   await tapOrClick(page, isMobile, inventoryButton);
   await visual.bounds('Reopened tray keeps the stage fixed', [...landmarks, lamp], { matchesFrame: sameGeometry });
 
-  // The right end of Room View covers the anchor in edit mode and clears the feedback panel.
-  const target = overlayPoint(page, 323, 33);
+  // This legal wall point is covered by the header in edit mode and exposed in overview.
+  const target = hasHomePresentation ? { x: 547, y: 36 } : overlayPoint(page, 323, 33);
   const placement = logicalRoom(page);
   const savedAnchor = at(placement, 0.52, 0.5 * floorTop / roomSize.height);
   const grab = at(geometry[stageColors.length + 1], 0.52, 0.77);
@@ -281,7 +286,7 @@ test('seamless room stays fixed and blocks a covered effective anchor', async ({
   });
   expect(await readState(page)).toEqual(save);
 
-  await tapOrClick(page, isMobile, target);
+  await tapOrClick(page, isMobile, hasHomePresentation ? { x: 794, y: 36 } : target);
   await visual.bounds('Room view hides the tray while keeping the same geometry', landmarks, {
     absent: [roomFrame, lamp], matchesFrame: sameGeometry,
   });
@@ -343,7 +348,7 @@ test('decoration cancels active drags on orientation and visibility changes', as
       await page.setViewportSize({ width: 844, height: 390 });
       await visual.bounds('The new layout rendered and the drag was canceled before release', [...stageColors, sofa], {
         absent: [valid, rejected], matchesFrame: matches => stageMatches(page, matches)
-          && matches.at(-1).left > page.viewportSize().width / 2,
+          && traySide(page, matches.at(-1)),
       });
     },
   });
@@ -648,20 +653,28 @@ async function compactEmptyTray(page, visual, info, name) {
   const landscape = width > height;
   const clipHeight = landscape ? 194 : 100;
   const clipWidth = landscape ? 230 : width;
-  const clip = { x: width - clipWidth, y: height - clipHeight, width: clipWidth, height: clipHeight };
-  await visual.labels(['Todos os objetos', 'na sala'], [], 'por', { clip, fullFrame: true });
+  const sideTray = hasHomePresentation && landscape;
+  const clip = sideTray ? { x: 13, y: 80, width: 67, height: 62 }
+    : { x: width - clipWidth, y: height - clipHeight, width: clipWidth, height: clipHeight };
+  const labels = sideTray ? ['Tudo na', 'sala'] : ['Todos os objetos', 'na sala'];
+  await visual.labels(labels, [], 'por', { clip, fullFrame: true });
   const png = visual.lastFrame();
   const pixels = PNG.sync.read(png);
   const rows = [];
   for (let y = 0; y < height; y++) {
-    const offset = (y * width + width - 20) * 4;
+    const offset = (y * width + (sideTray ? 20 : width - 20)) * 4;
     if (pixels.data[offset] === 255 && pixels.data[offset + 1] === 241 && pixels.data[offset + 2] === 210) {
       rows.push(y);
     }
   }
   expect(rows.length).toBeGreaterThan(50);
-  expect(rows[0]).toBeGreaterThan(height - clipHeight);
-  expect(rows.at(-1) - rows[0] + 1).toBeLessThan(clipHeight);
+  if (sideTray) {
+    expect(rows[0]).toBeGreaterThanOrEqual(76);
+    expect(rows.at(-1) - rows[0] + 1).toBeLessThan(70);
+  } else {
+    expect(rows[0]).toBeGreaterThan(height - clipHeight);
+    expect(rows.at(-1) - rows[0] + 1).toBeLessThan(clipHeight);
+  }
   await recordFrame(info, name, png);
 }
 
@@ -744,7 +757,8 @@ test('a small placed reward can be selected and returned to the inventory exactl
         },
       });
     }
-    const contextual = { x: 10, y: 75, width: 177, height: 34 };
+    const contextual = hasHomePresentation ? { x: 10, y: 338, width: 177, height: 34 }
+      : { x: 10, y: 75, width: 177, height: 34 };
     const find = await visual.labels(['Guardar no inventário'], isMobile ? [] : ['Guardar no inventário'], 'por', {
       clip: contextual, fullFrame: true,
     });
@@ -755,18 +769,19 @@ test('a small placed reward can be selected and returned to the inventory exactl
     await expect.poll(async () => (returned = await readState(page)).revision).toBe(save.revision + 1);
     expect(returned).toEqual(afterSuccessfulMutation({ ...save, revision: save.revision + 1, placements: save.placements.slice(0, -1) }));
     const { png: tray } = await visual.bounds('Only the returned figurine remains visible in the side tray', ['8ba19a'], {
-      matchesFrame: ([item]) => item.left > page.viewportSize().width - 198,
+      matchesFrame: ([item]) => traySide(page, item),
     });
     const inventoryName = await visual.labels(['Estatueta'], [], 'por', {
-      clip: { x: 692, y: 206, width: 136, height: 67 }, frame: tray,
+      clip: hasHomePresentation ? { x: 14, y: 141, width: 64, height: 46 }
+        : { x: 692, y: 206, width: 136, height: 67 }, frame: tray,
     });
-    expect(inventoryName('Estatueta').x).toBeGreaterThan(692);
+    expect(traySide(page, { left: inventoryName('Estatueta').x, width: 1 })).toBe(true);
     await recordFrame(info, 'reward-back-in-inventory', tray);
     await page.reload();
     resetExpectedCamera(page);
     await action(page, visual, isMobile, 'Continuar');
     const { matches: [item] } = await visual.bounds('Returned reward is still in the tray after reload', ['8ba19a']);
-    expect(item.left).toBeGreaterThan(page.viewportSize().width - 198);
+    expect(traySide(page, item)).toBe(true);
     expect(await readState(page)).toEqual(returned);
     expect(errors).toEqual([]);
   });
