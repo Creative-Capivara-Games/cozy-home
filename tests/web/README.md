@@ -194,3 +194,13 @@ reach and top-grab clearance. The figurine tap stays three logical units
 outside its direct hit rectangle. The CH-13B outline check projects the
 expected figurine center, top and height at the current viewport. The
 historical outline checks, explicit inventory return and reload stay active.
+
+### CH-13C Home presentation
+
+The protected-only candidate keeps running CH-13B. The matched candidate
+also verifies a 568×320 landscape canvas with an open left tray, visible
+landmarks, no camera shift on toggle, Web zoom-button input and byte-identical
+save slots. Existing tests assert the rendered left tray or historical right
+tray according to the matching runtime and retain cancellation, scrolling,
+effective-anchor blocking, compact empty state, tolerant selection and
+exactly-once return coverage.

@@ -68,6 +68,10 @@ func _check_decoration(tree: SceneTree, expect: Callable) -> void:
 	GEOMETRY_FIXTURE.at_historical_scale(home)
 	await _frames(tree)
 	var room: Control = home.get_node("%Room")
+	var inventory_button: Button = home.get_node("HUD/Header/InventoryButton")
+	if not inventory_button.button_pressed:
+		inventory_button.button_pressed = true
+		await _frames(tree)
 	var slots: Control = home.get_node("%Slots")
 	expect.call(slots.get_child_count() == 3, "Only the three movable starter items appear in unplaced inventory")
 	var grip: Control = slots.get_child(0).get_child(0)
