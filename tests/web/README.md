@@ -204,3 +204,5 @@ save slots. Existing tests assert the rendered left tray or historical right
 tray according to the matching runtime and retain cancellation, scrolling,
 effective-anchor blocking, compact empty state, tolerant selection and
 exactly-once return coverage.
+The fullscreen scenarios explicitly open the tray before a browser display
+transition, then verify the same rendered and persisted outcomes.
