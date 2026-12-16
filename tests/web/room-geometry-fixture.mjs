@@ -1,8 +1,14 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 const cameraPath = 'scripts/domain/room_camera.gd';
 export const hasRoomCamera = existsSync(new URL('../../' + cameraPath, import.meta.url));
+export const hasHomePresentation = hasRoomCamera
+  && readFileSync(new URL('../../scenes/home/home.tscn', import.meta.url), 'utf8').includes('[node name="ZoomIn"');
+
+export function hasPackedHomePresentation(pack) {
+  return pack.includes(Buffer.from('msgid "DECOR_ZOOM_IN"'));
+}
 
 // The protected-only PR still exercises the previous artifact exactly. Match
 // the runtime marker by its validated PCK directory entry, never pixel heuristics.
