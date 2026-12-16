@@ -467,7 +467,8 @@ test('canvas follows browser chrome and safe insets through dialog and activitie
   const menu = await menuControls(page, visual, ['Novo jogo', 'Continuar']);
   await tapOrClick(page, true, menu('Continuar'));
 
-  const safeHud = { x: 48, y: 20, width: 92, height: 42 };
+  const safeHud = hasHomePresentation ? { x: 506, y: 20, width: 82, height: 42 }
+    : { x: 48, y: 20, width: 92, height: 42 };
   await press(page, true, visual, 'Vizinhança', safeHud);
   await press(page, true, visual, 'espetáculo');
   await advanceSetup(page, visual, true);
