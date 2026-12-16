@@ -1,7 +1,10 @@
-[gd_resource type="Resource" script_class="ContentCatalog" load_steps=33 format=3]
+[gd_resource type="Resource" script_class="ContentCatalog" load_steps=45 format=3]
 
 [ext_resource type="Script" path="res://scripts/domain/content_catalog.gd" id="Catalog"]
 [ext_resource type="Script" path="res://scripts/domain/item_definition.gd" id="Item"]
+[ext_resource type="Script" path="res://scripts/domain/item_geometry.gd" id="Geometry"]
+[ext_resource type="Script" path="res://scripts/domain/room_fixture.gd" id="Fixture"]
+[ext_resource type="Script" path="res://scripts/domain/room_landmark.gd" id="Landmark"]
 [ext_resource type="Script" path="res://scripts/domain/surface_definition.gd" id="Surface"]
 [ext_resource type="Script" path="res://scripts/domain/room_definition.gd" id="Room"]
 [ext_resource type="Script" path="res://scripts/domain/activity_definition.gd" id="Activity"]
@@ -24,53 +27,89 @@
 [ext_resource type="Resource" path="res://content/narrative/episodes/episode_davi_rehearsal.tres" id="episode_davi_rehearsal"]
 [ext_resource type="Resource" path="res://content/narrative/episodes/episode_davi_broadcast.tres" id="episode_davi_broadcast"]
 
+[sub_resource type="Resource" id="sofa_geometry"]
+script = ExtResource("Geometry")
+visual_bounds = Rect2(0, 0, 68, 34)
+pivot = Vector2(34, 34)
+support_region = Rect2(5, 28, 58, 6)
+selection_region = Rect2(1, 1, 66, 33)
+
 [sub_resource type="Resource" id="sofa"]
 script = ExtResource("Item")
 item_id = &"sofa"
 name_key = &"ITEM_SOFA"
-size = Vector2i(52, 27)
-anchor = Vector2(26, 27)
+geometry = SubResource("sofa_geometry")
 allowed_surface_types = Array[StringName]([&"floor"])
+
+[sub_resource type="Resource" id="fixed_shelf_geometry"]
+script = ExtResource("Geometry")
+visual_bounds = Rect2(0, 0, 46, 12)
+pivot = Vector2(23, 0)
+support_region = Rect2(0, 0, 46, 2)
+selection_region = Rect2(0, 0, 46, 12)
 
 [sub_resource type="Resource" id="fixed_shelf"]
 script = ExtResource("Item")
 item_id = &"fixed_shelf"
 name_key = &"ITEM_FIXED_SHELF"
-size = Vector2i(42, 15)
-anchor = Vector2(21, 15)
+geometry = SubResource("fixed_shelf_geometry")
 allowed_surface_types = Array[StringName]([])
+
+[sub_resource type="Resource" id="plant_geometry"]
+script = ExtResource("Geometry")
+visual_bounds = Rect2(0, 0, 22, 32)
+pivot = Vector2(11, 32)
+support_region = Rect2(5, 30, 12, 2)
+selection_region = Rect2(0, 0, 22, 32)
 
 [sub_resource type="Resource" id="plant"]
 script = ExtResource("Item")
 item_id = &"plant"
 name_key = &"ITEM_PLANT"
-size = Vector2i(16, 25)
-anchor = Vector2(8, 25)
+geometry = SubResource("plant_geometry")
 allowed_surface_types = Array[StringName]([&"floor", &"shelf"])
+
+[sub_resource type="Resource" id="floor_lamp_geometry"]
+script = ExtResource("Geometry")
+visual_bounds = Rect2(0, 0, 22, 54)
+pivot = Vector2(11, 54)
+support_region = Rect2(2, 49, 18, 5)
+selection_region = Rect2(0, 0, 22, 54)
 
 [sub_resource type="Resource" id="floor_lamp"]
 script = ExtResource("Item")
 item_id = &"floor_lamp"
 name_key = &"ITEM_FLOOR_LAMP"
-size = Vector2i(16, 41)
-anchor = Vector2(8, 41)
+geometry = SubResource("floor_lamp_geometry")
 allowed_surface_types = Array[StringName]([&"floor"])
+
+[sub_resource type="Resource" id="framed_show_poster_geometry"]
+script = ExtResource("Geometry")
+visual_bounds = Rect2(0, 0, 29, 37)
+pivot = Vector2(14.5, 0)
+support_region = Rect2(5, 0, 19, 37)
+selection_region = Rect2(0, 0, 29, 37)
 
 [sub_resource type="Resource" id="framed_show_poster"]
 script = ExtResource("Item")
 item_id = &"framed_show_poster"
 name_key = &"ITEM_FRAMED_SHOW_POSTER"
-size = Vector2i(25, 33)
-anchor = Vector2(12, 0)
+geometry = SubResource("framed_show_poster_geometry")
 allowed_surface_types = Array[StringName]([&"wall"])
 memory_key = &"MEMORY_SHOW_POSTER"
+
+[sub_resource type="Resource" id="vintage_figure_geometry"]
+script = ExtResource("Geometry")
+visual_bounds = Rect2(0, 0, 16, 18)
+pivot = Vector2(8, 18)
+support_region = Rect2(2, 16, 12, 2)
+selection_region = Rect2(0, 0, 16, 18)
 
 [sub_resource type="Resource" id="vintage_figure"]
 script = ExtResource("Item")
 item_id = &"vintage_figure"
 name_key = &"ITEM_VINTAGE_FIGURE"
-size = Vector2i(12, 14)
-anchor = Vector2(6, 14)
+geometry = SubResource("vintage_figure_geometry")
 allowed_surface_types = Array[StringName]([&"shelf"])
 memory_key = &"MEMORY_LAKE_CREATURE"
 
@@ -78,30 +117,52 @@ memory_key = &"MEMORY_LAKE_CREATURE"
 script = ExtResource("Surface")
 surface_id = &"floor"
 surface_type = &"floor"
-region = Rect2(0, 115, 180, 65)
+region = Rect2(0, 127, 240, 53)
+support_region = Rect2(3, 131, 234, 49)
 layer = 2
 
 [sub_resource type="Resource" id="region_wall"]
 script = ExtResource("Surface")
 surface_id = &"wall"
 surface_type = &"wall"
-region = Rect2(0, 0, 180, 115)
+region = Rect2(0, 0, 240, 127)
+support_region = Rect2(0, 0, 240, 127)
 layer = 0
 
 [sub_resource type="Resource" id="region_shelf"]
 script = ExtResource("Surface")
 surface_id = &"shelf"
 surface_type = &"shelf"
-region = Rect2(120, 80, 42, 8)
+region = Rect2(161, 62, 46, 8)
+support_region = Rect2(163, 62, 42, 8)
 layer = 1
+
+[sub_resource type="Resource" id="fixture_fixed_shelf"]
+script = ExtResource("Fixture")
+item_id = &"fixed_shelf"
+pivot_position = Vector2(184, 62)
+
+[sub_resource type="Resource" id="landmark_window"]
+script = ExtResource("Landmark")
+landmark_id = &"window"
+region = Rect2(19, 18, 46, 43)
+
+[sub_resource type="Resource" id="landmark_fixed_shelf"]
+script = ExtResource("Landmark")
+landmark_id = &"fixed_shelf"
+region = Rect2(161, 62, 46, 12)
 
 [sub_resource type="Resource" id="living_room"]
 script = ExtResource("Room")
 room_id = &"living_room"
 name_key = &"ROOM_LIVING_ROOM"
-bounds = Rect2(0, 0, 180, 180)
+bounds = Rect2(0, 0, 240, 180)
+horizon_y = 127.0
+art_density = 2
 starter_item_ids = Array[StringName]([&"sofa", &"fixed_shelf", &"plant", &"floor_lamp"])
 fixed_item_ids = Array[StringName]([&"fixed_shelf"])
+fixed_fixtures = Array[ExtResource("Fixture")]([SubResource("fixture_fixed_shelf")])
+landmarks = Array[ExtResource("Landmark")]([SubResource("landmark_window"), SubResource("landmark_fixed_shelf")])
 surfaces = Array[ExtResource("Surface")]([SubResource("region_floor"), SubResource("region_wall"), SubResource("region_shelf")])
 
 [resource]

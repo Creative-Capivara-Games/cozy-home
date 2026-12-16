@@ -363,3 +363,6 @@ msgstr "História já concluída."
 
 msgid "SHELL_EPISODE_RETURN"
 msgstr "Voltar às histórias"
+
+msgid "DECOR_LEGACY_SELECTED"
+msgstr "Posição antiga: reposicione ou guarde."
