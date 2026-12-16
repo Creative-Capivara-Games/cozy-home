@@ -58,14 +58,26 @@ export function homeLabelOptions(page, labels) {
   const clip = decorationHudClip(page);
   const { width, height } = page.viewportSize();
   const scale = Math.min(width, height) / 360;
-  const x = Math.floor(8 * scale);
+  const widthOfHud = Math.floor(331 * scale);
+  const left = Math.floor(8 * scale);
+  const landscape = width > height;
+  const x = landscape ? width - widthOfHud : left;
+  const roomViewStart = (landscape ? width : widthOfHud) - Math.ceil(73 * scale);
+  const interior = {
+    y: Math.floor(18 * scale) - clip.y,
+    height: Math.ceil(28 * scale),
+  };
   return {
     clip,
-    // The inset crops the wall background. Reuse the same frame if full-row OCR joins two words.
-    inset: {
-      x, y: Math.floor(18 * scale) - clip.y,
-      width: Math.floor(331 * scale) - x, height: Math.ceil(28 * scale),
-    },
+    // Reuse the same frame when the row borders make sparse OCR miss a label.
+    inset: [
+      ...[...new Set([x, left])].map(start => ({ ...interior, x: start, width: widthOfHud - left })),
+      { ...interior, x, width: Math.floor(90 * scale) },
+      {
+        x: roomViewStart, y: Math.floor(21 * scale) - clip.y,
+        width: Math.floor(64 * scale), height: Math.ceil(25 * scale),
+      },
+    ],
   };
 }
 
@@ -108,11 +120,12 @@ export async function canvasLabels(page, { capture, observe, recordOcr }, labels
       const fallback = scan(png, missing, '6');
       for (const label of missing) matches.set(label, fallback.get(label));
     }
-    const insetMissing = labels.filter(label => matches.get(label).length === 0);
-    if (inset && insetMissing.length) {
-      const fallback = scan(cropScreenshot(png, inset), insetMissing, '11');
-      for (const label of insetMissing) {
-        matches.set(label, fallback.get(label).map(point => ({ x: point.x + inset.x, y: point.y + inset.y })));
+    for (const interior of (Array.isArray(inset) ? inset : inset ? [inset] : [])) {
+      const missingInInterior = labels.filter(label => matches.get(label).length === 0);
+      if (!missingInInterior.length) break;
+      const fallback = scan(cropScreenshot(png, interior), missingInInterior, '11');
+      for (const label of missingInInterior) {
+        matches.set(label, fallback.get(label).map(point => ({ x: point.x + interior.x, y: point.y + interior.y })));
       }
     }
     const topMissing = labels.filter(label => matches.get(label).length === 0);

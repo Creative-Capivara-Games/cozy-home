@@ -10,3 +10,11 @@ Cozy Retro Hybrid (V2): warm cream panels, dark colored pixel-style borders, res
 
 ## Feedback and accessibility
 Use short tweens (candidate 100–250 ms), selection highlight, drag pickup/scale, smooth placement and gentle invalid return; no punitive feedback. Reuse seven proposed sound cues in AUDIO_DIRECTION.md. Target at least 44x44 logical touch targets where practical and test actual CSS/physical size on phones. Avoid color-only state communication, maintain contrast, separate music/SFX controls, allow player-paced dialogue, handle cancellation and resize. No time pressure. Preserve earned rewards on interruption. Check first-time usability, actual legibility, touch accuracy and audio in the browser/Godot integration. No claim that static previews prove usability.
+
+## CH-13C Home presentation
+
+The first playable presentation uses a bottom inventory tray in portrait and a physically separate, vertically scrolling left tray in landscape. When the complete-fit stage leaves insufficient horizontal space, the tray defaults to closed. The Inventory control remains reachable and an explicit open shows the tray in front of the stage. The player's toggle survives layout and overview changes during the current session.
+
+The landscape header is right-aligned and placement feedback stays above the floor at complete fit. Zoom controls stay in screen space and step the existing edit camera around the viewport center. Overview hides the editing controls and restores the previous edit camera upon exit. Selected objects have corner markers and a contextual return button. The inventory retains separate item-name and drag targets. Button labels and placeholder decoration art are provisional presentation assets for device review.
+
+Review portrait and landscape with a furnished room, an open and collapsed tray, and a selected object. Confirm that taps and drags near both overlays work as intended, the texture is legible at the smallest supported sizes, and gameplay and save state survive rotation and overview transitions.
