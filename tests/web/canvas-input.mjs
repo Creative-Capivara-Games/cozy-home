@@ -61,13 +61,17 @@ export function homeLabelOptions(page, labels) {
   const widthOfHud = Math.floor(331 * scale);
   const left = Math.floor(8 * scale);
   const x = width > height ? width - widthOfHud : left;
+  const interior = {
+    y: Math.floor(18 * scale) - clip.y,
+    height: Math.ceil(28 * scale),
+  };
   return {
     clip,
-    // The inset crops the wall background. Reuse the same frame if full-row OCR joins two words.
-    inset: [...new Set([x, left])].map(start => ({
-      x: start, y: Math.floor(18 * scale) - clip.y,
-      width: widthOfHud - left, height: Math.ceil(28 * scale),
-    })),
+    // Reuse the same frame when the row borders make sparse OCR miss a label.
+    inset: [
+      ...[...new Set([x, left])].map(start => ({ ...interior, x: start, width: widthOfHud - left })),
+      { ...interior, x, width: Math.floor(90 * scale) },
+    ],
   };
 }
 
