@@ -19,6 +19,7 @@ const MARGIN := 8.0
 
 var _inventory_top := INF
 var _fit := Rect2()
+var _floor_top := INF
 var _saving := false
 var _room_zoom := RoomCamera.MIN_ZOOM
 
@@ -55,9 +56,10 @@ func set_zoom(zoom: float) -> void:
 	zoom_out.disabled = _saving or is_equal_approx(zoom, RoomCamera.MIN_ZOOM)
 
 
-func fit_layout(fit: Rect2, inventory_top: float) -> void:
+func fit_layout(fit: Rect2, inventory_top: float, floor_top: float) -> void:
 	_fit = fit
 	_inventory_top = inventory_top
+	_floor_top = floor_top
 	_position_overlays()
 
 
@@ -127,5 +129,5 @@ func _position_overlays() -> void:
 	return_item.position = Vector2(MARGIN, bottom - return_item.size.y - MARGIN)
 	_feedback.size = Vector2(minf(202.0 if landscape else 304.0, size.x - MARGIN * 2.0), 0.0)
 	var centered_x := (size.x - _feedback.size.x) * 0.5
-	var feedback_y := bottom - MARGIN - _feedback.size.y if landscape else header_end() + 4.0
+	var feedback_y := minf(_floor_top, size.y) - MARGIN - _feedback.size.y if landscape else header_end() + 4.0
 	_feedback.position = Vector2(centered_x, maxf(header_end() + 4.0, feedback_y))

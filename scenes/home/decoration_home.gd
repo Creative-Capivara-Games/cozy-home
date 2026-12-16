@@ -113,7 +113,12 @@ func _layout_inventory() -> void:
 	_inventory.layout_for(size, landscape, DecorationHud.MARGIN, _hud.header_end())
 	_inventory.visible = _inventory_open and not _room_view
 	var inventory_top := _inventory.position.y if _inventory.visible else size.y
-	_hud.fit_layout(fit, inventory_top)
+	var floor_top := size.y
+	if fit.has_area():
+		var room_bounds := _catalog.room.bounds
+		var floor_fraction := (_catalog.room.horizon_y - room_bounds.position.y) / room_bounds.size.y
+		floor_top = fit.position.y + fit.size.y * floor_fraction
+	_hud.fit_layout(fit, inventory_top, floor_top)
 
 
 func _zoom_from_hud(factor: float) -> void:
