@@ -1,6 +1,8 @@
 class_name DecorationRoom
 extends Control
 
+signal zoom_changed(zoom: float)
+
 const BORDER := Color("#69483c")
 const SOURCE_OPACITY := 0.22
 const VALID_CUE := Color("#3c6448")
@@ -80,12 +82,14 @@ func reset_camera() -> void:
 	_sync_camera()
 	camera.reset()
 	_reset_on_visible_layout = not is_visible_in_tree()
+	zoom_changed.emit(camera.zoom)
 	queue_redraw()
 
 
 func set_overview(enabled: bool) -> void:
 	_sync_camera()
 	camera.set_overview(enabled)
+	zoom_changed.emit(camera.zoom)
 	queue_redraw()
 
 
@@ -113,7 +117,10 @@ func zoom_at(factor: float, canvas_focal: Vector2) -> void:
 func pinch_between(old_mid: Vector2, new_mid: Vector2, factor: float) -> void:
 	_sync_camera()
 	var inverse := get_global_transform_with_canvas().affine_inverse()
+	var previous_zoom := camera.zoom
 	camera.pinch_between(inverse * old_mid, inverse * new_mid, factor)
+	if not is_equal_approx(camera.zoom, previous_zoom):
+		zoom_changed.emit(camera.zoom)
 	queue_redraw()
 
 
@@ -199,12 +206,26 @@ func _draw() -> void:
 		var area := item.visual_rect_at(_saved_anchor(entry))
 		paint_item(self, item, area, SOURCE_OPACITY if drag_source == item else 1.0)
 		if selected == item and preview == null:
-			draw_rect(area.grow(1.0), VALID_CUE, false, 1.0)
+			_draw_selection_corners(area.grow(1.0))
 	if selected != null:
 		_draw_placement_guides()
 		if ghost.is_finite():
 			_draw_candidate()
 	draw_set_transform(Vector2.ZERO)
+
+
+func _draw_selection_corners(area: Rect2) -> void:
+	var corners := [area.position, Vector2(area.end.x, area.position.y),
+		Vector2(area.position.x, area.end.y), area.end]
+	var directions := [Vector2.ONE, Vector2(-1, 1), Vector2(1, -1), -Vector2.ONE]
+	var arm := minf(8.0, minf(area.size.x, area.size.y) * 0.25)
+	for i in corners.size():
+		var point: Vector2 = corners[i]
+		var direction: Vector2 = directions[i]
+		var line := PackedVector2Array([point + Vector2(direction.x * arm, 0),
+			point, point + Vector2(0, direction.y * arm)])
+		draw_polyline(line, Color("#fff1d2"), 3.0)
+		draw_polyline(line, VALID_CUE, 1.0)
 
 
 func _draw_placement_guides() -> void:

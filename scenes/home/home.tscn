@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scenes/home/room_view.gd" id="Room"]
 [ext_resource type="Script" path="res://scenes/home/decoration_home.gd" id="Home"]
@@ -10,6 +10,25 @@ content_margin_left = 6.0
 content_margin_top = 6.0
 content_margin_right = 6.0
 content_margin_bottom = 6.0
+bg_color = Color(1, 0.945, 0.824, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.392, 0.259, 0.231, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+shadow_color = Color(0.404, 0.286, 0.212, 0.33)
+shadow_size = 2
+shadow_offset = Vector2(0, 2)
+
+[sub_resource type="StyleBoxFlat" id="InventoryOverlay"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
 bg_color = Color(1, 0.945, 0.824, 1)
 border_width_left = 1
 border_width_top = 1
@@ -50,7 +69,7 @@ script = ExtResource("Room")
 [node name="Inventory" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 0
-theme_override_styles/panel = SubResource("Overlay")
+theme_override_styles/panel = SubResource("InventoryOverlay")
 script = ExtResource("Inventory")
 
 [node name="InventoryScroll" type="ScrollContainer" parent="Inventory"]
@@ -162,10 +181,34 @@ mouse_default_cursor_shape = 2
 
 [node name="ReturnItem" type="Button" parent="HUD"]
 visible = false
-custom_minimum_size = Vector2(50, 45)
+custom_minimum_size = Vector2(50, 50)
 layout_mode = 0
 theme_override_font_sizes/font_size = 14
 text = "DECOR_RETURN_ITEM"
+tooltip_text = "DECOR_RETURN_ITEM"
+mouse_default_cursor_shape = 2
+
+[node name="Zoom" type="BoxContainer" parent="HUD"]
+vertical = true
+layout_mode = 0
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="ZoomIn" type="Button" parent="HUD/Zoom"]
+custom_minimum_size = Vector2(50, 50)
+layout_mode = 2
+tooltip_text = "DECOR_ZOOM_IN"
+theme_override_font_sizes/font_size = 23
+text = "+"
+mouse_default_cursor_shape = 2
+
+[node name="ZoomOut" type="Button" parent="HUD/Zoom"]
+custom_minimum_size = Vector2(50, 50)
+layout_mode = 2
+tooltip_text = "DECOR_ZOOM_OUT"
+theme_override_font_sizes/font_size = 23
+text = "−"
+disabled = true
 mouse_default_cursor_shape = 2
 
 [node name="FeedbackTimer" type="Timer" parent="HUD"]

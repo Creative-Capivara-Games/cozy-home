@@ -227,6 +227,9 @@ msgstr "Lupa"
 msgid "DECOR_EMPTY_SHORT"
 msgstr "Todos os objetos estão na sala."
 
+msgid "DECOR_EMPTY_LANDSCAPE"
+msgstr "Tudo na sala"
+
 msgid "DECOR_ROOM_VIEW"
 msgstr "Ver sala"
 
@@ -366,3 +369,12 @@ msgstr "Voltar às histórias"
 
 msgid "DECOR_LEGACY_SELECTED"
 msgstr "Posição antiga: reposicione ou guarde."
+
+msgid "DECOR_RETURN_SHORT"
+msgstr "Guardar"
+
+msgid "DECOR_ZOOM_IN"
+msgstr "Aproximar"
+
+msgid "DECOR_ZOOM_OUT"
+msgstr "Afastar"

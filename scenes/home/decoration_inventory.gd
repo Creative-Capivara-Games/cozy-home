@@ -6,16 +6,20 @@ signal scrolled
 
 const TAP_SLOP := 8.0
 const NO_TOUCH := -1
+const LANDSCAPE_WIDTH := 70.0
 
 @onready var _scroll: ScrollContainer = $InventoryScroll
 @onready var _slots: BoxContainer = $InventoryScroll/Slots
 @onready var _empty: Control = $Empty
+@onready var _empty_label: Label = $Empty/Message
 
 var _grips: Dictionary[Control, ItemDefinition] = {}
 var _selected: ItemDefinition
 var _landscape := false
 var _viewport := Vector2.ZERO
 var _margin := 0.0
+var _tray_top := 0.0
+var _tray_height := 0.0
 var _touch := NO_TOUCH
 var _start := Vector2.ZERO
 var _start_offset := 0
@@ -36,21 +40,34 @@ func layout_for(viewport: Vector2, landscape: bool, margin: float, header_end: f
 		_landscape = landscape
 		_scroll.scroll_horizontal = 0
 		_scroll.scroll_vertical = 0
+		for row: BoxContainer in _slots.get_children():
+			_layout_item(row)
 	_slots.vertical = _landscape
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED if _landscape \
 			else ScrollContainer.SCROLL_MODE_AUTO
-	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if _landscape \
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER if _landscape \
 			else ScrollContainer.SCROLL_MODE_DISABLED
-	if _landscape:
-		size = Vector2(184, minf(164.0, viewport.y - header_end - margin * 2.0))
-	else:
-		size = Vector2(minf(382.0, viewport.x - margin * 2.0), 76.0)
+	_tray_top = header_end + 12.0
+	_tray_height = minf(164.0, maxf(64.0, viewport.y - _tray_top - 58.0))
+	_empty_label.text = "DECOR_EMPTY_LANDSCAPE" if _landscape else "DECOR_EMPTY_SHORT"
+	_empty_label.add_theme_font_size_override("font_size", 12 if _landscape else 14)
+	_resize_tray()
+
+
+func _resize_tray() -> void:
+	var width := LANDSCAPE_WIDTH if _landscape else minf(382.0, _viewport.x - _margin * 2.0)
+	var height := _tray_height if _landscape else 76.0
+	if _empty.visible:
+		height = 64.0 if _landscape else 50.0
+	size = Vector2(width, height)
 	_position_in_stage()
 
 
 func _position_in_stage() -> void:
-	var x := _viewport.x - size.x - _margin if _landscape else (_viewport.x - size.x) * 0.5
-	position = Vector2(x, _viewport.y - size.y - _margin)
+	if _landscape:
+		position = Vector2(_margin, _tray_top)
+	else:
+		position = Vector2((_viewport.x - size.x) * 0.5, _viewport.y - size.y - _margin)
 
 
 func show_items(items: Array[ItemDefinition]) -> void:
@@ -64,6 +81,7 @@ func show_items(items: Array[ItemDefinition]) -> void:
 		_add_item(item)
 	_empty.visible = items.is_empty()
 	_scroll.visible = not items.is_empty()
+	_resize_tray()
 
 
 func set_selected(item: ItemDefinition) -> void:
@@ -152,11 +170,10 @@ func cancel_touch() -> void:
 
 
 func _add_item(item: ItemDefinition) -> void:
-	var row := HBoxContainer.new()
+	var row := BoxContainer.new()
 	row.add_theme_constant_override("separation", 3)
 	_slots.add_child(row)
 	var grip := PanelContainer.new()
-	grip.custom_minimum_size = Vector2(50, 50)
 	grip.theme_type_variation = &"Inlay"
 	grip.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	grip.mouse_default_cursor_shape = CURSOR_DRAG
@@ -165,14 +182,30 @@ func _add_item(item: ItemDefinition) -> void:
 	_grips[grip] = item
 	var button := Button.new()
 	button.text = item.name_key
-	button.custom_minimum_size = Vector2(106, 50)
 	button.autowrap_mode = TextServer.AUTOWRAP_WORD
-	button.add_theme_font_size_override("font_size", 14)
 	button.size_flags_horizontal = SIZE_EXPAND_FILL
 	button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	button.toggle_mode = true
 	button.pressed.connect(_select.bind(item))
 	row.add_child(button)
+	_layout_item(row)
+
+
+func _layout_item(row: BoxContainer) -> void:
+	row.vertical = _landscape
+	var grip: Control = row.get_child(0)
+	grip.custom_minimum_size = Vector2(50, 50)
+	var button: Button = row.get_child(1)
+	button.custom_minimum_size = Vector2(50 if _landscape else 106, 50)
+	button.add_theme_font_size_override("font_size", 11 if _landscape else 14)
+	for state in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
+		if _landscape:
+			var style := button.get_theme_stylebox(state).duplicate() as StyleBox
+			style.set_content_margin(SIDE_LEFT, 3)
+			style.set_content_margin(SIDE_RIGHT, 3)
+			button.add_theme_stylebox_override(state, style)
+		else:
+			button.remove_theme_stylebox_override(state)
 
 
 func _select(item: ItemDefinition) -> void:
@@ -184,7 +217,10 @@ func _select(item: ItemDefinition) -> void:
 func _draw_grip(grip: Control, item: ItemDefinition) -> void:
 	var extent := item.visual_rect_at(Vector2.ZERO).size
 	var fitted := extent * minf(32.0 / extent.x, 34.0 / extent.y)
-	DecorationRoom.paint_item(grip, item, Rect2((grip.size - fitted) * 0.5, fitted))
+	DecorationRoom.paint_item(grip, item, Rect2((grip.size - fitted) * 0.5 - Vector2(0, 4), fitted))
+	for x in [-4.0, 0.0, 4.0]:
+		for y in [-6.0, -3.0]:
+			grip.draw_rect(Rect2(grip.size.x * 0.5 + x, grip.size.y + y, 2, 2), Color("#69483c"))
 
 
 func _name_at(point: Vector2) -> ItemDefinition:

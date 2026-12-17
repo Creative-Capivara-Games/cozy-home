@@ -38,6 +38,7 @@ var _draining_pinch := false
 var _saving := false
 var _inventory_open := true
 var _room_view := false
+var _inventory_toggled := false
 var _web_canvas: JavaScriptObject
 var _web_cancel: JavaScriptObject
 
@@ -51,7 +52,11 @@ func _ready() -> void:
 	_hud.room_view.pressed.connect(_set_room_view.bind(true))
 	_hud.edit.pressed.connect(_set_room_view.bind(false))
 	_hud.return_item.pressed.connect(_return_selected)
+	_hud.zoom_in.pressed.connect(_zoom_from_hud.bind(WHEEL_ZOOM_STEP))
+	_hud.zoom_out.pressed.connect(_zoom_from_hud.bind(1.0 / WHEEL_ZOOM_STEP))
+	_room.zoom_changed.connect(_hud.set_zoom)
 	_layout_overlays()
+	_hud.set_zoom(_room.camera.zoom)
 	visibility_changed.connect(cancel_interaction)
 	if OS.has_feature("web"):
 		# The Web template translates DOM touchcancel to a normal release.
@@ -88,25 +93,53 @@ func _refresh() -> void:
 		if not placed.has(id) and not _catalog.room.fixed_item_ids.has(id):
 			available.append(_catalog.find_item(id))
 	_inventory.show_items(available)
+	_layout_inventory()
 
 
 func _layout_overlays() -> void:
 	_cancel_gestures()
-	_inventory.layout_for(size, size.x > size.y, DecorationHud.MARGIN, _hud.header_end())
+	_layout_inventory()
+
+
+func _layout_inventory() -> void:
+	var landscape := size.x > size.y
+	var fit := _room.overview_rect() if _catalog != null else Rect2()
+	var compact := landscape and fit.has_area() and fit.position.x \
+			< DecorationHud.MARGIN + DecorationInventory.LANDSCAPE_WIDTH
+	# Follow the available gutter until the player chooses a tray state.
+	if not _inventory_toggled:
+		_inventory_open = not compact
+		_hud.inventory.set_pressed_no_signal(_inventory_open)
+	_inventory.layout_for(size, landscape, DecorationHud.MARGIN, _hud.header_end())
+	_inventory.visible = _inventory_open and not _room_view
+	var inventory_top := _inventory.position.y if _inventory.visible else size.y
+	var floor_top := size.y
+	if fit.has_area():
+		var room_bounds := _catalog.room.bounds
+		var floor_fraction := (_catalog.room.horizon_y - room_bounds.position.y) / room_bounds.size.y
+		floor_top = fit.position.y + fit.size.y * floor_fraction
+	_hud.fit_layout(fit, inventory_top, floor_top)
+
+
+func _zoom_from_hud(factor: float) -> void:
+	if not _room_view and not _saving:
+		_cancel_gestures()
+		_room.zoom_at(factor, _room.get_global_rect().get_center())
 
 
 func _set_inventory_open(open: bool) -> void:
 	_cancel_gestures()
+	_inventory_toggled = true
 	_inventory_open = open
-	_inventory.visible = open and not _room_view
+	_layout_inventory()
 
 
 func _set_room_view(enabled: bool) -> void:
 	_cancel_gestures()
 	_room_view = enabled
 	_room.set_overview(enabled)
-	_inventory.visible = _inventory_open and not enabled
 	_hud.show_room_view(enabled)
+	_layout_inventory()
 	if is_visible_in_tree():
 		(_hud.edit if enabled else _hud.room_view).grab_focus()
 
