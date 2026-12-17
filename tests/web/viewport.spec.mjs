@@ -24,6 +24,7 @@ const hasRoomArt = existsSync(new URL('../../assets/art/ch06/room/living_room.pn
 const hasSofaArt = existsSync(new URL('../../assets/art/ch06/visual_fits/sofa.png', import.meta.url));
 const hasPuzzleArt = existsSync(new URL('../../assets/art/ch06/minigames/davi_poster.png', import.meta.url));
 const hasSearchArt = existsSync(new URL('../../assets/art/ch06/minigames/nataliana_room.png', import.meta.url));
+const hasAudioSettings = existsSync(new URL('../../scripts/audio/audio_preferences.gd', import.meta.url));
 // Hand-picked opaque pixels in the authored room and sofa. The sofa swatch
 // also appears on the plant, so observe the first inventory slot for pickup.
 const stageColor = hasRoomArt ? 'fda95b' : '96674d';
@@ -145,8 +146,22 @@ async function openHomeSettings(page, isMobile, visual) {
   await tapOrClick(page, isMobile, hud('Ajustes'));
 }
 
-function fullscreenSettings(page, visual, labels, onMatch) {
-  return scan(visual, labels, () => settingsPanelClip(page), { exact: true, onMatch });
+async function fullscreenSettings(page, visual, labels, onMatch) {
+  const options = { exact: true, onMatch };
+  if (hasAudioSettings) {
+    // Desktop OCR can group the two action labels into a single line beside
+    // the audio controls. Scan each button separately in the same frame.
+    const { width, height } = await settingsPanelClip(page);
+    const top = Math.floor(height * 0.71);
+    const bottom = Math.ceil(height * 0.9);
+    const middle = Math.floor(width / 2);
+    const margin = Math.floor(width * 0.02);
+    options.inset = [
+      { x: margin, y: top, width: middle - 2 * margin, height: bottom - top },
+      { x: middle + margin, y: top, width: width - middle - 2 * margin, height: bottom - top },
+    ];
+  }
+  return scan(visual, labels, () => settingsPanelClip(page), options);
 }
 
 async function gameCanvasClip(page) {
