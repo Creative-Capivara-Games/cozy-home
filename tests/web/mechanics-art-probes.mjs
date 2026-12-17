@@ -1,0 +1,220 @@
+import { existsSync } from 'node:fs';
+import { expect } from '@playwright/test';
+import { PNG } from 'playwright-core/lib/utilsBundle';
+
+const paths = [
+  'room/living_room.png',
+  'visual_fits/sofa.png', 'visual_fits/plant.png', 'visual_fits/floor_lamp.png',
+  'decoration/fixed_shelf.png', 'decoration/framed_show_poster_r2.png', 'decoration/vintage_figure_fit.png',
+  'minigames/davi_poster.png', 'minigames/nataliana_room.png',
+].map(path => 'assets/art/ch06/' + path);
+
+export const hasMechanicsArt = paths.some(path => existsSync(new URL('../../' + path, import.meta.url)));
+
+export function checkPackedMechanicsArt(pack) {
+  let cursor = Number(pack.readBigUInt64LE(32));
+  const count = pack.readUInt32LE(cursor);
+  cursor += 4;
+  const files = new Set();
+  for (let index = 0; index < count; index++) {
+    const bytes = pack.readUInt32LE(cursor);
+    cursor += 4;
+    files.add(pack.toString('utf8', cursor, cursor + bytes).replace(/\0+$/, '').replace(/^res:\/\//, ''));
+    cursor += bytes + 36;
+  }
+  expect(cursor).toBeLessThanOrEqual(pack.length);
+  for (const path of paths) {
+    expect(existsSync(new URL('../../' + path, import.meta.url)), path).toBe(hasMechanicsArt);
+    expect(files.has(path + '.import'), 'Packed texture: ' + path).toBe(hasMechanicsArt);
+  }
+}
+
+// Independent sample positions in the accepted 2x raster. A single swatch is
+// insufficient: the room, furniture and HUD share many RGB values. Locate the
+// silhouette from the relative positions and colors of its opaque landmarks.
+const sprites = {
+  sofa: { size: [136, 68], silhouette: [0, 7, 136, 68], samples: [
+    [68, 13, 'a6933d'], [121, 64, 'ec590f'], [19, 64, 'ec590f'], [122, 29, 'e2c35d'],
+    [74, 46, '718d3e'], [14, 34, 'ec590f'], [27, 14, 'a6933d'], [105, 12, 'a6933d'],
+    [47, 29, '77717d'], [85, 29, '3c592e'], [125, 46, 'ec590f'], [55, 58, 'ec590f'],
+    [93, 58, 'ec590f'], [14, 49, 'f06014'], [100, 42, 'f0a555'], [39, 42, 'fce4b8'],
+  ] },
+  plant: { size: [44, 64], silhouette: [0, 0, 43, 64], samples: [
+    [27, 29, 'a6933d'], [4, 13, 'a6933d'], [16, 59, 'f9c16d'], [37, 2, '718d3e'],
+    [8, 37, 'a6933d'], [23, 9, 'a6933d'], [36, 18, 'a6933d'], [31, 55, '1e161b'],
+    [14, 14, 'a6933d'], [36, 38, '718d3e'], [20, 42, '3c592e'], [15, 31, '3c592e'],
+    [7, 23, 'a6933d'], [31, 10, 'a6933d'], [24, 58, 'f9c16d'], [13, 49, 'fed193'],
+  ] },
+  lamp: { size: [44, 108], silhouette: [4, 0, 39, 108], samples: [
+    [32, 33, 'f5822b'], [14, 104, 'cd4112'], [7, 25, 'f9c16d'], [20, 64, 'f5822b'],
+    [21, 9, 'ffe9a0'], [32, 104, '1e161b'], [23, 99, 'f5822b'], [20, 37, 'ec590f'],
+    [14, 17, 'ffe9a0'], [28, 17, 'ffe9a0'], [27, 2, 'f5822b'], [24, 81, '65312b'],
+    [34, 19, 'e2c35d'], [22, 22, 'ffe9a0'], [15, 2, 'f5822b'], [11, 34, 'f5822b'],
+  ] },
+  shelf: { size: [92, 24], silhouette: [0, 0, 92, 24], samples: [
+    [56, 7, 'ec590f'], [13, 18, 'cd4112'], [3, 4, 'f5822b'], [78, 20, 'cd4112'],
+    [88, 4, 'f5822b'], [32, 2, 'f5822b'], [33, 12, '1e161b'], [75, 13, '4c2224'],
+    [6, 11, '1e161b'], [67, 2, 'f5822b'], [77, 8, 'cd4112'], [32, 7, 'ec590f'],
+    [49, 2, 'f5822b'], [53, 12, '1e161b'], [16, 7, 'cd4112'], [16, 2, 'f5822b'],
+  ] },
+  figure: { size: [32, 36], silhouette: [1, 4, 30, 36], samples: [
+    [18, 22, '7aa395'], [17, 7, '7aa395'], [5, 34, '65312b'], [26, 34, '65312b'],
+    [7, 21, '7aa395'], [27, 8, '7aa395'], [15, 33, 'a75c3c'], [26, 19, '374e49'],
+    [20, 15, '7aa395'], [13, 19, 'a3c5aa'], [10, 28, '63423b'], [21, 29, 'a4512f'],
+    [22, 7, '7aa395'], [10, 34, '65312b'], [23, 24, '345b79'], [14, 23, '7aa395'],
+  ] },
+  poster: { size: [58, 74], silhouette: [0, 0, 58, 42], samples: [
+    [29, 6, '82579c'], [7, 35, 'eb6351'], [50, 35, 'eb6351'], [6, 6, 'cd363b'],
+    [51, 6, 'cd363b'], [26, 30, '82579c'], [40, 20, '512d60'], [15, 21, '512d60'],
+    [17, 7, 'a13032'], [40, 6, 'a13032'], [37, 41, '43242a'], [51, 19, 'eb6351'],
+    [30, 19, 'fbc331'], [1, 21, '88432d'], [18, 41, '43242a'], [37, 30, '82579c'],
+  ] },
+};
+
+const hex = value => Number.parseInt(value, 16);
+
+function pixel(frame, x, y) {
+  if (x < 0 || y < 0 || x >= frame.width || y >= frame.height) return -1;
+  const i = (y * frame.width + x) * 4;
+  return (frame.data[i] << 16) | (frame.data[i + 1] << 8) | frame.data[i + 2];
+}
+
+function matchSample(frame, color, x, y) {
+  const px = Math.floor(x);
+  const py = Math.floor(y);
+  if (pixel(frame, px, py) === color) return 3;
+  // Subpixel CDP raster positions and the inventory reduction may shift an
+  // opaque texel by one CSS pixel at the same geometric position.
+  for (let dy = -1; dy <= 1; dy++)
+    for (let dx = -1; dx <= 1; dx++)
+      if (pixel(frame, px + dx, py + dy) === color) return 1;
+  return 0;
+}
+
+function artScales(frame, size, inventory) {
+  const room = Math.min(frame.width / 480, frame.height / 360);
+  const ui = Math.min(frame.width, frame.height) / 360;
+  const grip = ui * Math.min(32 / size[0], 34 / size[1]);
+  return inventory === undefined ? [room, grip] : [inventory ? grip : room];
+}
+
+function locateSprite(frame, id, area, inventory) {
+  const { size, silhouette, samples } = sprites[id];
+  const [ax, ay, color] = samples[0];
+  const candidates = samples.slice(1).map(([x, y, sample]) => [x - ax, y - ay, hex(sample)]);
+  const wanted = hex(color);
+  let best = null;
+  for (const scale of artScales(frame, size, inventory)) {
+    for (let y = area.y; y < area.y + area.height; y++) {
+      for (let x = area.x; x < area.x + area.width; x++) {
+        if (pixel(frame, x, y) !== wanted) continue;
+        let score = 0;
+        let hits = 0;
+        for (const [dx, dy, sample] of candidates) {
+          const weight = matchSample(frame, sample, x + 0.5 + dx * scale, y + 0.5 + dy * scale);
+          score += weight;
+          if (weight > 0) hits++;
+        }
+        if (hits < 10 || (best && score <= best.score)) continue;
+        const [x1, y1, x2, y2] = silhouette;
+        const left = x + 0.5 + (x1 - ax - 0.5) * scale;
+        const top = y + 0.5 + (y1 - ay - 0.5) * scale;
+        best = { left, top, width: (x2 - x1) * scale, height: (y2 - y1) * scale, count: hits, score };
+      }
+    }
+  }
+  return best;
+}
+
+export function mechanicsSpriteBounds(png, id, clip) {
+  const frame = PNG.sync.read(png);
+  return locateSprite(frame, id, clip, false);
+}
+
+function currentRoomImage(frame) {
+  const scale = Math.min(frame.width / 240, frame.height / 180);
+  const width = 240 * scale;
+  const height = 180 * scale;
+  const left = (frame.width - width) / 2;
+  const top = (frame.height - height) / 2;
+  const xAt = x => Math.round(left + x * scale);
+  const yAt = y => Math.round(top + y * scale);
+  const pixelAt = (x, y) => pixel(frame, xAt(x), yAt(y));
+  const tile = pixelAt(88, 88);
+  const floor = pixelAt(220, 147);
+  if ((tile >> 16) > 110 || (tile & 255) < 135 || (floor >> 16) < 170
+    || ((floor >> 8) & 255) > 121) return null;
+  // The tiled wall ends at authored Y=127. Locate the dark join along clear
+  // room columns instead of requiring a legacy flat-color horizon edge.
+  const center = yAt(127);
+  const seam = y => {
+    const clearColumns = [20, 26, 32, 38, 200, 206, 212, 218];
+    const matches = clearColumns.map(logicalX => {
+      const rgb = pixel(frame, xAt(logicalX), y);
+      const below = pixel(frame, xAt(logicalX), y + 1);
+      return (rgb >> 16) < 140 && ((rgb >> 8) & 255) < 54 && (rgb & 255) < 52
+        && (below >> 16) - (rgb >> 16) > 25;
+    });
+    return matches.slice(0, 4).filter(Boolean).length >= 2
+      && matches.slice(4).filter(Boolean).length >= 2 && matches.filter(Boolean).length >= 5;
+  };
+  if (![center - 2, center - 1, center, center + 1].some(seam)) return null;
+  const gutter = hex('c2caa3');
+  if (top > 4 && pixel(frame, Math.round(frame.width / 2), Math.floor(top / 2)) !== gutter) return null;
+  if (left > 4 && pixel(frame, 1, Math.round(frame.height / 2)) !== gutter) return null;
+  return { left, top, width, height, count: 1 };
+}
+
+function colorBounds(frame, value) {
+  const color = hex(value);
+  let left = frame.width;
+  let top = frame.height;
+  let right = -1;
+  let bottom = -1;
+  let count = 0;
+  for (let y = 0; y < frame.height; y++) {
+    for (let x = 0; x < frame.width; x++) {
+      if (pixel(frame, x, y) !== color) continue;
+      left = Math.min(left, x);
+      top = Math.min(top, y);
+      right = Math.max(right, x);
+      bottom = Math.max(bottom, y);
+      count++;
+    }
+  }
+  return { left, top, width: right - left + 1, height: bottom - top + 1, count };
+}
+
+function artProbe(frame, key) {
+  if (key === '@stage') return currentRoomImage(frame);
+  if (key.startsWith('@')) return locateSprite(frame, key.slice(1),
+    { x: 0, y: 0, width: frame.width, height: frame.height });
+  return colorBounds(frame, key);
+}
+
+export function withMechanicsArt(visual) {
+  if (!hasMechanicsArt) return visual;
+  return {
+    ...visual,
+    async bounds(name, probes, options = {}) {
+      const { absent = [], matchesFrame = () => true } = options;
+      if (![...probes, ...absent].some(key => key.startsWith('@'))) return visual.bounds(name, probes, options);
+      return visual.step(name, async () => {
+        let result;
+        await expect.poll(async () => {
+          await visual.paint();
+          const png = await visual.capture();
+          const frame = PNG.sync.read(png);
+          const matches = probes.map(key => artProbe(frame, key));
+          result = { png, matches };
+          const errors = probes.filter((key, i) => key.startsWith('@') ? !matches[i] : matches[i].count <= 20)
+            .map(key => 'Missing ' + key);
+          errors.push(...absent.filter(key => artProbe(frame, key)?.count > 0).map(key => 'Still visible ' + key));
+          if (!errors.length && !matchesFrame(matches)) errors.push('Unexpected bounds');
+          return errors;
+        }, { timeout: 5_000, message: name }).toEqual([]);
+        return result;
+      });
+    },
+  };
+}
