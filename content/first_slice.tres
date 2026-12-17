@@ -62,6 +62,7 @@ item_id = &"fixed_shelf"
 name_key = &"ITEM_FIXED_SHELF"
 geometry = SubResource("fixed_shelf_geometry")
 texture = ExtResource("art_fixed_shelf")
+texture_row_boundaries = PackedVector2Array(6, 16, 13, 19)
 allowed_surface_types = Array[StringName]([])
 
 [sub_resource type="Resource" id="plant_geometry"]

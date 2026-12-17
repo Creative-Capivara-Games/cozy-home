@@ -5,6 +5,9 @@ extends Resource
 @export var name_key: StringName
 @export var memory_key: StringName
 @export var texture: Texture2D
+## Optional internal row boundaries, expressed as (source pixel, displayed pixel).
+## The texture keeps its full visual bounds; individual bands can use a different height.
+@export var texture_row_boundaries: PackedVector2Array
 @export var geometry: ItemGeometry
 # Compatibility for older standalone catalogs/fixtures. Production authored
 # geometry has one source of truth; these getters expose its visual footprint
