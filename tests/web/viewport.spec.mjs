@@ -7,6 +7,7 @@ import { advanceSetup, dialogueActionClip, hasDialogue } from './dialogue-fixtur
 import { readSaveSlot, seedSaveSlots, starterItems } from './ch02-storage.mjs';
 import { hasNarrative } from './narrative-fixture.mjs';
 import { hasHomePresentation } from './room-geometry-fixture.mjs';
+import { cropScreenshot, screenshotColorBounds } from './screenshot-bounds.mjs';
 
 const available = existsSync(new URL('../../scripts/services/web_viewport.js', import.meta.url));
 const sizes = [[320, 568], [390, 844], [844, 390], [768, 1024], [1366, 768], [740, 320]];
@@ -18,6 +19,19 @@ const groups = [
 ];
 const startingSave = { schema_version: 1, revision: 3, owned_item_ids: starterItems,
   completed_activity_ids: [], placements: [] };
+
+const hasRoomArt = existsSync(new URL('../../assets/art/ch06/room/living_room.png', import.meta.url));
+const hasSofaArt = existsSync(new URL('../../assets/art/ch06/visual_fits/sofa.png', import.meta.url));
+const hasPuzzleArt = existsSync(new URL('../../assets/art/ch06/minigames/davi_poster.png', import.meta.url));
+const hasSearchArt = existsSync(new URL('../../assets/art/ch06/minigames/nataliana_room.png', import.meta.url));
+const hasAudioSettings = existsSync(new URL('../../scripts/audio/audio_preferences.gd', import.meta.url));
+// Hand-picked opaque pixels in the authored room and sofa. The sofa swatch
+// also appears on the plant, so observe the first inventory slot for pickup.
+const stageColor = hasRoomArt ? 'fda95b' : '96674d';
+const sofaColor = hasSofaArt ? 'a6933d' : 'b66664';
+const puzzleBoardColors = ['70515e', '765246'];
+const puzzleColors = hasPuzzleArt ? [...puzzleBoardColors, 'fbc331'] : puzzleBoardColors;
+const searchColors = hasSearchArt ? ['69483c', '787c08'] : ['69483c'];
 
 test.skip(!available || Boolean(process.env.HOSTING_URL),
   'CH-01A display tests require the local Web export with the viewport bridge');
@@ -132,8 +146,22 @@ async function openHomeSettings(page, isMobile, visual) {
   await tapOrClick(page, isMobile, hud('Ajustes'));
 }
 
-function fullscreenSettings(page, visual, labels, onMatch) {
-  return scan(visual, labels, () => settingsPanelClip(page), { exact: true, onMatch });
+async function fullscreenSettings(page, visual, labels, onMatch) {
+  const options = { exact: true, onMatch };
+  if (hasAudioSettings) {
+    // Desktop OCR can group the two action labels into a single line beside
+    // the audio controls. Scan each button separately in the same frame.
+    const { width, height } = await settingsPanelClip(page);
+    const top = Math.floor(height * 0.71);
+    const bottom = Math.ceil(height * 0.9);
+    const middle = Math.floor(width / 2);
+    const margin = Math.floor(width * 0.02);
+    options.inset = [
+      { x: margin, y: top, width: middle - 2 * margin, height: bottom - top },
+      { x: middle + margin, y: top, width: width - middle - 2 * margin, height: bottom - top },
+    ];
+  }
+  return scan(visual, labels, () => settingsPanelClip(page), options);
 }
 
 async function gameCanvasClip(page) {
@@ -142,13 +170,28 @@ async function gameCanvasClip(page) {
   return { x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) };
 }
 
+async function sofaGripClip(page) {
+  const canvas = await gameCanvasClip(page);
+  if (!hasSofaArt) return canvas;
+  const { x, y, width, height } = canvas;
+  const scale = Math.min(width, height) / 360;
+  const extent = Math.ceil(80 * scale);
+  if (width > height) {
+    return { x, y: y + Math.floor(58 * scale), width: extent, height: extent };
+  }
+  // The tray is centered and capped at 382 logical pixels in portrait.
+  return { x: x + Math.max(0, Math.floor((width - 382 * scale) / 2)),
+    y: y + height - Math.ceil(88 * scale), width: extent, height: Math.ceil(88 * scale) };
+}
+
 async function chooseOpenInventory(page, isMobile, visual) {
   if (!hasHomePresentation) return;
   const hud = decorationHudClip(page);
   await press(page, isMobile, visual, 'Inventário', hud);
-  await visual.bounds('The player collapses the eligible tray', ['96674d'], { absent: ['b66664'] });
+  await visual.bounds('The player collapses the eligible tray', [stageColor], { absent: [sofaColor] });
   await press(page, isMobile, visual, 'Inventário', hud);
-  await visual.bounds('The player opens the tray before changing display mode', ['b66664']);
+  await visual.bounds('The player opens the tray before changing display mode', [sofaColor],
+    hasSofaArt ? { clip: () => sofaGripClip(page) } : {});
 }
 
 test('Settings toggles browser fullscreen and reflects both states', async ({ page, visual, isMobile }, info) => {
@@ -170,8 +213,8 @@ test('Settings toggles browser fullscreen and reflects both states', async ({ pa
   await expect.poll(() => fullscreen(page)).toBe(true);
   const reopened = await fullscreenSettings(page, visual, ['Fechar']);
   await tapOrClick(page, isMobile, reopened('Fechar'));
-  await visual.bounds('Find the inventory sofa after closing Settings in fullscreen', ['b66664'], {
-    clip: () => gameCanvasClip(page),
+  await visual.bounds('Find the inventory sofa after closing Settings in fullscreen', [sofaColor], {
+    clip: () => sofaGripClip(page),
   });
   expect(await fullscreen(page)).toBe(true);
   expect(JSON.parse(await readSaveSlot(page))).toEqual(startingSave);
@@ -189,14 +232,15 @@ test('Browser exits fullscreen during a drag and cancels placement', async ({ pa
   expect(result.exceptionDetails).toBeUndefined();
   await expect.poll(() => fullscreen(page)).toBe(true);
 
-  const { matches: [sofa], clip } = await visual.bounds('Find the sofa grip in fullscreen', ['b66664'], {
-    clip: () => gameCanvasClip(page),
+  const { matches: [sofa], clip } = await visual.bounds('Find the sofa grip in fullscreen', [sofaColor], {
+    clip: () => sofaGripClip(page),
   });
   const from = { x: Math.round(clip.x + sofa.left + sofa.width / 2),
     y: Math.round(clip.y + sofa.top + sofa.height / 2) };
-  const side = Math.min(clip.width, clip.height);
-  const to = { x: Math.round(clip.x + clip.width / 2),
-    y: Math.round(clip.y + (clip.height - side) / 2 + side * 0.86) };
+  const canvas = hasSofaArt ? await gameCanvasClip(page) : clip;
+  const side = Math.min(canvas.width, canvas.height);
+  const to = { x: Math.round(canvas.x + canvas.width / 2),
+    y: Math.round(canvas.y + (canvas.height - side) / 2 + side * 0.86) };
   if (isMobile) {
     await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
     await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [to] });
@@ -212,9 +256,15 @@ test('Browser exits fullscreen during a drag and cancels placement', async ({ pa
 
   await page.evaluate(() => document.exitFullscreen());
   await expect.poll(() => fullscreen(page)).toBe(false);
-  const cancelled = await visual.bounds('Find the inventory sofa with no placement preview after exit', ['b66664'], {
+  const cancelled = await visual.bounds('Find the inventory sofa with no placement preview after exit', [sofaColor], {
     absent: ['3c6448'],
   });
+  if (hasSofaArt) {
+    // Keep preview absence over the entire frame and localize the sofa in that
+    // same observation. The plant shares its swatch in the authored palette.
+    const inventory = cropScreenshot(cancelled.png, await sofaGripClip(page));
+    expect(screenshotColorBounds(inventory, [sofaColor])[0].count).toBeGreaterThan(20);
+  }
   await info.attach('fullscreen-cancelled-drag', { body: cancelled.png, contentType: 'image/png' });
   if (isMobile) await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   else await page.mouse.up();
@@ -246,7 +296,14 @@ test('unsupported and rejected fullscreen leave Settings and Continue usable', a
     }
   };
   const closeWithFeedback = async (message, evidence) => {
-    const controls = await scan(visual, [message, 'Fechar'], await settingsPanelClip(page),
+    const clip = await settingsPanelClip(page);
+    if (hasAudioSettings) {
+      // The mobile card now includes two audio rows, placing wrapped display
+      // feedback below the previous observation.
+      const canvas = await gameCanvasClip(page);
+      clip.height = Math.min(canvas.y + canvas.height - clip.y, Math.ceil(clip.height * 1.2));
+    }
+    const controls = await scan(visual, [message, 'Fechar'], clip,
       { onMatch: png => info.attach(evidence, { body: png, contentType: 'image/png' }) });
     await tapOrClick(page, isMobile, controls('Fechar'));
   };
@@ -385,9 +442,9 @@ test('Neighborhood exposes its essential controls at all six viewports', async (
   await expectMatrixState(page, errors);
 });
 
-for (const { name, encounter, boardColor } of [
-  { name: 'poster puzzle', encounter: 'espetáculo', boardColor: '70515e' },
-  { name: 'hidden-object search', encounter: 'do lago', boardColor: '69483c' },
+for (const { name, encounter, colors } of [
+  { name: 'poster puzzle', encounter: 'espetáculo', colors: hasPuzzleArt ? puzzleColors : [puzzleBoardColors[0]] },
+  { name: 'hidden-object search', encounter: 'do lago', colors: searchColors },
 ]) {
   test(name + ' introduction exposes Play at all six viewports', async ({ page, visual, isMobile }) => {
     test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
@@ -399,7 +456,7 @@ for (const { name, encounter, boardColor } of [
       introduction = await scan(visual, ['Jogar'], activityPlayClip(page));
     }, sizes);
     await tapOrClick(page, true, introduction('Jogar'));
-    await visual.bounds('Confirm the activity board is visible', [boardColor]);
+    await visual.bounds('Confirm the activity board is visible', colors);
     await expectMatrixState(page, errors);
   });
 
@@ -408,7 +465,7 @@ for (const { name, encounter, boardColor } of [
     const errors = await openIntroduction(page, visual, encounter);
     await advanceSetup(page, visual, true);
     await press(page, true, visual, 'Jogar', activityPlayClip(page));
-    await visual.bounds('Confirm the activity board is visible', [boardColor]);
+    await visual.bounds('Confirm the activity board is visible', colors);
 
     let back;
     await atEachViewport(page, visual, async () => {
@@ -473,7 +530,7 @@ test('canvas follows browser chrome and safe insets through dialog and activitie
   await press(page, true, visual, 'espetáculo');
   await advanceSetup(page, visual, true);
   await press(page, true, visual, 'Jogar');
-  const landscape = await visual.bounds('Both puzzle boards fit inside the safe area', ['70515e', '765246'], {
+  const landscape = await visual.bounds('Both puzzle boards fit inside the safe area', puzzleColors, {
     matchesFrame: boxes => boxes.every(box => box.left >= 44 && box.top >= 14
       && box.left + box.width <= 797 && box.top + box.height <= 331),
   });
@@ -487,15 +544,16 @@ test('canvas follows browser chrome and safe insets through dialog and activitie
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await expectCanvas(page, [0, 0, 390, 844]);
-  await visual.bounds('The same puzzle reflows in portrait', ['70515e', '765246'], {
+  await visual.bounds('The same puzzle reflows in portrait', puzzleColors, {
     matchesFrame: ([board, tray]) => board.top + board.height < tray.top,
   });
   await press(page, true, visual, 'Voltar', { x: 0, y: 0, width: 130, height: 95 });
   await press(page, true, visual, 'criatura');
   await advanceSetup(page, visual, true);
   await press(page, true, visual, 'Jogar');
-  const portrait = await visual.bounds('The search scene fits in portrait', ['69483c'], {
-    matchesFrame: ([box]) => box.left >= 0 && box.top >= 0 && box.left + box.width <= 390 && box.top + box.height <= 844,
+  const portrait = await visual.bounds('The search scene fits in portrait', searchColors, {
+    matchesFrame: boxes => boxes.every(box => box.left >= 0 && box.top >= 0
+      && box.left + box.width <= 390 && box.top + box.height <= 844),
   });
   await info.attach('portrait-search', { body: portrait.png, contentType: 'image/png' });
   expect(JSON.parse(await readSaveSlot(page))).toEqual(startingSave);
