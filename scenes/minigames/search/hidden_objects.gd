@@ -137,6 +137,8 @@ func _pointer_button(id: int, point: Vector2, pressed: bool, cancelled: bool) ->
 				_image.queue_redraw()
 				if _found.size() == _targets.size():
 					finish()
+				else:
+					GameAudio.play_cue("puzzle_snap")
 
 
 func _target_at(point: Vector2) -> SearchTarget:

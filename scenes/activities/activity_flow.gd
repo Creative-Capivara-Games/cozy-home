@@ -243,6 +243,7 @@ func _save_result() -> void:
 	_saving = true
 	_back.disabled = true
 	_show_message(&"SHELL_ACTIVITY_SAVING")
+	var had_reward: bool = _reward != null and _session.snapshot().get("owned_item_ids", []).has(_reward.item_id)
 	var result: Error
 	if _episode != null:
 		result = await _session.complete_episode(_episode.episode_id, _replay)
@@ -252,6 +253,9 @@ func _save_result() -> void:
 	_back.disabled = false
 	match result:
 		OK:
+			var new_reward: bool = _reward != null and not had_reward \
+				and _session.snapshot().get("owned_item_ids", []).has(_reward.item_id)
+			GameAudio.play_cue("keepsake_reward" if new_reward else "activity_complete")
 			if _activity != null:
 				_show_result(&"SHELL_ACTIVITY_REWARD")
 				_message.text = tr("SHELL_ACTIVITY_REWARD") % tr(_reward.name_key)

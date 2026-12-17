@@ -57,22 +57,84 @@ theme_type_variation = &"Inlay"
 [node name="AudioText" type="VBoxContainer" parent="Scroll/Center/Card/Content/Audio"]
 layout_mode = 2
 
-[node name="AudioTitle" type="Label" parent="Scroll/Center/Card/Content/Audio/AudioText"]
+[node name="MusicRow" type="HBoxContainer" parent="Scroll/Center/Card/Content/Audio/AudioText"]
 layout_mode = 2
-theme_type_variation = &"Body"
-text = "SHELL_AUDIO"
 
-[node name="Availability" type="Label" parent="Scroll/Center/Card/Content/Audio/AudioText"]
+[node name="MusicLabel" type="Label" parent="Scroll/Center/Card/Content/Audio/AudioText/MusicRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(61, 0)
+theme_type_variation = &"Body"
+text = "SHELL_AUDIO_MUSIC"
+
+[node name="MusicVolume" type="HSlider" parent="Scroll/Center/Card/Content/Audio/AudioText/MusicRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+max_value = 1.0
+step = 0.05
+tooltip_text = "SHELL_AUDIO_MUSIC"
+
+[node name="MusicMute" type="CheckButton" parent="Scroll/Center/Card/Content/Audio/AudioText/MusicRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+text = "SHELL_AUDIO_MUTE_LABEL"
+tooltip_text = "SHELL_AUDIO_MUTE_MUSIC"
+
+[node name="EffectsRow" type="HBoxContainer" parent="Scroll/Center/Card/Content/Audio/AudioText"]
+layout_mode = 2
+
+[node name="EffectsLabel" type="Label" parent="Scroll/Center/Card/Content/Audio/AudioText/EffectsRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(61, 0)
+theme_type_variation = &"Body"
+text = "SHELL_AUDIO_EFFECTS"
+
+[node name="EffectsVolume" type="HSlider" parent="Scroll/Center/Card/Content/Audio/AudioText/EffectsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+max_value = 1.0
+step = 0.05
+tooltip_text = "SHELL_AUDIO_EFFECTS"
+
+[node name="EffectsMute" type="CheckButton" parent="Scroll/Center/Card/Content/Audio/AudioText/EffectsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+text = "SHELL_AUDIO_MUTE_LABEL"
+tooltip_text = "SHELL_AUDIO_MUTE_EFFECTS"
+
+[node name="AudioFeedback" type="Label" parent="Scroll/Center/Card/Content/Audio/AudioText"]
+unique_name_in_owner = true
+visible = false
 layout_mode = 2
 theme_type_variation = &"Note"
 autowrap_mode = 3
-text = "SHELL_AUDIO_STATUS"
 
-[node name="Fullscreen" type="Button" parent="Scroll/Center/Card/Content"]
+[node name="Actions" type="BoxContainer" parent="Scroll/Center/Card/Content"]
 unique_name_in_owner = true
 layout_mode = 2
+vertical = true
+theme_override_constants/separation = 8
+
+[node name="Fullscreen" type="Button" parent="Scroll/Center/Card/Content/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
 custom_minimum_size = Vector2(0, 50)
 text = "SHELL_FULLSCREEN_ENTER"
+
+[node name="CloseSettings" type="Button" parent="Scroll/Center/Card/Content/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 50)
+text = "SHELL_CLOSE"
+mouse_default_cursor_shape = 2
+theme_type_variation = &"PrimaryButton"
 
 [node name="FullscreenFeedback" type="Label" parent="Scroll/Center/Card/Content"]
 unique_name_in_owner = true
@@ -80,11 +142,3 @@ visible = false
 layout_mode = 2
 theme_type_variation = &"Note"
 autowrap_mode = 3
-
-[node name="CloseSettings" type="Button" parent="Scroll/Center/Card/Content"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(0, 50)
-text = "SHELL_CLOSE"
-mouse_default_cursor_shape = 2
-theme_type_variation = &"PrimaryButton"

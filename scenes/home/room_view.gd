@@ -189,13 +189,13 @@ func _draw() -> void:
 	var frame := image_rect()
 	var bounds := catalog.room.bounds
 	var scale_factor := frame.size / bounds.size
-	var stage := Rect2(bounds.position - frame.position / scale_factor, size / scale_factor)
 	draw_set_transform(frame.position - bounds.position * scale_factor, 0.0, scale_factor)
-	_draw_placeholder_room(stage)
-	# Production art is not activated by CH-13B. Only draw a future room
-	# texture when its authored density matches the logical room exactly.
-	if catalog.room.background != null and catalog.room.background.get_size() == Vector2(catalog.room.expected_art_size()):
-		draw_texture_rect(catalog.room.background, bounds, false)
+	var background := catalog.room.background
+	if background != null and background.get_size() == Vector2(catalog.room.expected_art_size()):
+		draw_texture_rect(background, bounds, false)
+	else:
+		var stage := Rect2(bounds.position - frame.position / scale_factor, size / scale_factor)
+		_draw_placeholder_room(stage)
 	for id in catalog.room.fixed_item_ids:
 		var item := catalog.find_item(id)
 		var anchor: Vector2 = catalog.room.fixed_anchor(id)

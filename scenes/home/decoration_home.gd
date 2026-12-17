@@ -156,6 +156,7 @@ func _select_item(item: ItemDefinition) -> void:
 	_room.set_preview(item)
 	_inventory.set_selected(item)
 	_update_return_action()
+	GameAudio.play_cue("select")
 
 
 func _input(event: InputEvent) -> void:
@@ -309,6 +310,7 @@ func _pointer_button(id: int, point: Vector2, pressed: bool, cancelled: bool) ->
 				await _place(item, target.surface, target.anchor)
 			else:
 				_hud.set_status("DECOR_INVALID")
+				GameAudio.play_cue("invalid")
 		else:
 			cancel_interaction()
 
@@ -388,8 +390,11 @@ static func _adaptive_touch_lift(pointer_y: float, footprint: Rect2, stage: Rect
 func _move_pointer(id: int, point: Vector2) -> void:
 	if _pointer != id:
 		return
-	_moved = _moved or _start.distance_to(point) >= TAP_SLOP
+	var began_drag := not _moved and _start.distance_to(point) >= TAP_SLOP
+	_moved = _moved or began_drag
 	if _drag_source:
+		if began_drag:
+			GameAudio.play_cue("pickup")
 		get_viewport().set_input_as_handled()
 		if _moved:
 			_room.set_preview(_item, _resolve_target(point), _placed_source)
@@ -453,6 +458,8 @@ func _save_decoration(operation: Callable, success_message: String) -> void:
 	match result:
 		OK:
 			_hud.set_status(success_message)
+			if success_message == "DECOR_SAVED":
+				GameAudio.play_cue("place")
 		ERR_BUSY:
 			_hud.set_status("SHELL_SAVE_CHANGED")
 		_:

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ContentCatalog" load_steps=45 format=3]
+[gd_resource type="Resource" script_class="ContentCatalog" load_steps=52 format=3]
 
 [ext_resource type="Script" path="res://scripts/domain/content_catalog.gd" id="Catalog"]
 [ext_resource type="Script" path="res://scripts/domain/item_definition.gd" id="Item"]
@@ -26,6 +26,13 @@
 [ext_resource type="Resource" path="res://content/narrative/episodes/episode_natalina_lake.tres" id="episode_natalina_lake"]
 [ext_resource type="Resource" path="res://content/narrative/episodes/episode_davi_rehearsal.tres" id="episode_davi_rehearsal"]
 [ext_resource type="Resource" path="res://content/narrative/episodes/episode_davi_broadcast.tres" id="episode_davi_broadcast"]
+[ext_resource type="Texture2D" path="res://assets/art/ch06/decoration/fixed_shelf.png" id="art_fixed_shelf"]
+[ext_resource type="Texture2D" path="res://assets/art/ch06/visual_fits/sofa.png" id="fit_sofa"]
+[ext_resource type="Texture2D" path="res://assets/art/ch06/visual_fits/plant.png" id="fit_plant"]
+[ext_resource type="Texture2D" path="res://assets/art/ch06/visual_fits/floor_lamp.png" id="fit_floor_lamp"]
+[ext_resource type="Texture2D" path="res://assets/art/ch06/room/living_room.png" id="art_room"]
+[ext_resource type="Texture2D" path="res://assets/art/ch06/decoration/framed_show_poster_r2.png" id="art_poster_r2"]
+[ext_resource type="Texture2D" path="res://assets/art/ch06/decoration/vintage_figure_fit.png" id="art_figure_fit"]
 
 [sub_resource type="Resource" id="sofa_geometry"]
 script = ExtResource("Geometry")
@@ -39,6 +46,7 @@ script = ExtResource("Item")
 item_id = &"sofa"
 name_key = &"ITEM_SOFA"
 geometry = SubResource("sofa_geometry")
+texture = ExtResource("fit_sofa")
 allowed_surface_types = Array[StringName]([&"floor"])
 
 [sub_resource type="Resource" id="fixed_shelf_geometry"]
@@ -53,6 +61,7 @@ script = ExtResource("Item")
 item_id = &"fixed_shelf"
 name_key = &"ITEM_FIXED_SHELF"
 geometry = SubResource("fixed_shelf_geometry")
+texture = ExtResource("art_fixed_shelf")
 allowed_surface_types = Array[StringName]([])
 
 [sub_resource type="Resource" id="plant_geometry"]
@@ -67,6 +76,7 @@ script = ExtResource("Item")
 item_id = &"plant"
 name_key = &"ITEM_PLANT"
 geometry = SubResource("plant_geometry")
+texture = ExtResource("fit_plant")
 allowed_surface_types = Array[StringName]([&"floor", &"shelf"])
 
 [sub_resource type="Resource" id="floor_lamp_geometry"]
@@ -81,6 +91,7 @@ script = ExtResource("Item")
 item_id = &"floor_lamp"
 name_key = &"ITEM_FLOOR_LAMP"
 geometry = SubResource("floor_lamp_geometry")
+texture = ExtResource("fit_floor_lamp")
 allowed_surface_types = Array[StringName]([&"floor"])
 
 [sub_resource type="Resource" id="framed_show_poster_geometry"]
@@ -95,6 +106,7 @@ script = ExtResource("Item")
 item_id = &"framed_show_poster"
 name_key = &"ITEM_FRAMED_SHOW_POSTER"
 geometry = SubResource("framed_show_poster_geometry")
+texture = ExtResource("art_poster_r2")
 allowed_surface_types = Array[StringName]([&"wall"])
 memory_key = &"MEMORY_SHOW_POSTER"
 
@@ -110,6 +122,7 @@ script = ExtResource("Item")
 item_id = &"vintage_figure"
 name_key = &"ITEM_VINTAGE_FIGURE"
 geometry = SubResource("vintage_figure_geometry")
+texture = ExtResource("art_figure_fit")
 allowed_surface_types = Array[StringName]([&"shelf"])
 memory_key = &"MEMORY_LAKE_CREATURE"
 
@@ -159,6 +172,7 @@ name_key = &"ROOM_LIVING_ROOM"
 bounds = Rect2(0, 0, 240, 180)
 horizon_y = 127.0
 art_density = 2
+background = ExtResource("art_room")
 starter_item_ids = Array[StringName]([&"sofa", &"fixed_shelf", &"plant", &"floor_lamp"])
 fixed_item_ids = Array[StringName]([&"fixed_shelf"])
 fixed_fixtures = Array[ExtResource("Fixture")]([SubResource("fixture_fixed_shelf")])
