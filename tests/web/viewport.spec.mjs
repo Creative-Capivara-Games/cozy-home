@@ -296,7 +296,14 @@ test('unsupported and rejected fullscreen leave Settings and Continue usable', a
     }
   };
   const closeWithFeedback = async (message, evidence) => {
-    const controls = await scan(visual, [message, 'Fechar'], await settingsPanelClip(page),
+    const clip = await settingsPanelClip(page);
+    if (hasAudioSettings) {
+      // The mobile card now includes two audio rows, placing wrapped display
+      // feedback below the previous observation.
+      const canvas = await gameCanvasClip(page);
+      clip.height = Math.min(canvas.y + canvas.height - clip.y, Math.ceil(clip.height * 1.2));
+    }
+    const controls = await scan(visual, [message, 'Fechar'], clip,
       { onMatch: png => info.attach(evidence, { body: png, contentType: 'image/png' }) });
     await tapOrClick(page, isMobile, controls('Fechar'));
   };
