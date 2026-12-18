@@ -39,6 +39,7 @@ func show_room_view(enabled: bool) -> void:
 	_header.visible = not enabled
 	_zoom.visible = not enabled
 	edit.visible = enabled
+	_position_overlays()
 	_update_feedback()
 
 
@@ -127,7 +128,9 @@ func _position_overlays() -> void:
 	return_item.size = return_item.get_combined_minimum_size()
 	var bottom := size.y if landscape else minf(_inventory_top, size.y)
 	return_item.position = Vector2(MARGIN, bottom - return_item.size.y - MARGIN)
-	_feedback.size = Vector2(minf(202.0 if landscape else 304.0, size.x - MARGIN * 2.0), 0.0)
-	var centered_x := (size.x - _feedback.size.x) * 0.5
+	# In portrait the feedback and zoom share a row below the header.
+	var feedback_right := _zoom.position.x if not landscape and _zoom.visible else size.x
+	_feedback.size = Vector2(minf(202.0 if landscape else 304.0, feedback_right - MARGIN * 2.0), 0.0)
+	var centered_x := (feedback_right - _feedback.size.x) * 0.5
 	var feedback_y := minf(_floor_top, size.y) - MARGIN - _feedback.size.y if landscape else header_end() + 4.0
 	_feedback.position = Vector2(centered_x, maxf(header_end() + 4.0, feedback_y))

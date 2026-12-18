@@ -84,6 +84,7 @@ func _visit_neighborhood() -> void:
 	_neighborhood.set_busy(true)
 	_neighborhood.refresh(_session.snapshot())
 	_show_screen(_neighborhood, "%ToHome")
+	GameAudio.play_cue("select")
 	var result := await _session.refresh_active_snapshot()
 	_launching = false
 	_neighborhood.set_busy(false)
@@ -266,6 +267,7 @@ func _open_settings(opener: Button) -> void:
 	_home.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 	_settings.show()
 	_settings.get_node("%CloseSettings").grab_focus()
+	GameAudio.play_cue("select")
 
 
 func _close_settings() -> void:

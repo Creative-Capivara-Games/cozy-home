@@ -189,13 +189,13 @@ func _draw() -> void:
 	var frame := image_rect()
 	var bounds := catalog.room.bounds
 	var scale_factor := frame.size / bounds.size
-	var stage := Rect2(bounds.position - frame.position / scale_factor, size / scale_factor)
 	draw_set_transform(frame.position - bounds.position * scale_factor, 0.0, scale_factor)
-	_draw_placeholder_room(stage)
-	# Production art is not activated by CH-13B. Only draw a future room
-	# texture when its authored density matches the logical room exactly.
-	if catalog.room.background != null and catalog.room.background.get_size() == Vector2(catalog.room.expected_art_size()):
-		draw_texture_rect(catalog.room.background, bounds, false)
+	var background := catalog.room.background
+	if background != null and background.get_size() == Vector2(catalog.room.expected_art_size()):
+		draw_texture_rect(background, bounds, false)
+	else:
+		var stage := Rect2(bounds.position - frame.position / scale_factor, size / scale_factor)
+		_draw_placeholder_room(stage)
 	for id in catalog.room.fixed_item_ids:
 		var item := catalog.find_item(id)
 		var anchor: Vector2 = catalog.room.fixed_anchor(id)
@@ -288,7 +288,11 @@ static func paint_item(canvas: CanvasItem, item: ItemDefinition, area: Rect2, op
 	var visual_size := item.visual_rect_at(Vector2.ZERO).size
 	if item.texture != null and item.texture.get_size() == Vector2(item.expected_art_size(2)) \
 			and is_equal_approx(area.size.aspect(), visual_size.aspect()):
-		canvas.draw_texture_rect(item.texture, area, false, Color(1.0, 1.0, 1.0, opacity))
+		var tint := Color(1.0, 1.0, 1.0, opacity)
+		if item.texture_row_boundaries.is_empty():
+			canvas.draw_texture_rect(item.texture, area, false, tint)
+		else:
+			_paint_texture_bands(canvas, item, area, tint)
 		return
 	var fills := {
 		&"sofa": Color("#b66664"), &"fixed_shelf": Color("#9b6447"),
@@ -321,3 +325,23 @@ static func paint_item(canvas: CanvasItem, item: ItemDefinition, area: Rect2, op
 				canvas.draw_rect(Rect2(p + s * Vector2(0.1, 0.53), s * Vector2(0.8, 0.28)), Color(Color("#e7a08a"), opacity))
 			elif item.item_id == &"framed_show_poster":
 				canvas.draw_circle(area.get_center(), s.x * 0.26, Color(Color("#f4da84"), opacity))
+
+
+static func _paint_texture_bands(canvas: CanvasItem, item: ItemDefinition, area: Rect2, tint: Color) -> void:
+	var texture_size := item.texture.get_size()
+	var limit := Vector2.ONE * texture_size.y
+	var start := Vector2.ZERO
+	for boundary in item.texture_row_boundaries:
+		if not boundary.is_finite() or boundary.x <= start.x or boundary.y <= start.y \
+				or boundary.x >= limit.x or boundary.y >= limit.y:
+			canvas.draw_texture_rect(item.texture, area, false, tint)
+			return
+		start = boundary
+	start = Vector2.ZERO
+	var scale_y := area.size.y / texture_size.y
+	for end in item.texture_row_boundaries + PackedVector2Array([limit]):
+		var source := Rect2(0.0, start.x, texture_size.x, end.x - start.x)
+		var destination := Rect2(area.position.x, area.position.y + start.y * scale_y,
+				area.size.x, (end.y - start.y) * scale_y)
+		canvas.draw_texture_rect_region(item.texture, destination, source, tint)
+		start = end

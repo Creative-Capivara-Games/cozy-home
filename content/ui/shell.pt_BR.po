@@ -378,3 +378,24 @@ msgstr "Aproximar"
 
 msgid "DECOR_ZOOM_OUT"
 msgstr "Afastar"
+
+msgid "SHELL_AUDIO_MUSIC"
+msgstr "Música"
+
+msgid "SHELL_AUDIO_EFFECTS"
+msgstr "Efeitos"
+
+msgid "SHELL_AUDIO_MUTE_MUSIC"
+msgstr "Silenciar música"
+
+msgid "SHELL_AUDIO_MUTE_EFFECTS"
+msgstr "Silenciar efeitos"
+
+msgid "SHELL_AUDIO_UNAVAILABLE"
+msgstr "Áudio indisponível neste dispositivo."
+
+msgid "SHELL_AUDIO_PREFERENCES_UNAVAILABLE"
+msgstr "O áudio foi ajustado para esta sessão. As preferências não puderam ser salvas."
+
+msgid "SHELL_AUDIO_MUTE_LABEL"
+msgstr "Mudo"

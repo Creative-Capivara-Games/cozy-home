@@ -159,6 +159,8 @@ func _pointer_button(id: int, point: Vector2, pressed: bool, cancelled: bool) ->
 			_update_progress()
 			if _placed.count(1) == _placed.size():
 				finish()
+			else:
+				GameAudio.play_cue("puzzle_snap")
 		else:
 			_pointer = INACTIVE
 			_pressed_piece = false

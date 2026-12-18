@@ -1,0 +1,200 @@
+{
+  "date": "2026-12-17",
+  "reviewer": "Alex Tavares",
+  "exposure": "public repository and Firebase PR preview",
+  "owner_confirmation": "The owner confirmed that the assets included in this preview were created in the Cozy Home project conversation and authorized publication of the preview.",
+  "art_terms": "OpenAI consumer Terms of Use, https://openai.com/pt-BR/policies/terms-of-use/. The original CH-06E and R2 reference records remain locked. Historical generation metadata is documented where available.",
+  "audio_terms": "First-party preview authorization from the project owner. The locked CH-07D1 recipes document the original procedural synthesis.",
+  "assets": [
+    {
+      "path": "assets/art/ch06/decoration/fixed_shelf.png",
+      "sha256": "8f1c47403021daf0303346a1a88947bb9e2a3c2dda2a4de02b563349896a0313",
+      "size": [
+        92,
+        24
+      ],
+      "origin": "CH-06E review archive, unchanged raster"
+    },
+    {
+      "path": "assets/art/ch06/decoration/framed_show_poster_r2.png",
+      "sha256": "41f1439e2cb8b36b36721e9cc35c20057893e065066b1239510a92285c3dfa90",
+      "size": [
+        58,
+        74
+      ],
+      "origin": "CH-06 poster R2; original 3:2 inset; moulding fitted to CH-13B"
+    },
+    {
+      "path": "assets/art/ch06/decoration/vintage_figure_fit.png",
+      "sha256": "896660f2d64584869eb204d93a88c642270f0f597d194f187e1295cd366fa7a0",
+      "size": [
+        32,
+        36
+      ],
+      "origin": "CH-06E creature silhouette with a hand-fitted shelf base"
+    },
+    {
+      "path": "assets/art/ch06/minigames/davi_poster.png",
+      "sha256": "9d1917bde387983975ffe07082e311d24608c17fd37ea2ee21374f451524b00f",
+      "size": [
+        288,
+        192
+      ],
+      "origin": "CH-06 poster R2 puzzle raster"
+    },
+    {
+      "path": "assets/art/ch06/minigames/nataliana_room.png",
+      "sha256": "80b8bacdbf29f2619829c9d30352670eeb8bf2e4a154f2aa9eb509a10214c988",
+      "size": [
+        480,
+        320
+      ],
+      "origin": "CH-06E search scene with authored target regions"
+    },
+    {
+      "path": "assets/art/ch06/portraits/davi.png",
+      "sha256": "858194a019f8e6faa662a17bf93c09660cb306e13a7893c859a910615fb4fa4e",
+      "size": [
+        160,
+        160
+      ],
+      "origin": "CH-06E canonical dialogue portrait"
+    },
+    {
+      "path": "assets/art/ch06/portraits/dona_bia.png",
+      "sha256": "1ce6f1b720fbcbe0f30b06c56f4e9ba5da4138dc52132b10e920982a33680691",
+      "size": [
+        160,
+        160
+      ],
+      "origin": "CH-06E canonical dialogue portrait"
+    },
+    {
+      "path": "assets/art/ch06/portraits/dona_nataliana.png",
+      "sha256": "8045f692df4ac7138b3cab0f9a85881a97e7b9a72e3460de08e511bfb4f10826",
+      "size": [
+        160,
+        160
+      ],
+      "origin": "CH-06E canonical dialogue portrait"
+    },
+    {
+      "path": "assets/art/ch06/portraits/roberto.png",
+      "sha256": "02cad47108bcc5a67297a579da830fa3fcf51d619997f0bd4d9e7c52216be042",
+      "size": [
+        160,
+        160
+      ],
+      "origin": "CH-06E canonical dialogue portrait"
+    },
+    {
+      "path": "assets/art/ch06/portraits/tita.png",
+      "sha256": "59c9003c899dec792a6bee1ab03cc1ee63a77113e1b23efc83b4123907d2926b",
+      "size": [
+        160,
+        160
+      ],
+      "origin": "CH-06E canonical dialogue portrait"
+    },
+    {
+      "path": "assets/art/ch06/room/living_room.png",
+      "sha256": "38e4578aa94555c52c172cb59cc29286e22b636cc4d556cb45333b4d611288ed",
+      "size": [
+        480,
+        360
+      ],
+      "origin": "CH-06E room reference; ImageGen outpaint and 480×360 landmark alignment"
+    },
+    {
+      "path": "assets/art/ch06/visual_fits/floor_lamp.png",
+      "sha256": "474e5912de6369a8a750294f113ab4f7c5e6ee8092543bafa09678958fff0d8b",
+      "size": [
+        44,
+        108
+      ],
+      "origin": "CH-06E floor lamp fitted to the CH-13B 2× raster"
+    },
+    {
+      "path": "assets/art/ch06/visual_fits/plant.png",
+      "sha256": "2dfc4bfd45df47044ae92c1b3396986aa19453af8715a670d127a3e62fcab368",
+      "size": [
+        44,
+        64
+      ],
+      "origin": "CH-06E plant fitted to the CH-13B 2× raster"
+    },
+    {
+      "path": "assets/art/ch06/visual_fits/sofa.png",
+      "sha256": "34e7002971c6a1ba910378b40232c1ed7944c3a41bf6c6691313edf9eb3f01d1",
+      "size": [
+        136,
+        68
+      ],
+      "origin": "CH-06E sofa fitted to the CH-13B 2× raster"
+    },
+    {
+      "path": "assets/audio/music/CozyHome_Tema_Principal.wav",
+      "sha256": "6d8f497a13c682224c7613a1c8d0a7d63d068c9285d9e94ec29b25d96d774e8a",
+      "origin": "CH-07D1 locked V1 music / A.9 source synthesis",
+      "sample_rate": 44100,
+      "channels": 2,
+      "frames": 3528000
+    },
+    {
+      "path": "assets/audio/sfx/01_select.wav",
+      "sha256": "88298c262a9ea475accbfcd02a3b81c5044e934085ca26c453e771ced80bb5bc",
+      "origin": "CH-07D1 locked V1 music / A.9 source synthesis",
+      "sample_rate": 44100,
+      "channels": 1,
+      "frames": 5733
+    },
+    {
+      "path": "assets/audio/sfx/02_pickup.wav",
+      "sha256": "6416ef2b01721d50fa026cb7d25de1185d93b0a328a10a3537971a9a8155209d",
+      "origin": "CH-07D1 locked V1 music / A.9 source synthesis",
+      "sample_rate": 44100,
+      "channels": 1,
+      "frames": 11025
+    },
+    {
+      "path": "assets/audio/sfx/03_place.wav",
+      "sha256": "d842ca13c8d9db61aca966833bb5377586d7fe01a33a711e61d2d3e9a0c7ca5b",
+      "origin": "CH-07D1 locked V1 music / A.9 source synthesis",
+      "sample_rate": 44100,
+      "channels": 1,
+      "frames": 7497
+    },
+    {
+      "path": "assets/audio/sfx/04_invalid.wav",
+      "sha256": "800e0d2001929aa097f696bb2f439caca88d0384f638e612adc29e061df68ce6",
+      "origin": "CH-07D1 locked V1 music / A.9 source synthesis",
+      "sample_rate": 44100,
+      "channels": 1,
+      "frames": 12348
+    },
+    {
+      "path": "assets/audio/sfx/05_puzzle_snap.wav",
+      "sha256": "932f34acee9cf57a0ce107ee0427817c75d80a19b9058427461509c783f6ae45",
+      "origin": "CH-07D1 locked V1 music / A.9 source synthesis",
+      "sample_rate": 44100,
+      "channels": 1,
+      "frames": 11025
+    },
+    {
+      "path": "assets/audio/sfx/06_activity_complete.wav",
+      "sha256": "7ec5f929602560220e2e2def95d87406b03cf3d6c5bff8550d5fe083da0dd28e",
+      "origin": "CH-07D1 locked V1 music / A.9 source synthesis",
+      "sample_rate": 44100,
+      "channels": 1,
+      "frames": 41013
+    },
+    {
+      "path": "assets/audio/sfx/07_keepsake_reward.wav",
+      "sha256": "5f79469867f4d24525c8543273669ffcf165ec36126f78921fcdf059107ae069",
+      "origin": "CH-07D1 locked V1 music / A.9 source synthesis",
+      "sample_rate": 44100,
+      "channels": 1,
+      "frames": 59535
+    }
+  ]
+}

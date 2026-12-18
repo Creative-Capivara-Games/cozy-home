@@ -6,6 +6,10 @@ config/name="Cozy Home"
 run/main_scene="res://scenes/shell/game_shell.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
+[autoload]
+
+AudioManager="*res://scripts/audio/game_audio.gd"
+
 [display]
 
 window/size/viewport_width=360
