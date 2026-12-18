@@ -4,6 +4,7 @@ import { expect } from '@playwright/test';
 import { decorationHudClip, homeLabelOptions, settingsPanelClip, tapOrClick } from './canvas-input.mjs';
 import { test } from './canvas-frames.mjs';
 import { advanceSetup, dialogueActionClip, hasDialogue } from './dialogue-fixture.mjs';
+import { hasAzulejo } from './mechanics-art-probes.mjs';
 import { readSaveSlot, seedSaveSlots, starterItems } from './ch02-storage.mjs';
 import { hasNarrative } from './narrative-fixture.mjs';
 import { hasHomePresentation } from './room-geometry-fixture.mjs';
@@ -524,8 +525,11 @@ test('canvas follows browser chrome and safe insets through dialog and activitie
   const menu = await menuControls(page, visual, ['Novo jogo', 'Continuar']);
   await tapOrClick(page, true, menu('Continuar'));
 
-  const safeHud = hasHomePresentation ? { x: 506, y: 20, width: 82, height: 42 }
-    : { x: 48, y: 20, width: 92, height: 42 };
+  // The icon-and-label header is wider. Keep the entire search inside the
+  // already validated safe viewport instead of relying on its old button X.
+  const safeHud = hasAzulejo ? { x: 44, y: 20, width: 753, height: 45 }
+    : hasHomePresentation ? { x: 506, y: 20, width: 82, height: 42 }
+      : { x: 48, y: 20, width: 92, height: 42 };
   await press(page, true, visual, 'Vizinhança', safeHud);
   await press(page, true, visual, 'espetáculo');
   await advanceSetup(page, visual, true);
