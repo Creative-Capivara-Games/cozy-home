@@ -695,9 +695,11 @@ async function compactEmptyTray(page, visual, info, name) {
   const png = visual.lastFrame();
   const pixels = PNG.sync.read(png);
   const trayCream = hasAzulejo ? [255, 250, 238] : [255, 241, 210];
+  // The portrait zoom and Settings share the cream tone at the right edge.
+  const sampleX = sideTray ? 20 : hasAzulejo ? 30 : width - 20;
   const rows = [];
   for (let y = 0; y < height; y++) {
-    const offset = (y * width + (sideTray ? 20 : width - 20)) * 4;
+    const offset = (y * width + sampleX) * 4;
     if (trayCream.every((channel, index) => pixels.data[offset + index] === channel)) {
       rows.push(y);
     }
