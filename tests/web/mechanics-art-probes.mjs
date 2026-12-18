@@ -8,6 +8,8 @@ const paths = [
   'decoration/fixed_shelf.png', 'decoration/framed_show_poster_r2.png', 'decoration/vintage_figure_fit.png',
   'minigames/davi_poster.png', 'minigames/nataliana_room.png',
 ].map(path => 'assets/art/ch06/' + path);
+const azulejoPath = 'scenes/home/azulejo.svg';
+const hasAzulejo = existsSync(new URL('../../' + azulejoPath, import.meta.url));
 
 export const hasMechanicsArt = paths.some(path => existsSync(new URL('../../' + path, import.meta.url)));
 
@@ -27,6 +29,7 @@ export function checkPackedMechanicsArt(pack) {
     expect(existsSync(new URL('../../' + path, import.meta.url)), path).toBe(hasMechanicsArt);
     expect(files.has(path + '.import'), 'Packed texture: ' + path).toBe(hasMechanicsArt);
   }
+  expect(files.has(azulejoPath + '.import'), 'Packed Home backdrop').toBe(hasAzulejo);
 }
 
 // Independent sample positions in the accepted 2x raster. A single swatch is
@@ -72,6 +75,7 @@ const sprites = {
 };
 
 const hex = value => Number.parseInt(value, 16);
+const roomBackdrop = new Set((hasAzulejo ? ['ddebf5', 'b2cee2', 'c5dcee'] : ['c2caa3']).map(hex));
 
 function pixel(frame, x, y) {
   if (x < 0 || y < 0 || x >= frame.width || y >= frame.height) return -1;
@@ -159,9 +163,8 @@ function currentRoomImage(frame) {
       && matches.slice(4).filter(Boolean).length >= 2 && matches.filter(Boolean).length >= 5;
   };
   if (![center - 2, center - 1, center, center + 1].some(seam)) return null;
-  const gutter = hex('c2caa3');
-  if (top > 4 && pixel(frame, Math.round(frame.width / 2), Math.floor(top / 2)) !== gutter) return null;
-  if (left > 4 && pixel(frame, 1, Math.round(frame.height / 2)) !== gutter) return null;
+  if (top > 4 && !roomBackdrop.has(pixel(frame, Math.round(frame.width / 2), Math.floor(top / 2)))) return null;
+  if (left > 4 && !roomBackdrop.has(pixel(frame, 1, Math.round(frame.height / 2)))) return null;
   return { left, top, width, height, count: 1 };
 }
 
