@@ -6,7 +6,7 @@ import { packedEntryScene } from '../../tools/hosting/entry-scene.mjs';
 import { decorationHudClip, tapOrClick } from './canvas-input.mjs';
 import { readSaveSlot, seedSaveSlots, starterItems } from './ch02-storage.mjs';
 import { test } from './canvas-frames.mjs';
-import { checkPackedMechanicsArt, hasMechanicsArt, mechanicsSpriteBounds, withMechanicsArt } from './mechanics-art-probes.mjs';
+import { checkPackedMechanicsArt, hasAzulejo, hasMechanicsArt, mechanicsSpriteBounds, withMechanicsArt } from './mechanics-art-probes.mjs';
 import { advanceSetup, dialogueActionClip, hasDialogue, hasPackedDialogue } from './dialogue-fixture.mjs';
 import { afterSuccessfulMutation, hasNarrative, hasPackedNarrative } from './narrative-fixture.mjs';
 import { cropScreenshot, screenshotColorBounds } from './screenshot-bounds.mjs';
@@ -694,10 +694,13 @@ async function compactEmptyTray(page, visual, info, name) {
   await visual.labels(labels, [], 'por', { clip, fullFrame: true });
   const png = visual.lastFrame();
   const pixels = PNG.sync.read(png);
+  const trayCream = hasAzulejo ? [255, 250, 238] : [255, 241, 210];
+  // The portrait zoom and Settings share the cream tone at the right edge.
+  const sampleX = sideTray ? 20 : hasAzulejo ? 30 : width - 20;
   const rows = [];
   for (let y = 0; y < height; y++) {
-    const offset = (y * width + (sideTray ? 20 : width - 20)) * 4;
-    if (pixels.data[offset] === 255 && pixels.data[offset + 1] === 241 && pixels.data[offset + 2] === 210) {
+    const offset = (y * width + sampleX) * 4;
+    if (trayCream.every((channel, index) => pixels.data[offset + index] === channel)) {
       rows.push(y);
     }
   }
