@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { expect } from '@playwright/test';
+import { PNG } from 'playwright-core/lib/utilsBundle';
 import { cropScreenshot } from './screenshot-bounds.mjs';
 
 function normalize(text) {
@@ -39,6 +40,59 @@ function scanLabels(png, labels, language, mode, exact) {
     }
   }
   return matches;
+}
+
+// Sparse OCR can omit compact controls or light text beside detailed room art.
+// Read the interiors of exact Azulejo button fills without changing coordinates.
+function azulejoActionInteriors(png) {
+  const { data, width, height } = PNG.sync.read(png);
+  const petrol = new Set([0x23656e, 0x2a737b, 0x184c55]);
+  const light = new Set([0xfffaee, 0xf2f7fa, 0xffd3ab, 0xffe2c8, 0xe8ac81]);
+  const mask = new Uint8Array(width * height);
+  for (let i = 0; i < mask.length; i++) {
+    const offset = i * 4;
+    const fill = (data[offset] << 16) | (data[offset + 1] << 8) | data[offset + 2];
+    if (petrol.has(fill)) mask[i] = 1;
+    else if (light.has(fill)) mask[i] = 2;
+  }
+  const areas = [];
+  for (let start = 0; start < mask.length; start++) {
+    const kind = mask[start];
+    if (!kind) continue;
+    const pending = [start];
+    mask[start] = 0;
+    let left = width, right = 0, top = height, bottom = 0;
+    while (pending.length) {
+      const pixel = pending.pop();
+      const x = pixel % width;
+      const y = Math.floor(pixel / width);
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+      for (const neighbor of [x > 0 ? pixel - 1 : -1, x + 1 < width ? pixel + 1 : -1, pixel - width, pixel + width]) {
+        if (mask[neighbor] !== kind) continue;
+        mask[neighbor] = 0;
+        pending.push(neighbor);
+      }
+    }
+    if (right - left < 36 || bottom - top < 12 || bottom - top > 110) continue;
+    const scale = bottom - top < 38 ? 2 : 1;
+    const interior = new PNG({ width: (right - left - 7) * scale, height: (bottom - top - 5) * scale });
+    const x = left + 4;
+    const y = top + 3;
+    for (let row = 0; row < interior.height; row++) {
+      for (let col = 0; col < interior.width; col++) {
+        const input = ((Math.floor(row / scale) + y) * width + Math.floor(col / scale) + x) * 4;
+        const output = (row * interior.width + col) * 4;
+        const ink = kind === 1 ? data[input] > 125 : data[input] < 145;
+        interior.data.fill(ink ? 0 : 255, output, output + 3);
+        interior.data[output + 3] = 255;
+      }
+    }
+    areas.push({ x, y, scale, png: PNG.sync.write(interior) });
+  }
+  return areas;
 }
 
 export function portugueseHomeLabels(pack) {
@@ -126,6 +180,19 @@ export async function canvasLabels(page, { capture, observe, recordOcr }, labels
       const fallback = scan(cropScreenshot(png, interior), missingInInterior, '11');
       for (const label of missingInInterior) {
         matches.set(label, fallback.get(label).map(point => ({ x: point.x + interior.x, y: point.y + interior.y })));
+      }
+    }
+    const missingActions = labels.filter(label => matches.get(label).length === 0);
+    if (language === 'por' && missingActions.length) {
+      for (const area of azulejoActionInteriors(png)) {
+        const observed = scan(area.png, missingActions, '11');
+        for (const label of missingActions) {
+          const found = matches.get(label);
+          for (const point of observed.get(label)) {
+            const x = point.x / area.scale + area.x, y = point.y / area.scale + area.y;
+            if (!found.some(other => Math.abs(other.x - x) < 5 && Math.abs(other.y - y) < 5)) found.push({ x, y });
+          }
+        }
       }
     }
     const topMissing = labels.filter(label => matches.get(label).length === 0);

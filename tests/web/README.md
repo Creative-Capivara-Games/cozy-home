@@ -18,7 +18,7 @@ The headless assertions cover placement, navigation during a suspended save, con
 
 The puzzle gesture fixture expects a six-piece 3 × 2 grid. The search gesture fixture expects the three normalized scene regions from Dona Natalina's placeholder activity (legacy internal activity ID unchanged). When CH-06 changes the palette, layout or image regions, update the protected fixture to locate the new artwork and update any affected gesture coordinates. Verify the three gameplay scenarios in desktop and mobile Chromium. Keep the checks for rejected moves, cancellation, persisted placements and claimed rewards.
 
-The POC polish keeps the room, seam and furniture probes. Outside the fitted room, the backdrop probe selects the exact approved Azulejo palette when the checkout and exported pack contain the authored tile resource. The unchanged baseline still requires the earlier solid gutter sample.
+The POC polish keeps the room, seam and furniture probes. Outside the fitted room, the backdrop probe selects the exact approved Azulejo palette when the checkout and exported pack contain the authored tile resource. The camera probe distinguishes the warm window ink from the new footer and HUD colors. The unchanged baseline still requires the earlier solid gutter sample. If the Portuguese canvas OCR misses light labels on a petrol-blue action, read its text again from the same rendered frame using the high-contrast button interior. Keep the pointer check and the same observation budget.
 
 ## Rotation diagnostics
 

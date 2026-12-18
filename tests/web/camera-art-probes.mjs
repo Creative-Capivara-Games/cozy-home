@@ -8,6 +8,7 @@ const roomPath = 'assets/art/ch06/room/living_room.png';
 const sofaPath = 'assets/art/ch06/visual_fits/sofa.png';
 const shelfPath = 'assets/art/ch06/decoration/fixed_shelf.png';
 const texturePaths = [roomPath, sofaPath, shelfPath];
+const hasAzulejo = existsSync(new URL('../../scenes/home/azulejo.svg', import.meta.url));
 
 export const hasCameraArt = existsSync(new URL('../../' + roomPath, import.meta.url));
 
@@ -48,7 +49,9 @@ function screenBounds(image, clip, predicate) {
 
 const blueTile = (r, g, b) => r < 115 && g > r + 18 && b > g + 5 && b > 100;
 const floorSeam = (r, g, b) => r >= 30 && r < 90 && g > 15 && g < 50 && b > 10 && b < 50;
-const windowFrame = (r, g, b) => r < 126 && g >= r + 13 && g >= b + 5;
+// Screen antialiasing between the petrol button and its peach focus ring
+// makes muted teal pixels. The authored window corners are warmer.
+const windowFrame = (r, g, b) => r < 126 && g >= r + 13 && g >= b + 5 && (!hasAzulejo || b < 100);
 const shelfPaint = (r, g, b) => r === 205 && g === 65 && b === 18;
 const sofaPaint = (r, g, b) => r === 166 && g === 147 && b === 61;
 
