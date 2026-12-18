@@ -2,6 +2,7 @@ class_name ActivityFlow
 extends VBoxContainer
 
 signal exit_requested(visit_id: StringName)
+signal decorate_requested(item_id: StringName)
 
 @onready var _back: Button = %Back
 @onready var _title: Label = %Title
@@ -19,6 +20,7 @@ var _setup: DialogueSequence
 var _resolution: DialogueSequence
 var _activity: ActivityDefinition
 var _reward: ItemDefinition
+var _earned_item_id: StringName
 var _session: GameSession
 var _game: Minigame
 var _primary_action: Callable
@@ -37,6 +39,7 @@ func _ready() -> void:
 	_back.pressed.connect(_run_back_action)
 	_primary.pressed.connect(_run_primary_action)
 	_dialogue.finished.connect(_finish_dialogue)
+	_dialogue.alternative_finished.connect(_exit.bind(true))
 	_dialogue.cancelled.connect(_exit)
 	resized.connect(cancel_interaction)
 	visibility_changed.connect(cancel_interaction)
@@ -105,6 +108,7 @@ func present_episode(episode: EpisodeDefinition, catalog: ContentCatalog,
 
 
 func _present_visit() -> void:
+	_earned_item_id = &""
 	if (_setup != null and not _setup.is_valid()) or (_resolution != null and not _resolution.is_valid()):
 		_show_message(&"SHELL_ACTIVITY_UNAVAILABLE")
 	elif _activity != null:
@@ -162,13 +166,14 @@ func request_back() -> void:
 		_exit()
 
 
-func _show_dialogue(sequence: DialogueSequence, action_key: StringName, action: Callable) -> void:
+func _show_dialogue(sequence: DialogueSequence, action_key: StringName, action: Callable,
+		alternative_key: StringName = &"") -> void:
 	_host.hide()
 	_card.hide()
 	_primary_action = Callable()
 	_dialogue_action = action
 	_dialogue.show()
-	if not _dialogue.present(sequence, action_key):
+	if not _dialogue.present(sequence, action_key, alternative_key):
 		_show_message(&"SHELL_ACTIVITY_UNAVAILABLE")
 	focus_action()
 
@@ -255,6 +260,8 @@ func _save_result() -> void:
 		OK:
 			var new_reward: bool = _reward != null and not had_reward \
 				and _session.snapshot().get("owned_item_ids", []).has(_reward.item_id)
+			if new_reward:
+				_earned_item_id = _reward.item_id
 			GameAudio.play_cue("keepsake_reward" if new_reward else "activity_complete")
 			if _activity != null:
 				_show_result(&"SHELL_ACTIVITY_REWARD")
@@ -281,6 +288,8 @@ func _save_result() -> void:
 func _show_result(message: StringName) -> void:
 	if _resolution != null:
 		_show_message(message, &"SHELL_DIALOGUE_CONTINUE", _show_resolution)
+	elif not _earned_item_id.is_empty():
+		_show_message(message, &"SHELL_ACTIVITY_DECORATE", _exit.bind(true))
 	elif _episode != null and _episode.is_dialogue_only():
 		_show_message(message, &"SHELL_EPISODE_RETURN", _exit)
 	else:
@@ -288,7 +297,8 @@ func _show_result(message: StringName) -> void:
 
 
 func _show_resolution() -> void:
-	_show_dialogue(_resolution, &"DIALOGUE_FINISH", _exit)
+	var alternative := &"SHELL_ACTIVITY_DECORATE" if not _earned_item_id.is_empty() else &""
+	_show_dialogue(_resolution, &"DIALOGUE_FINISH", _exit, alternative)
 
 
 func _show_message(message: StringName, action_label: StringName = &"", action: Callable = Callable()) -> void:
@@ -308,18 +318,23 @@ func _clear_game() -> void:
 	_game = null
 
 
-func _exit() -> void:
+func _exit(decorate := false) -> void:
 	if _session == null or _saving:
 		return
 	var visit_id := _exit_id
+	var item_id := _earned_item_id if decorate else &""
 	_clear_dialogue()
 	_episode = null
 	_activity = null
 	_reward = null
+	_earned_item_id = &""
 	_session = null
 	_setup = null
 	_resolution = null
 	_exit_id = &""
 	_replay = false
 	_primary_action = Callable()
-	exit_requested.emit(visit_id)
+	if item_id.is_empty():
+		exit_requested.emit(visit_id)
+	else:
+		decorate_requested.emit(item_id)

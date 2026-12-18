@@ -190,6 +190,9 @@ msgstr "Salvando o progresso…"
 msgid "SHELL_ACTIVITY_REWARD"
 msgstr "Você ganhou: %s"
 
+msgid "SHELL_ACTIVITY_DECORATE"
+msgstr "Decorar em casa"
+
 msgid "SHELL_ACTIVITY_ALREADY_REWARDED"
 msgstr "Você já ganhou a lembrança desta atividade."
 

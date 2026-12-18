@@ -82,6 +82,12 @@ func present(catalog: ContentCatalog, session: GameSession) -> void:
 	_hud.set_status("")
 
 
+func reveal_reward(item_id: StringName) -> void:
+	if _inventory.reveal_item(item_id):
+		_hud.inventory.set_pressed_no_signal(true)
+		_set_inventory_open(true)
+
+
 func _refresh() -> void:
 	var snapshot := _session.snapshot()
 	_room.show_snapshot(_catalog, snapshot)

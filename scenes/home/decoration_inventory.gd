@@ -84,6 +84,21 @@ func show_items(items: Array[ItemDefinition]) -> void:
 	_resize_tray()
 
 
+func reveal_item(item_id: StringName) -> bool:
+	for grip in _grips:
+		if _grips[grip].item_id == item_id:
+			_reveal_row(grip.get_parent() as Control)
+			return true
+	return false
+
+
+func _reveal_row(row: Control) -> void:
+	# Give the freshly populated tray a layout before scrolling to the reward.
+	await get_tree().process_frame
+	if is_visible_in_tree() and is_instance_valid(row) and row.get_parent() == _slots:
+		_scroll.ensure_control_visible(row)
+
+
 func set_selected(item: ItemDefinition) -> void:
 	if _selected == item:
 		return
