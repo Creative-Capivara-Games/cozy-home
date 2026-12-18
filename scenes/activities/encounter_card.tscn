@@ -15,7 +15,7 @@ theme_override_constants/separation = 8
 
 [node name="Portrait" type="TextureRect" parent="Encounter/Header"]
 texture_filter = 1
-custom_minimum_size = Vector2(54, 54)
+custom_minimum_size = Vector2(46, 46)
 layout_mode = 2
 mouse_filter = 2
 expand_mode = 1
