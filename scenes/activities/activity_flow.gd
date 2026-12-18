@@ -16,6 +16,7 @@ const HOME_ICON := preload("res://assets/ui/icons/house.svg")
 @onready var _message: Label = %Message
 @onready var _memory: Label = %Memory
 @onready var _result_stage: Control = %ResultStage
+@onready var _result_center: CenterContainer = %Center
 @onready var _result_art: TextureRect = %ResultArt
 @onready var _reward_heading: Label = %RewardHeading
 @onready var _keepsake_frame: PanelContainer = %KeepsakeFrame
@@ -359,6 +360,7 @@ func _show_keepsake() -> void:
 	_reward_heading.show()
 	_keepsake.texture = _reward.texture
 	_keepsake_frame.visible = _keepsake.texture != null
+	_layout_result()
 	if not Motion.is_reduced() and _keepsake_frame.visible:
 		_keepsake_frame.modulate.a = 0.0
 		_reward_entrance = create_tween()
@@ -369,6 +371,9 @@ func _layout_result() -> void:
 	var extent := _result_stage.size
 	_card.custom_minimum_size.x = clampf(extent.x - 24.0, 212.0, 364.0)
 	_keepsake_frame.custom_minimum_size.y = 66.0 if extent.y < 295.0 else 128.0
+	_result_center.anchor_bottom = 1.0 if _keepsake_frame.visible else 0.0
+	_result_center.offset_top = 0.0 if _keepsake_frame.visible else 8.0
+	_result_center.offset_bottom = 0.0
 
 
 func _settle_reward_entrance() -> void:
