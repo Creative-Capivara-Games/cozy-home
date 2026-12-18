@@ -9,7 +9,7 @@ const paths = [
   'minigames/davi_poster.png', 'minigames/nataliana_room.png',
 ].map(path => 'assets/art/ch06/' + path);
 const azulejoPath = 'scenes/home/azulejo.svg';
-const hasAzulejo = existsSync(new URL('../../' + azulejoPath, import.meta.url));
+export const hasAzulejo = existsSync(new URL('../../' + azulejoPath, import.meta.url));
 
 export const hasMechanicsArt = paths.some(path => existsSync(new URL('../../' + path, import.meta.url)));
 
