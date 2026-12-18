@@ -197,7 +197,7 @@ func _add_item(item: ItemDefinition) -> void:
 	_grips[grip] = item
 	var button := Button.new()
 	button.text = item.name_key
-	button.autowrap_mode = TextServer.AUTOWRAP_WORD
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.size_flags_horizontal = SIZE_EXPAND_FILL
 	button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	button.toggle_mode = true
