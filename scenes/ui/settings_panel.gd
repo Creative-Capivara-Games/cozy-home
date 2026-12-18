@@ -6,7 +6,6 @@ const WEB_BRIDGE := "res://scripts/services/web_viewport.js"
 const WEB_BINDING := "globalThis.cozyHomeViewportBridge"
 
 @onready var _fullscreen: Button = %Fullscreen
-@onready var _actions: BoxContainer = %Actions
 @onready var _feedback: Label = %FullscreenFeedback
 @onready var _music_volume: HSlider = %MusicVolume
 @onready var _sfx_volume: HSlider = %EffectsVolume
@@ -27,8 +26,6 @@ func _ready() -> void:
 	_sfx_volume.accessibility_name = tr("SHELL_AUDIO_EFFECTS")
 	_music_mute.accessibility_name = tr("SHELL_AUDIO_MUTE_MUSIC")
 	_sfx_mute.accessibility_name = tr("SHELL_AUDIO_MUTE_EFFECTS")
-	resized.connect(_layout_actions)
-	_layout_actions()
 	_audio = GameAudio.active()
 	if _audio != null:
 		_music_volume.value_changed.connect(_audio.set_music_volume)
@@ -84,10 +81,6 @@ func _sync_fullscreen(supported: bool, fullscreen: bool, failed: bool) -> void:
 	_fullscreen.mouse_default_cursor_shape = CURSOR_POINTING_HAND if supported else CURSOR_ARROW
 	_feedback.text = "SHELL_FULLSCREEN_REJECTED" if failed else "SHELL_FULLSCREEN_UNAVAILABLE"
 	_feedback.visible = failed or not supported
-
-
-func _layout_actions() -> void:
-	_actions.vertical = size.x <= size.y
 
 
 func _sync_audio() -> void:

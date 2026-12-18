@@ -136,10 +136,8 @@ layout_mode = 2
 theme_type_variation = &"Note"
 autowrap_mode = 3
 
-[node name="Actions" type="BoxContainer" parent="Scroll/Center/Card/Content"]
-unique_name_in_owner = true
+[node name="Actions" type="HBoxContainer" parent="Scroll/Center/Card/Content"]
 layout_mode = 2
-vertical = true
 theme_override_constants/separation = 8
 
 [node name="Fullscreen" type="Button" parent="Scroll/Center/Card/Content/Actions"]
