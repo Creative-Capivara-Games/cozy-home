@@ -16,12 +16,7 @@ func _ready() -> void:
 func _draw() -> void:
 	match illustration:
 		Illustration.BACKDROP:
-			draw_rect(Rect2(Vector2.ZERO, size), Color("#C2CAA3"))
-			for row in range(ceili(size.y / 32.0)):
-				var y := 16 + row * 32
-				for x in range(16 + (row % 2) * 16, int(size.x), 32):
-					draw_rect(Rect2(x - 2, y, 5, 1), Color("#ADB98D"))
-					draw_rect(Rect2(x, y - 2, 1, 5), Color("#ADB98D"))
+			draw_rect(Rect2(Vector2.ZERO, size), Color("#DDEBF5"))
 		Illustration.HOUSE:
 			_center_art(Vector2(48, 48))
 			_draw_house()

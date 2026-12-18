@@ -2,12 +2,24 @@ class_name ActivityFlow
 extends VBoxContainer
 
 signal exit_requested(visit_id: StringName)
+signal decorate_requested(item_id: StringName)
+
+const Motion := preload("res://scenes/ui/ui_motion.gd")
+const LIVING_ROOM := preload("res://assets/art/ch06/room/living_room.png")
+const NATALINA_ROOM := preload("res://assets/art/ch06/minigames/nataliana_room.png")
+const CONTINUE_ICON := preload("res://assets/ui/icons/arrow-right.svg")
+const HOME_ICON := preload("res://assets/ui/icons/house.svg")
 
 @onready var _back: Button = %Back
 @onready var _title: Label = %Title
 @onready var _card: PanelContainer = %Card
 @onready var _message: Label = %Message
 @onready var _memory: Label = %Memory
+@onready var _result_stage: Control = %ResultStage
+@onready var _result_art: TextureRect = %ResultArt
+@onready var _reward_heading: Label = %RewardHeading
+@onready var _keepsake_frame: PanelContainer = %KeepsakeFrame
+@onready var _keepsake: TextureRect = %Keepsake
 @onready var _primary: Button = %Primary
 @onready var _host: Control = %GameHost
 @onready var _dialogue: DialoguePresenter = %DialoguePresenter
@@ -19,6 +31,7 @@ var _setup: DialogueSequence
 var _resolution: DialogueSequence
 var _activity: ActivityDefinition
 var _reward: ItemDefinition
+var _earned_item_id: StringName
 var _session: GameSession
 var _game: Minigame
 var _primary_action: Callable
@@ -27,6 +40,7 @@ var _saving := false
 var _armed_button: Button
 var _web_canvas: JavaScriptObject
 var _web_cancel: JavaScriptObject
+var _reward_entrance: Tween
 
 
 func _ready() -> void:
@@ -37,9 +51,11 @@ func _ready() -> void:
 	_back.pressed.connect(_run_back_action)
 	_primary.pressed.connect(_run_primary_action)
 	_dialogue.finished.connect(_finish_dialogue)
+	_dialogue.alternative_finished.connect(_exit.bind(true))
 	_dialogue.cancelled.connect(_exit)
 	resized.connect(cancel_interaction)
-	visibility_changed.connect(cancel_interaction)
+	visibility_changed.connect(_cancel_if_hidden)
+	_result_stage.resized.connect(_layout_result)
 	get_viewport().size_changed.connect(cancel_interaction)
 	if OS.has_feature("web"):
 		_web_canvas = JavaScriptBridge.get_interface("document").querySelector("canvas")
@@ -105,6 +121,17 @@ func present_episode(episode: EpisodeDefinition, catalog: ContentCatalog,
 
 
 func _present_visit() -> void:
+	_earned_item_id = &""
+	var scene: Texture2D = LIVING_ROOM
+	if _activity != null and _activity.activity_id == &"nataliana_lake_creature":
+		# Show the upper backdrop without exposing the minigame's hidden targets.
+		var crop := AtlasTexture.new()
+		crop.atlas = NATALINA_ROOM
+		crop.region = Rect2(0, 0, NATALINA_ROOM.get_width(), 95)
+		crop.filter_clip = true
+		scene = crop
+	_dialogue.set_scene_art(scene)
+	_result_art.texture = scene
 	if (_setup != null and not _setup.is_valid()) or (_resolution != null and not _resolution.is_valid()):
 		_show_message(&"SHELL_ACTIVITY_UNAVAILABLE")
 	elif _activity != null:
@@ -139,6 +166,12 @@ func cancel_interaction() -> void:
 	if _game != null:
 		_game.cancel_interaction()
 	_dialogue.cancel_interaction()
+	_settle_reward_entrance()
+
+
+func _cancel_if_hidden() -> void:
+	if not is_visible_in_tree():
+		cancel_interaction()
 
 
 func _input(event: InputEvent) -> void:
@@ -162,13 +195,14 @@ func request_back() -> void:
 		_exit()
 
 
-func _show_dialogue(sequence: DialogueSequence, action_key: StringName, action: Callable) -> void:
+func _show_dialogue(sequence: DialogueSequence, action_key: StringName, action: Callable,
+		alternative_key: StringName = &"") -> void:
 	_host.hide()
-	_card.hide()
+	_result_stage.hide()
 	_primary_action = Callable()
 	_dialogue_action = action
 	_dialogue.show()
-	if not _dialogue.present(sequence, action_key):
+	if not _dialogue.present(sequence, action_key, alternative_key):
 		_show_message(&"SHELL_ACTIVITY_UNAVAILABLE")
 	focus_action()
 
@@ -216,7 +250,7 @@ func _start() -> void:
 	_game = minigame
 	_game.completed.connect(_finish)
 	_game.cancelled.connect(_cancel)
-	_card.hide()
+	_result_stage.hide()
 	_host.show()
 	_game.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_back.grab_focus()
@@ -255,12 +289,16 @@ func _save_result() -> void:
 		OK:
 			var new_reward: bool = _reward != null and not had_reward \
 				and _session.snapshot().get("owned_item_ids", []).has(_reward.item_id)
+			if new_reward:
+				_earned_item_id = _reward.item_id
 			GameAudio.play_cue("keepsake_reward" if new_reward else "activity_complete")
 			if _activity != null:
 				_show_result(&"SHELL_ACTIVITY_REWARD")
 				_message.text = tr("SHELL_ACTIVITY_REWARD") % tr(_reward.name_key)
 				_memory.text = _reward.memory_key
 				_memory.visible = not _reward.memory_key.is_empty()
+				if new_reward:
+					_show_keepsake()
 			else:
 				_show_result(&"SHELL_EPISODE_COMPLETED_MESSAGE")
 		ERR_ALREADY_EXISTS:
@@ -281,6 +319,8 @@ func _save_result() -> void:
 func _show_result(message: StringName) -> void:
 	if _resolution != null:
 		_show_message(message, &"SHELL_DIALOGUE_CONTINUE", _show_resolution)
+	elif not _earned_item_id.is_empty():
+		_show_message(message, &"SHELL_ACTIVITY_DECORATE", _exit.bind(true))
 	elif _episode != null and _episode.is_dialogue_only():
 		_show_message(message, &"SHELL_EPISODE_RETURN", _exit)
 	else:
@@ -288,18 +328,54 @@ func _show_result(message: StringName) -> void:
 
 
 func _show_resolution() -> void:
-	_show_dialogue(_resolution, &"DIALOGUE_FINISH", _exit)
+	var alternative := &"SHELL_ACTIVITY_DECORATE" if not _earned_item_id.is_empty() else &""
+	_show_dialogue(_resolution, &"DIALOGUE_FINISH", _exit, alternative)
 
 
 func _show_message(message: StringName, action_label: StringName = &"", action: Callable = Callable()) -> void:
 	_clear_dialogue()
 	_host.hide()
-	_card.show()
+	_settle_reward_entrance()
+	_result_stage.show()
 	_message.text = message
 	_memory.hide()
+	_reward_heading.hide()
+	_keepsake_frame.hide()
+	_keepsake.texture = null
 	_primary_action = action
 	_primary.text = action_label
 	_primary.visible = action.is_valid()
+	match action_label:
+		&"SHELL_ACTIVITY_DECORATE":
+			_primary.icon = HOME_ICON
+		&"SHELL_DIALOGUE_CONTINUE", &"SHELL_ACTIVITY_PLAY":
+			_primary.icon = CONTINUE_ICON
+		_:
+			_primary.icon = null
+	_layout_result()
+
+
+func _show_keepsake() -> void:
+	_reward_heading.show()
+	_keepsake.texture = _reward.texture
+	_keepsake_frame.visible = _keepsake.texture != null
+	if not Motion.is_reduced() and _keepsake_frame.visible:
+		_keepsake_frame.modulate.a = 0.0
+		_reward_entrance = create_tween()
+		_reward_entrance.tween_property(_keepsake_frame, "modulate:a", 1.0, 0.24)
+
+
+func _layout_result() -> void:
+	var extent := _result_stage.size
+	_card.custom_minimum_size.x = clampf(extent.x - 24.0, 212.0, 364.0)
+	_keepsake_frame.custom_minimum_size.y = 66.0 if extent.y < 295.0 else 128.0
+
+
+func _settle_reward_entrance() -> void:
+	if _reward_entrance != null:
+		_reward_entrance.kill()
+		_reward_entrance = null
+	_keepsake_frame.modulate.a = 1.0
 
 
 func _clear_game() -> void:
@@ -308,18 +384,23 @@ func _clear_game() -> void:
 	_game = null
 
 
-func _exit() -> void:
+func _exit(decorate := false) -> void:
 	if _session == null or _saving:
 		return
 	var visit_id := _exit_id
+	var item_id := _earned_item_id if decorate else &""
 	_clear_dialogue()
 	_episode = null
 	_activity = null
 	_reward = null
+	_earned_item_id = &""
 	_session = null
 	_setup = null
 	_resolution = null
 	_exit_id = &""
 	_replay = false
 	_primary_action = Callable()
-	exit_requested.emit(visit_id)
+	if item_id.is_empty():
+		exit_requested.emit(visit_id)
+	else:
+		decorate_requested.emit(item_id)

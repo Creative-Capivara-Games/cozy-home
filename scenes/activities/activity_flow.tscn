@@ -1,8 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scenes/activities/activity_flow.gd" id="Flow"]
-
 [ext_resource type="PackedScene" path="res://scenes/ui/dialogue_presenter.tscn" id="Dialogue"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/arrow-left.svg" id="Back"]
 
 [node name="ActivityFlow" type="VBoxContainer"]
 layout_mode = 1
@@ -11,53 +11,126 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 script = ExtResource("Flow")
 
 [node name="Header" type="HBoxContainer" parent="."]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 12
 
 [node name="Back" type="Button" parent="Header"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(84, 50)
+custom_minimum_size = Vector2(94, 50)
 mouse_default_cursor_shape = 2
+theme_type_variation = &"QuietButton"
+theme_override_constants/icon_max_width = 16
 text = "SHELL_ACTIVITY_BACK"
+icon = ExtResource("Back")
 
 [node name="Title" type="Label" parent="Header"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 21
 autowrap_mode = 3
 
-[node name="Card" type="PanelContainer" parent="."]
+[node name="ResultStage" type="Control" parent="."]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_vertical = 3
 
-[node name="Content" type="VBoxContainer" parent="Card"]
-layout_mode = 2
-theme_override_constants/separation = 12
+[node name="ResultArt" type="TextureRect" parent="ResultStage"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture_filter = 1
+expand_mode = 1
+stretch_mode = 6
 
-[node name="Message" type="Label" parent="Card/Content"]
+[node name="Scrim" type="ColorRect" parent="ResultStage"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.15, 0.1, 0.12, 0.56)
+
+[node name="Center" type="CenterContainer" parent="ResultStage"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Card" type="PanelContainer" parent="ResultStage/Center"]
 unique_name_in_owner = true
 layout_mode = 2
+custom_minimum_size = Vector2(256, 0)
+
+[node name="Content" type="VBoxContainer" parent="ResultStage/Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="RewardHeading" type="Label" parent="ResultStage/Center/Card/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 23
+text = "SHELL_ACTIVITY_REWARD_HEADING"
+horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="Memory" type="Label" parent="Card/Content"]
+[node name="KeepsakeFrame" type="PanelContainer" parent="ResultStage/Center/Card/Content"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+custom_minimum_size = Vector2(146, 118)
+mouse_filter = 2
+theme_type_variation = &"Inlay"
+
+[node name="Keepsake" type="TextureRect" parent="ResultStage/Center/Card/Content/KeepsakeFrame"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+texture_filter = 1
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Message" type="Label" parent="ResultStage/Center/Card/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Memory" type="Label" parent="ResultStage/Center/Card/Content"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_type_variation = &"Body"
+horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="Primary" type="Button" parent="Card/Content"]
+[node name="Primary" type="Button" parent="ResultStage/Center/Card/Content"]
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 50)
 mouse_default_cursor_shape = 2
 theme_type_variation = &"PrimaryButton"
+theme_override_constants/icon_max_width = 16
+icon_alignment = 2
 
 [node name="DialoguePresenter" parent="." instance=ExtResource("Dialogue")]
 unique_name_in_owner = true
