@@ -59,10 +59,25 @@ layout_mode = 2
 size_flags_horizontal = 3
 autowrap_mode = 3
 
-[node name="Advance" type="Button" parent="Content"]
+[node name="Actions" type="HBoxContainer" parent="Content"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Advance" type="Button" parent="Content/Actions"]
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(0, 50)
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+theme_type_variation = &"PrimaryButton"
+disabled = true
+
+[node name="Alternative" type="Button" parent="Content/Actions"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+custom_minimum_size = Vector2(0, 50)
+size_flags_horizontal = 3
 mouse_default_cursor_shape = 2
 theme_type_variation = &"PrimaryButton"
 disabled = true

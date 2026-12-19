@@ -40,6 +40,7 @@ func _ready() -> void:
 	_home.session_lost.connect(_recover_decoration_session)
 	_neighborhood.episode_requested.connect(_open_episode)
 	_activity_flow.exit_requested.connect(_close_activity)
+	_activity_flow.decorate_requested.connect(_decorate_reward)
 	var home_settings: Button = _home.get_node("%SettingsButton")
 	_menu_settings.pressed.connect(_open_settings.bind(_menu_settings))
 	home_settings.pressed.connect(_open_settings.bind(home_settings))
@@ -145,6 +146,19 @@ func _close_activity(episode_id: StringName) -> void:
 			_neighborhood.focus_episode(episode_id)
 			return
 	await _show_save_menu()
+
+
+func _decorate_reward(item_id: StringName) -> void:
+	if _current_screen != _activity_flow or _launching:
+		return
+	_launching = true
+	var refreshed := await _session.refresh_active_snapshot()
+	_launching = false
+	if refreshed != OK:
+		await _show_save_menu()
+		return
+	show_home()
+	_home.reveal_reward(item_id)
 
 
 func _show_save_menu() -> void:
