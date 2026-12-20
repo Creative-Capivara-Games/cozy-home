@@ -10,6 +10,8 @@ const paths = portrait ? portraitTextures : [
   'decoration/fixed_shelf.png', 'decoration/framed_show_poster_r2.png', 'decoration/vintage_figure_fit.png',
   'minigames/davi_poster.png', 'minigames/nataliana_room.png',
 ].map(path => 'assets/art/ch06/' + path);
+const ceilingPath = 'assets/art/v02/ceiling.svg';
+const continuousRoom = existsSync(new URL('../../' + ceilingPath, import.meta.url));
 const azulejoPath = 'scenes/home/azulejo.svg';
 export const hasAzulejo = !portrait && existsSync(new URL('../../' + azulejoPath, import.meta.url));
 
@@ -31,6 +33,7 @@ export function checkPackedMechanicsArt(pack) {
     expect(existsSync(new URL('../../' + path, import.meta.url)), path).toBe(hasMechanicsArt);
     expect(files.has(path + '.import'), 'Packed texture: ' + path).toBe(hasMechanicsArt);
   }
+  expect(files.has(ceilingPath + '.import'), 'Packed ceiling matches the room').toBe(continuousRoom);
   expect(files.has(azulejoPath + '.import'), 'Packed Home backdrop').toBe(hasAzulejo);
 }
 
@@ -163,13 +166,20 @@ function currentRoomImage(frame) {
   const yAt = y => Math.round(top + y * scale);
   const pixelAt = (x, y) => pixel(frame, xAt(x), yAt(y));
   if (portrait) {
-    const columns = [20, 26, 32, 38, 200, 206, 212, 218];
+    // Avoid seams between the perspective floorboards at y=130.
+    const columns = continuousRoom ? [18, 21, 24, 27, 218, 221, 230, 233] : [20, 26, 32, 38, 200, 206, 212, 218];
     const intact = columns.map(x => pixelAt(x, 124) === 0xb46a45 && pixelAt(x, 130) === 0xeaaa70);
     if (intact.filter(Boolean).length < 5 || intact.slice(0, 4).filter(Boolean).length < 2
         || intact.slice(4).filter(Boolean).length < 2) return null;
-    if (pixelAt(150, 45) !== 0xffedcb || pixelAt(12, 145) !== 0xeaaa70) return null;
-    const paper = [0xe9efdb, 0xfff9e6, 0xc8dcbf, 0xd4debd, 0xffcc61];
-    if (!paper.includes(pixel(frame, game.x + 6, Math.round(top * 0.75)))) return null;
+    if (pixelAt(150, 45) !== 0xffedcb || pixelAt(12, continuousRoom ? 133 : 145) !== 0xeaaa70) return null;
+    if (continuousRoom) {
+      // Independently anchored ceiling, cornice and continued boards outside the play area.
+      if (pixelAt(80, -30) !== 0xb1c8b1 || pixelAt(160, -6) !== 0xaf6740
+          || pixelAt(220, 182) !== 0xeaaa70) return null;
+    } else {
+      const paper = [0xe9efdb, 0xfff9e6, 0xc8dcbf, 0xd4debd, 0xffcc61];
+      if (!paper.includes(pixel(frame, game.x + 6, Math.round(top * 0.75)))) return null;
+    }
     return { left, top, width, height, count: 1 };
   }
   const tile = pixelAt(88, 88);
