@@ -299,7 +299,7 @@ mechanicsTest('room scrolls on touch outside the drag grips', async ({ page, vis
 // overlap any part of a legal wall or floor.
 const edgeZoom = 1.15 ** 5;
 
-async function magnifyPortrait(page, visual, isMobile) {
+async function magnifyPortrait(page, visual, isMobile, furniture) {
   for (let i = 0; i < 5; ++i) {
     await tapOrClick(page, isMobile, { x: 274, y: 438 });
     await visual.paint();
@@ -307,14 +307,25 @@ async function magnifyPortrait(page, visual, isMobile) {
   resetExpectedCamera(page, edgeZoom);
   const seam = roomPoint(page, 120, floorTop);
   // The shelf and anti-aliased wood grain can also contain this brown.
-  // Check the whole projected strip and require several rows of solid plinth.
+  // Check the whole strip unless a furnishing actually crosses the plinth.
+  // In the lower-floor case the sofa and lamp shade cover two spans. Check
+  // both clear intervals, derived from their independently known bounds.
   const field = playfield(page);
-  const band = { x: field.x, y: seam.y - 20, width: field.width, height: 40 };
-  await visual.bounds('The magnified plinth reaches its projected Y', ['b46a45'], {
-    clip: band,
-    matchesFrame: ([board]) => board.width === band.width && board.count >= band.width * 4
-      && Math.abs(band.y + board.top + board.height - seam.y) < 4,
-  });
+  let intervals = [[field.x, field.x + field.width]];
+  if (furniture) {
+    const edge = (item, halfWidth) => roomPoint(page, item.x * roomSize.width + halfWidth, floorTop).x;
+    const halfSofa = cameraItems.sofa.width / 2;
+    intervals = [[field.x, edge(furniture.sofa, -halfSofa)],
+      [edge(furniture.sofa, halfSofa), edge(furniture.lamp, -cameraItems.lamp.width / 2)]];
+  }
+  for (const [x, end] of intervals) {
+    const band = { x, y: seam.y - 20, width: end - x, height: 40 };
+    await visual.bounds('The magnified plinth reaches its projected Y', ['b46a45'], {
+      clip: band,
+      matchesFrame: ([board]) => board.width === band.width && board.count >= band.width * 4
+        && Math.abs(band.y + board.top + board.height - seam.y) < 4,
+    });
+  }
 }
 
 mechanicsTest('seamless room stays fixed and blocks a covered effective anchor', async ({ page, visual, isMobile }) => {
@@ -650,7 +661,7 @@ mechanicsTest('touch reaches the lower floor and a top grab clears the tall lamp
   let source = at(grip, 0.5, 0.5);
   if (portrait) {
     await action(page, visual, true, 'Inventário', decorationHudClip(page));
-    await magnifyPortrait(page, visual, true);
+    await magnifyPortrait(page, visual, true, { sofa: save.placements[1], lamp: lampBefore });
     const bottom = exactRoomPoint(page, 0.44 * roomSize.width, floorTop + 0.48 * floorHeight);
     source = { x: bottom.x, y: bottom.y - 4 };
   }
