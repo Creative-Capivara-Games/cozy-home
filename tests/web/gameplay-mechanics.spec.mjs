@@ -306,8 +306,14 @@ async function magnifyPortrait(page, visual, isMobile) {
   }
   resetExpectedCamera(page, edgeZoom);
   const seam = roomPoint(page, 120, floorTop);
+  // The shelf and anti-aliased wood grain can also contain this brown.
+  // Check the whole projected strip and require several rows of solid plinth.
+  const field = playfield(page);
+  const band = { x: field.x, y: seam.y - 20, width: field.width, height: 40 };
   await visual.bounds('The magnified plinth reaches its projected Y', ['b46a45'], {
-    matchesFrame: ([board]) => Math.abs(board.top + board.height - seam.y) < 4,
+    clip: band,
+    matchesFrame: ([board]) => board.width === band.width && board.count >= band.width * 4
+      && Math.abs(band.y + board.top + board.height - seam.y) < 4,
   });
 }
 
