@@ -18,6 +18,7 @@ Use a frontal projection at **38 logical units per metre**. A change in floor de
 | --- | --- | --- |
 | Window | 46 × 43 at (19,45) | 1.21 × 1.13 m, sill 1.03 m, lintel 2.16 m |
 | Sofa | 68 × 34, seat y=18 locally | 1.79 × 0.89 m, seat 0.42 m |
+| Floor cabinet | 50 × 36, pivot (25,36), feet (4,32,42,4) | 1.32 × 0.95 m, usable top 1.16 m wide |
 | Shelf | 46 × 12 at y=62 | 1.21 m wide, top 1.71 m |
 | Floor lamp | 22 × 54 | 1.42 m high |
 | Potted plant | 22 × 32 | 0.84 m high, pot base fits the ledge |

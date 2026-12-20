@@ -13,6 +13,7 @@ var sample_sofa := false
 var wall_color := Color.WHITE
 var sofa_color := Color.WHITE
 var catalog: ContentCatalog
+var _source_room: RoomDefinition
 var placements: Array[Dictionary] = []
 var unresolved_placements: Array[Dictionary] = []
 var camera := RoomCamera.new()
@@ -55,6 +56,7 @@ func _sync_camera() -> void:
 
 
 func show_snapshot(content: ContentCatalog, snapshot: Dictionary) -> void:
+	_source_room = content.room
 	catalog = FurnitureLayout.project(content, snapshot.get("furniture", {}), snapshot.get("placements", []))
 	wall_color = PaintPalette.color_for(snapshot, &"wall")
 	sofa_color = PaintPalette.color_for(snapshot, &"sofa")
@@ -256,6 +258,11 @@ func _draw_selection_corners(area: Rect2) -> void:
 
 
 func _draw_placement_guides() -> void:
+	var fixture := _source_room.movable_fixture(selected.item_id)
+	if fixture != null:
+		var mount := _source_room.find_surface(fixture.mount_surface_id)
+		draw_rect(mount.contact_region(), Color("#faf2b9"), false, 1.0)
+		return
 	for surface in catalog.room.surfaces:
 		var anchors := PlacementResolver.legal_anchors(catalog.room, selected, surface)
 		if anchors.has_area():

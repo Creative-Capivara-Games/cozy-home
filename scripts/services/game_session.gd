@@ -210,9 +210,20 @@ func place_item(item_id: StringName, surface_id: StringName, coordinates: Vector
 		return ERR_UNCONFIGURED
 	if _catalog.room.movable_fixture(item_id) != null:
 		return await _move_fixture(item_id, surface_id, coordinates)
+	var next := _with_decoration(item_id, surface_id, coordinates)
+	if next == null:
+		return ERR_INVALID_PARAMETER
+	return await _commit_mutation(next)
+
+
+func can_place_decoration(id: StringName, surface_id: StringName, coords: Vector2) -> bool:
+	return _state != null and _with_decoration(id, surface_id, coords) != null
+
+
+func _with_decoration(item_id: StringName, surface_id: StringName, coordinates: Vector2) -> SaveState:
 	var projected := FurnitureLayout.project(_catalog, _state.furniture, _state.placements)
 	if projected == null:
-		return ERR_INVALID_DATA
+		return null
 	var room := projected.room
 	var item := _catalog.find_item(item_id)
 	var surface := room.find_surface(surface_id)
@@ -220,8 +231,9 @@ func place_item(item_id: StringName, surface_id: StringName, coordinates: Vector
 	# new geometry to untouched records. Only this explicit mutation must
 	# pass the same contact/visual/normalized predicate as preview and snap.
 	if (not _state.owned_item_ids.has(item_id)
-			or not PlacementResolver.is_eligible_coordinates(room, item, surface, coordinates)):
-		return ERR_INVALID_PARAMETER
+			or not PlacementResolver.is_eligible_coordinates(room, item, surface, coordinates)
+			or not FurnitureLayout.display_has_space(projected, _state.placements, item, surface, coordinates)):
+		return null
 
 	var data := _state.encode()
 	var placements: Array = data["placements"]
@@ -235,16 +247,13 @@ func place_item(item_id: StringName, surface_id: StringName, coordinates: Vector
 	})
 	data["placements"] = placements
 	data["revision"] += 1
-	var next := SaveState.decode(data, _catalog)
-	if next == null:
-		return ERR_INVALID_PARAMETER
+	return SaveState.decode(data, _catalog)
 
-	return await _commit_mutation(next)
 
 
 func _move_fixture(id: StringName, mount_id: StringName, coords: Vector2) -> Error:
 	var fixture := _catalog.room.movable_fixture(id)
-	if (not _state.owned_item_ids.has(id) or fixture.mount_surface_id != mount_id
+	if ((not fixture.starts_stored and not _state.owned_item_ids.has(id)) or fixture.mount_surface_id != mount_id
 			or not coords.is_finite() or coords.x < 0 or coords.x >= 1 or coords.y < 0 or coords.y >= 1):
 		return ERR_INVALID_PARAMETER
 	var mount := _catalog.room.find_surface(mount_id)
@@ -253,6 +262,8 @@ func _move_fixture(id: StringName, mount_id: StringName, coords: Vector2) -> Err
 	if pivot.is_finite() and pivot.is_equal_approx(mount.anchor_at(coords)):
 		return OK
 	var data := _state.encode()
+	if not data.owned_item_ids.has(id):
+		data.owned_item_ids.append(id)
 	var furniture: Dictionary = data.get("furniture", {})
 	furniture[id] = {"surface_id": mount_id, "x": coords.x, "y": coords.y}
 	return await _commit_furniture(data, furniture)
@@ -297,7 +308,9 @@ func return_item(item_id: StringName, include_contents := false) -> Error:
 		return ERR_UNCONFIGURED
 	var fixture := _catalog.room.movable_fixture(item_id)
 	if fixture != null:
-		if not _state.owned_item_ids.has(item_id) or _state.furniture.get(item_id, {}).get("stored", false):
+		if (not _state.owned_item_ids.has(item_id)
+				or (fixture.starts_stored and not _state.furniture.has(item_id))
+				or _state.furniture.get(item_id, {}).get("stored", false)):
 			return ERR_INVALID_PARAMETER
 		var saved := _state.encode()
 		var furniture: Dictionary = saved.get("furniture", {})

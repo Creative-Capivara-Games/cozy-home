@@ -1,11 +1,11 @@
 # Vila do Ipê · Portrait living room plan and progress
 
-**Status — shelf integrated in Home on [draft #86](https://github.com/Creative-Capivara-Games/cozy-home/pull/86). Separate protected coverage is on [draft #85](https://github.com/Creative-Capivara-Games/cozy-home/pull/85).** Check the heads of both branches before continuing. No merge, physical acceptance or public release has been authorized. Related work is [CH-13 / #41](https://github.com/Creative-Capivara-Games/cozy-home/issues/41). The owner wants the home to fill a phone screen and offer more useful decorating space with believable proportions. Stay focused on the single living room.
+**Status — [#85](https://github.com/Creative-Capivara-Games/cozy-home/pull/85) merged at bcf2d57. [Draft #86](https://github.com/Creative-Capivara-Games/cozy-home/pull/86) includes the shelf and the updated baseline at 7d6f41c.** The cabinet is a local follow-up. No runtime merge, public preview or physical acceptance is authorized. Related work is [CH-13 / #41](https://github.com/Creative-Capivara-Games/cozy-home/issues/41). The owner wants the home to fill a phone screen and offer more useful decorating space with believable proportions. Stay focused on the single living room.
 
 ## Resume here
 
 1. Check the latest progress entry below, `git status -sb`, GitHub main, [live build identity](https://cozy-home-b3df0.web.app/build-info.json) and #41. The planning workspace was at `2718cd4`, **behind the live game**. Do not implement on that old tree or transplant its cached exports. Read AGENTS.md, README.md, docs/IMPLEMENTATION_RUNBOOK.md, docs/V02_DIRECTION.md and tests/web/README.md at the target revision. Preserve local work.
-2. **Next step** — check latest CI for both drafts, resolve remaining issues and keep the protected test changes separate until the owner approves merging them. Rebase the runtime work onto the approved baseline after that merge. Continue from the latest head of `feat/home-furniture`. Verify the cabinet acquisition decision before changing starter items. Keep the single-room scale and do not repeat the B/C/D decision.
+2. **Next step** — verify the latest cabinet coverage separately and with the matching implementation. Integrate protected tests only after owner approval. Keep #86 in draft and obtain separate clearance for artwork exposure. Keep the single-room scale and do not repeat the B/C/D decision.
 3. Keep this file as the handoff. For each work session update the checklist, next step, outstanding decisions and append a row with evidence. Distinguish local, PR, merged, deployed and device-accepted states. Never infer approval from a passing test. Keep technical documentation in English and player-facing text in Brazilian Portuguese.
 4. Resume on the feature branch with this document. The studies are reference material outside the game. Do not merge, create worktrees or publish a preview or live build without authorization.
 
@@ -50,7 +50,7 @@ All owned furniture belongs to inventory, including the formerly fixed shelf. Th
 | Plant | Floor or compatible top | Nothing |
 | Lake miniature | Compatible top after earning it | Nothing |
 
-The inventory requirement also covers existing movable furniture. Keep the sofa and floor lamp on the floor and the poster on the wall. Preserve progression. The study lends the player all four sample pieces without deciding how a cabinet is acquired in the game.
+The inventory requirement also covers existing movable furniture. Keep the sofa and floor lamp on the floor and the poster on the wall. Preserve progression. The owner approved one cabinet in the inventory of every new and returning player. The existing shelf starts mounted. The lake miniature still requires its activity reward.
 
 ### Approved interaction direction · offline study moveis.html
 
@@ -79,10 +79,18 @@ From the project root after import, run `.tools/godot/godot --path . res://exper
 
 The owner explicitly authorized v4 on the first successful move or storage of a support. Prior builds cannot open v4. Reading an old profile writes nothing. New profiles start in v3 with the existing shelf mounted at (184,62). An ordinary mutation on a legacy profile follows the existing v3 path. An invalid or unchanged shelf position leaves both slots untouched.
 
-- A v4 `furniture` dictionary maps each changed fixture ID to either a mounted pose (surface_id, x and y on the mount) or an explicit stored flag. Missing overrides mean the authored pose. Decorations keep their prior shelf-local fractions. A stored shelf supplies no surface, landmark or hit target.
+- A v4 `furniture` dictionary maps each changed fixture ID to either a mounted pose (surface_id, x and y on the mount) or an explicit stored flag. Missing overrides mean the authored initial state, mounted for the shelf and stored for the cabinet. Decorations keep their prior shelf-local fractions. A stored shelf supplies no surface, landmark or hit target.
 - Tap the board and then tap a wall destination, or drag the shelf. The shelf remains owned while mounted. In keeping with the existing tray, the inventory lists available items. Select the shelf to store it. Occupied storage lists the contents and requires a second action. The entire group returns in one write. Select the shelf from inventory to mount it again.
 - One-step undo applies to the most recent support mutation in the active session. It writes a new revision through the same compare-and-swap path. A later save or reload invalidates it. Undo and confirmed reset after a v4 change keep v4 so the newer backup cannot strand the profile.
-- For local combined testing, temporarily apply only the companion diff from #85 to the clean runtime branch, run the native and Web checks and reverse only that temporary diff before committing. The focused Web scenario is `occupied shelf` in `tests/web/gameplay-mechanics.spec.mjs`. Test each branch alone as well.
+- For combined testing apply only the companion cabinet test diff over the runtime after #85. Reverse that temporary diff before committing runtime changes. Focused scenarios include `occupied shelf`, `a plant transfers`, `last object` and `small placed reward`. Test both branches independently.
+
+## Cabinet in Home · implementation
+
+The cabinet is a floor-mounted fixture, 50 × 36 room units (1.32 × 0.95 m). The top is a distinct surface named `cabinet_top` of type `shelf`. Its 44-unit contact region accepts the plant and the earned miniature. The authored origin is a reference for translating the top. It never occupies space before placement.
+
+- The tray derives the unplaced starter from `RoomFixture.starts_stored`. The first valid placement adds one ID and its pose to the same v4 transaction. Legacy starter lists, ordinary v3 writes and backups keep their existing contract. A stored or unplaced support has no active surface, hit target or obstacle.
+- Resolve all poses before testing groups against each other. Reject invalid mounts, overlapping siblings, blocked landmarks and orphaned decorations. A child keeps its local fractions as the furniture moves. A transfer changes the child's surface ID and coordinates in one revision. Use the board or door to select the support independently.
+- Validate the reference plate with `node .agents/skills/cozy-art-review/scripts/review.mjs`. The illustration is a technical draft. Approval of the final art and review on a physical phone are pending.
 
 ## Delivery checklist
 
@@ -93,6 +101,10 @@ The owner explicitly authorized v4 on the first successful move or storage of a 
 - [x] Verify occupied shelf load fixtures for v1, v2 and v3 and movement in an isolated Godot scene.
 - [x] Cover v1–v3 opening, v4 opt-in movement, confirmed storage, reload, invalid poses, stale writes, remount, undo and reset.
 - [x] Integrate shelf movement, inventory return and remounting in Home.
+- [x] Verify independent CI for both shelf drafts and check the combined occupied shelf scenario locally.
+- [x] Obtain approval for #85, integrate the tests and update #86.
+- [ ] Verify combined shelf CI on #86 at 7d6f41c.
+- [x] Owner approved a stored cabinet for new and existing saves without rearranging the room.
 - [ ] Add cabinet support, decoration transfers and group validation on the approved baseline. Verify both empty and occupied furniture.
 - [ ] Obtain production artwork approval separately.
 - [ ] On the approved baseline, capture actual Home in overview, edit, paint and inventory states. Record usable height, landmark visibility and legal anchors for each item. Compare the same furnished save across variants.
@@ -112,3 +124,5 @@ The owner explicitly authorized v4 on the first successful move or storage of a 
 | 05 · Execution authorized | Owner approved the furniture study, requested a commit and authorized starting execution. Checked out the verified #84 main baseline on a dedicated feature branch. | Start with the shelf support model and save compatibility. No merge or deployment authorized. |
 | 06 · Native study | 8d205c9 adds a read-only room projection and a standalone Godot scene. [Test draft #85](https://github.com/Creative-Capivara-Games/cozy-home/pull/85) at 2cd36f0 passed 1,060 checks alone and 1,085 with this implementation using `./tools/build.sh test`. The combined check applied only the protected test diff temporarily. | Review the isolated PRs. Gameplay, persistent moves, cabinet, inventory and room expansion remain pending. |
 | 07 · Shelf integration | Owner approved conditional v4. Runtime f4189c2 plus protected tests 3bfe281 passed 1,139 native checks, Web export, four artifact tests and desktop/mobile movement and reload with real IndexedDB. | Separate drafts #85 and #86. Check head CI and real phone behavior before acceptance. |
+| 08 · Resumed validation | Main and live match 48a84b2, run 50628318850. [#85 at 3bfe281](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50632458804) passed 34 desktop and 49 mobile cases. [#86 at 817bba5](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50632683742) passed 33 desktop and 48 mobile cases. With the two #85 test files temporarily applied to #86, `./tools/build.sh all` passed 1,139 native checks and exported Web. All four artifact checks and both occupied shelf browser cases passed. The temporary diff was reversed. | Both PRs remain drafts. Combined CI, merge approval, cabinet acquisition, physical device review and publication remain open. |
+| 09 · Approved shelf baseline | Owner approved merging #85 and supplying one cabinet to new and returning players. [Run 50636073471](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50636073471) passed through the Web gate. Verified bcf2d57 against the protected tree and synced #86 at 7d6f41c. | [Combined shelf CI](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50637470668) started. Check Hosting separately. No runtime merge. |

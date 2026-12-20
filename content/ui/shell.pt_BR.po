@@ -505,6 +505,15 @@ msgstr "“Conta pra ele, Bia.” “Você conta melhor.” Ah, Davi, sou eu mes
 msgid "DIALOGUE_BROADCAST_REPLY"
 msgstr "Eu ouvi da janela. E, se esse tenor vier cantar no seu show, empresto a toalha de renda da nonna."
 
+msgid "ITEM_CABINET"
+msgstr "Armário"
+
+msgid "DECOR_FLOOR_MOUNT"
+msgstr "Toque num espaço livre do piso."
+
+msgid "DECOR_FURNITURE_BLOCKED"
+msgstr "Falta espaço para o móvel e os objetos."
+
 msgid "DECOR_MOUNT"
 msgstr "Toque na parede."
 

@@ -101,7 +101,7 @@ static func decode(data: Dictionary, catalog: ContentCatalog) -> SaveState:
 		state.placements.append(entry.duplicate(true))
 	if saved_version == SCHEMA_VERSION:
 		var layout: Variant = data.get("furniture")
-		if not layout is Dictionary or FurnitureLayout.project(catalog, layout, state.placements) == null:
+		if not layout is Dictionary:
 			return null
 		for owner: Variant in layout:
 			if not state.owned_item_ids.has(owner):
@@ -109,6 +109,8 @@ static func decode(data: Dictionary, catalog: ContentCatalog) -> SaveState:
 		state.version = SCHEMA_VERSION
 		state.furniture = layout.duplicate(true)
 	elif data.has("furniture"):
+		return null
+	if FurnitureLayout.project(catalog, state.furniture, state.placements) == null:
 		return null
 	return state
 

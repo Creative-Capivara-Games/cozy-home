@@ -102,7 +102,12 @@ func _refresh() -> void:
 	for entry in _room.placements:
 		placed.append(entry["item_id"])
 	var available: Array[ItemDefinition] = []
-	for id: StringName in snapshot.get("owned_item_ids", []):
+	# Room starters in storage become persisted inventory on their first move.
+	var stock: Array = snapshot.get("owned_item_ids", []).duplicate()
+	for fixture in _catalog.room.fixed_fixtures:
+		if fixture.starts_stored and not stock.has(fixture.item_id):
+			stock.append(fixture.item_id)
+	for id: StringName in stock:
 		if not placed.has(id) and not _room.catalog.room.fixed_item_ids.has(id):
 			available.append(_catalog.find_item(id))
 	_inventory.sofa_color = _room.sofa_color
@@ -205,8 +210,10 @@ func _select_item(item: ItemDefinition) -> void:
 		return
 	cancel_interaction()
 	_item = item
-	if _catalog.room.movable_fixture(item.item_id) != null:
-		_hud.set_status("DECOR_MOUNT")
+	var fixture := _catalog.room.movable_fixture(item.item_id)
+	if fixture != null:
+		var mount := _catalog.room.find_surface(fixture.mount_surface_id)
+		_hud.set_status("DECOR_FLOOR_MOUNT" if mount.surface_type == &"floor" else "DECOR_MOUNT")
 	elif _room.placement_of(item).is_empty():
 		_hud.set_status("DECOR_LEGACY_SELECTED" if _has_saved_placement(item) else tr("DECOR_SELECTED") % tr(item.name_key))
 	else:
@@ -367,7 +374,8 @@ func _pointer_button(id: int, point: Vector2, pressed: bool, cancelled: bool) ->
 			if target.is_valid():
 				await _place(item, target.surface, target.anchor)
 			else:
-				_hud.set_status("DECOR_INVALID")
+				var moving_group := _catalog.room.movable_fixture(item.item_id) != null
+				_hud.set_status("DECOR_FURNITURE_BLOCKED" if moving_group else "DECOR_INVALID")
 				GameAudio.play_cue("invalid")
 		else:
 			cancel_interaction()
@@ -384,6 +392,12 @@ func _start_pointer(id: int, point: Vector2) -> void:
 		if _item == null or not _room.placement_of(_item).is_empty():
 			var tolerance := _room.room_distance(selection_tolerance)
 			_placed_source = _room.find_item(room_point, tolerance)
+			# Tapping the display of another piece transfers a selected decoration.
+			if _item != null and _placed_source != null:
+				var owner := _room.catalog.room.movable_fixture(_placed_source.item_id)
+				var top := PlacementResolver.direct_surface(_room.catalog.room, _item, room_point)
+				if owner != null and top != null and owner.display_surface_id == top.surface_id:
+					_placed_source = null
 			placement = _room.placement_of(_placed_source)
 	if grip_item == null and _placed_source == null and not _stage_is_open_at(point):
 		return
@@ -440,13 +454,18 @@ func _resolve_target(pointer: Vector2) -> PlacementResolver.Result:
 		var result := PlacementResolver.Result.new(desired)
 		var mount := _catalog.room.find_surface(fixture.mount_surface_id)
 		var target := mount.anchor_at(mount.coordinates_at(desired))
-		if FurnitureLayout.preview_move(_catalog, _session.snapshot().placements, _item.item_id,
-				mount.surface_id, target) != null:
+		var snapshot := _session.snapshot()
+		if FurnitureLayout.preview_move(_catalog, snapshot.placements, _item.item_id,
+				mount.surface_id, target, snapshot.get("furniture", {})) != null:
 			result.anchor = target
 			result.surface = mount
 		return result
-	return PlacementResolver.resolve(_room.catalog.room, _item, desired, _room.room_distance(snap_tolerance),
-			_anchor_is_open)
+	var candidate := PlacementResolver.resolve(_room.catalog.room, _item, desired,
+			_room.room_distance(snap_tolerance), _anchor_is_open)
+	if candidate.is_valid() and not _session.can_place_decoration(_item.item_id, candidate.surface.surface_id,
+			candidate.surface.coordinates_at(candidate.anchor)):
+		return PlacementResolver.Result.new(desired)
+	return candidate
 
 
 static func _adaptive_touch_lift(pointer_y: float, footprint: Rect2, stage: Rect2, preferred: float) -> float:

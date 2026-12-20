@@ -28,6 +28,26 @@
       "status": "draft"
     },
     {
+      "file": "cabinet.svg",
+      "role": "furnishing",
+      "item": "cabinet",
+      "pixels": [
+        200,
+        144
+      ],
+      "logical": [
+        50,
+        36
+      ],
+      "pivot": [
+        25,
+        36
+      ],
+      "density": 4,
+      "sha256": "677bb9d4098f3b9248fba0b31005b710ca3a42e5707ae30cb9374d45116f5f08",
+      "status": "draft"
+    },
+    {
       "file": "davi.svg",
       "role": "portrait",
       "speaker": "davi",

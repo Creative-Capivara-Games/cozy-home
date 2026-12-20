@@ -89,6 +89,10 @@ func fit_layout(fit: Rect2, inventory_top: float, floor_top: float) -> void:
 
 
 func set_status(message: String) -> void:
+	# A hidden PanelContainer defers sizing its child until the next frame.
+	# Give wrapping text its real width before it can cover the room on a fast tap.
+	var padding := _feedback.get_theme_stylebox("panel").get_minimum_size()
+	status.size.x = maxf(1.0, _feedback.size.x - padding.x)
 	status.text = message
 	_update_feedback()
 
@@ -101,7 +105,7 @@ func _update_feedback() -> void:
 	match status.text:
 		"DECOR_SAVING":
 			_feedback.show()
-		"DECOR_INVALID", "DECOR_SAVED", "DECOR_RETURNED":
+		"DECOR_INVALID", "DECOR_FURNITURE_BLOCKED", "DECOR_SAVED", "DECOR_RETURNED":
 			_feedback.show()
 			_feedback_timer.start(3.5)
 		"DECOR_SAVE_FAILED", "SHELL_SAVE_CHANGED":

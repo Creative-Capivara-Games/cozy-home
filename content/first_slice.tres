@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ContentCatalog" load_steps=64 format=3]
+[gd_resource type="Resource" script_class="ContentCatalog" load_steps=69 format=3]
 
 [ext_resource type="Script" path="res://scripts/domain/content_catalog.gd" id="Catalog"]
 [ext_resource type="Script" path="res://scripts/domain/item_definition.gd" id="Item"]
@@ -26,6 +26,7 @@
 [ext_resource type="Resource" path="res://content/narrative/episodes/episode_natalina_lake.tres" id="episode_natalina_lake"]
 [ext_resource type="Resource" path="res://content/narrative/episodes/episode_davi_rehearsal.tres" id="episode_davi_rehearsal"]
 [ext_resource type="Resource" path="res://content/narrative/episodes/episode_davi_broadcast.tres" id="episode_davi_broadcast"]
+[ext_resource type="Texture2D" path="res://assets/art/v02/cabinet.svg" id="art_cabinet"]
 [ext_resource type="Texture2D" path="res://assets/art/v02/fixed_shelf.svg" id="art_fixed_shelf"]
 [ext_resource type="Texture2D" path="res://assets/art/v02/sofa.svg" id="fit_sofa"]
 [ext_resource type="Texture2D" path="res://assets/art/v02/plant.svg" id="fit_plant"]
@@ -72,6 +73,21 @@ item_id = &"fixed_shelf"
 name_key = &"ITEM_FIXED_SHELF"
 geometry = SubResource("fixed_shelf_geometry")
 texture = ExtResource("art_fixed_shelf")
+allowed_surface_types = Array[StringName]([])
+
+[sub_resource type="Resource" id="cabinet_geometry"]
+script = ExtResource("Geometry")
+visual_bounds = Rect2(0, 0, 50, 36)
+pivot = Vector2(25, 36)
+support_region = Rect2(4, 32, 42, 4)
+selection_region = Rect2(1, 4, 48, 31)
+
+[sub_resource type="Resource" id="cabinet"]
+script = ExtResource("Item")
+item_id = &"cabinet"
+name_key = &"ITEM_CABINET"
+geometry = SubResource("cabinet_geometry")
+texture = ExtResource("art_cabinet")
 allowed_surface_types = Array[StringName]([])
 
 [sub_resource type="Resource" id="plant_geometry"]
@@ -160,6 +176,23 @@ region = Rect2(161, 62, 46, 8)
 support_region = Rect2(163, 62, 42, 8)
 layer = 1
 
+[sub_resource type="Resource" id="region_cabinet_top"]
+script = ExtResource("Surface")
+surface_id = &"cabinet_top"
+surface_type = &"shelf"
+region = Rect2(95, 115, 50, 4)
+support_region = Rect2(98, 115, 44, 4)
+layer = 3
+
+[sub_resource type="Resource" id="fixture_cabinet"]
+script = ExtResource("Fixture")
+item_id = &"cabinet"
+pivot_position = Vector2(120, 151)
+mount_surface_id = &"floor"
+display_surface_id = &"cabinet_top"
+starts_stored = true
+blocked_landmark_ids = Array[StringName]([&"window"])
+
 [sub_resource type="Resource" id="fixture_fixed_shelf"]
 script = ExtResource("Fixture")
 item_id = &"fixed_shelf"
@@ -189,10 +222,10 @@ wall_mask = ExtResource("wall_mask_layer")
 floor_art = ExtResource("floor_layer")
 background = ExtResource("art_room")
 starter_item_ids = Array[StringName]([&"sofa", &"fixed_shelf", &"plant", &"floor_lamp"])
-fixed_item_ids = Array[StringName]([&"fixed_shelf"])
-fixed_fixtures = Array[ExtResource("Fixture")]([SubResource("fixture_fixed_shelf")])
+fixed_item_ids = Array[StringName]([&"fixed_shelf", &"cabinet"])
+fixed_fixtures = Array[ExtResource("Fixture")]([SubResource("fixture_fixed_shelf"), SubResource("fixture_cabinet")])
 landmarks = Array[ExtResource("Landmark")]([SubResource("landmark_window"), SubResource("landmark_fixed_shelf")])
-surfaces = Array[ExtResource("Surface")]([SubResource("region_floor"), SubResource("region_wall"), SubResource("region_shelf")])
+surfaces = Array[ExtResource("Surface")]([SubResource("region_floor"), SubResource("region_wall"), SubResource("region_shelf"), SubResource("region_cabinet_top")])
 
 [sub_resource type="Resource" id="house_davi"]
 script = ExtResource("Residence")
@@ -227,7 +260,7 @@ house_rect = Rect2(0.0277778, 0.7582938, 0.3888889, 0.1244076)
 [resource]
 script = ExtResource("Catalog")
 room = SubResource("living_room")
-items = Array[ExtResource("Item")]([SubResource("sofa"), SubResource("fixed_shelf"), SubResource("plant"), SubResource("floor_lamp"), SubResource("framed_show_poster"), SubResource("vintage_figure")])
+items = Array[ExtResource("Item")]([SubResource("sofa"), SubResource("fixed_shelf"), SubResource("plant"), SubResource("floor_lamp"), SubResource("framed_show_poster"), SubResource("vintage_figure"), SubResource("cabinet")])
 activities = Array[ExtResource("Activity")]([ExtResource("Davi"), ExtResource("Nataliana")])
 npcs = Array[ExtResource("NPC")]([ExtResource("davi"), ExtResource("dona_nataliana"), ExtResource("roberto"), ExtResource("tita"), ExtResource("dona_bia"), ExtResource("dona_chica")])
 story_arcs = Array[ExtResource("Arc")]([ExtResource("arc_davi_show"), ExtResource("arc_natalina_lake"), ExtResource("arc_davi_broadcast"), ExtResource("arc_chica_stories")])
