@@ -245,11 +245,14 @@ export async function canvasLabels(page, { capture, observe, recordOcr }, labels
         const observed = scan(area.png, missingActions, '11');
         // Compact icon-plus-label pairs can OCR as one word (for example the
         // eye and "Ver"). Isolate the text line on this same button sample.
-        const iconSpace = area.iconSpace;
-        const separate = area.compact && area.width - iconSpace > 28
+        // The arrow on primary village buttons can merge with the first
+        // word. Read the full multiline label again inside the icon gutter.
+        const sign = area.primary && isPortraitGame(page) && area.width / area.scale > 120;
+        const iconSpace = sign ? Math.round(28 * playfield(page).width / 360) * area.scale : area.iconSpace;
+        const separate = (area.compact || sign) && area.width - iconSpace > 28
           && missingActions.every(label => observed.get(label).length === 0);
         const withoutIcon = separate ? scan(cropScreenshot(area.png, { x: iconSpace, y: 0,
-          width: area.width - iconSpace, height: area.height }), missingActions, '7') : null;
+          width: area.width - iconSpace, height: area.height }), missingActions, sign ? '11' : '7') : null;
         for (const label of missingActions) {
           const found = matches.get(label);
           const points = withoutIcon ? withoutIcon.get(label).map(point => ({ ...point, x: point.x + iconSpace }))
