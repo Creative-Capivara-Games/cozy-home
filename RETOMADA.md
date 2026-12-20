@@ -1,5 +1,15 @@
 # Retomada · Cozy Home
 
-> A revisão de interface está em [design/home-ui](https://github.com/Creative-Capivara-Games/cozy-home/tree/design/home-ui/experiments/home/ui-review). O mockup em `784fc5a` foi aprovado e o início da implementação foi autorizado. Veja o marco 21 do guia e o 24 do plano. Para abrir o mockup local, rode `node experiments/home/ui-review/build.mjs` nessa branch e abra `build/Cozy-Home-UI.html`. Use a main para o código. Mantenha os testes protegidos em uma branch separada.
+## Prompt para continuar em outro chat
 
-> Use a `main` atual de `Creative-Capivara-Games/cozy-home`. Consulte a branch de documentação [docs/room-release-86](https://github.com/Creative-Capivara-Games/cozy-home/tree/docs/room-release-86) para ler o registro da publicação no [guia](docs/gameplay/room-art-handoff.md) e no [plano](docs/gameplay/home-portrait-plan.md). A sala em retrato foi aprovada. A #87 integrou os testes e a #86 entrou na main em `cc8f179`. A publicação e os oito testes HTTPS passaram. A limpeza automática da prévia falhou e o canal ainda respondia em 20/12/2026 às 20h29 UTC. Preserve a composição, a área jogável 240 × 180, a prateleira, o armário e os saves v1–v4. Não repita trabalho concluído. Confira apenas as pendências registradas e atualize os dois documentos a cada marco. Não crie worktrees, faça merges ou publique novamente sem autorização. Se não houver trabalho autorizado, aguarde a próxima melhoria.
+> Retome a implementação da interface da sala de Vila do Ipê no repositório Creative-Capivara-Games/cozy-home, issue #41. Responda em português do Brasil. Confira git status, preserve o trabalho local e busque main e design/home-ui no origin. Leia na branch design/home-ui o último marco de docs/gameplay/room-art-handoff.md e docs/gameplay/home-portrait-plan.md. Confira AGENTS.md, README.md, docs/IMPLEMENTATION_RUNBOOK.md, docs/V02_DIRECTION.md e tests/web/README.md.
+>
+> O protótipo de experiments/home/ui-review em 784fc5a foi aprovado e a autorização para implementar está registrada em 457e4dc. O marco 22 documenta a reprodução em outro workspace. Verifique se já há trabalho posterior. Parta da main atual para o código do Godot. Implemente a barra inferior ilustrada com Vila, Decorar e Ver sala, Ajustes no canto superior direito, zoom durante a edição e uma gaveta com Móveis, Cores e Pronto. Preserve a sala aprovada, a área de 240 × 180, a câmera, o inventário, a prateleira, o armário, as confirmações de pintura e os saves v1–v4.
+>
+> Mantenha os testes protegidos em branch e PR separados, sem reduzir a cobertura. Valide no Godot e na Web com toque emulado e mouse. Registre o progresso e a próxima ação no guia e no plano a cada marco. Não crie worktrees. Faça merge ou publicação no Firebase somente com nova autorização explícita.
+
+## Referências
+
+- [Estudo aprovado e instruções para reproduzi-lo](experiments/home/ui-review/README.md) · [comparação](experiments/home/ui-review/overview.png) · [celular compacto](experiments/home/ui-review/compact.png)
+- [Guia](docs/gameplay/room-art-handoff.md#checkpoints) · [plano](docs/gameplay/home-portrait-plan.md) · [issue #41](https://github.com/Creative-Capivara-Games/cozy-home/issues/41)
+- A [versão publicada](https://cozy-home-b3df0.web.app/) em cc8f179 inclui a sala da #86 e os testes da #87. A nova interface ainda está no protótipo. A limpeza automática da prévia da #86 falhou. Veja os marcos 15 e 19.
