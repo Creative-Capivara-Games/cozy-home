@@ -1,6 +1,6 @@
 # Portrait room art · resume here
 
-**Start on [art/room-master](https://github.com/Creative-Capivara-Games/cozy-home/tree/art/room-master).** Read the last checkpoint below, then [the plan](home-portrait-plan.md), AGENTS.md and both art skills. GitHub is authoritative. No local bundle or chat history is needed. Protected coverage belongs on test/home-cabinet (#87).
+**Start on [art/room-master](https://github.com/Creative-Capivara-Games/cozy-home/tree/art/room-master).** Read the last checkpoint below, then [the plan](home-portrait-plan.md), AGENTS.md and both art skills. GitHub is authoritative. No local bundle or chat history is needed. Protected coverage from #87 is included through main at 8344223.
 
 ## Owner direction
 
@@ -10,7 +10,7 @@ Rebuild the room as one original illustrated reference before deriving ceiling, 
 
 * Use a single editable vector master. Keep trim, material direction, light, scale and occlusion in registration. Extract approved geometry mechanically. Test the actual phone composition with the sofa, cabinet, current HUD, and seated and standing adults on a separate proof. The evidence and the menu may show furniture. Runtime architecture must remain empty.
 * Keep 240 × 180 playable coordinates, 38 units/m, 4× density, window (19,45,46,43), floor y=127, all contact patches, zoom gestures and save versions. Extending artwork does not authorize an expanded playable floor. Wall color remains editable. No new persistence options.
-* Owner requested remote checkpoints, including draft assets, on the public repository. No new merge or Firebase preview approval. #85 is already merged and live on main bcf2d57. #86 at 7d6f41c and protected tests #87 at aa3da2a passed CI separately and remain drafts. Cabinet b87bdf4 is included on this remote branch, pending integration into #86. Use the current #87 test diff as described below. Keep any new protected test changes separate.
+* The owner authorized the test integration and Firebase publication for phone review. #87 landed at 8344223. The gameplay candidate uses the separate #86 preview channel. Keep any future protected changes separate. Physical acceptance and final runtime merge remain independent.
 
 ## Reproduce the room
 
@@ -18,7 +18,7 @@ Recover the two heads explicitly, including on a cloud checkout that tracks only
 
 ```sh
 git status -sb
-git fetch origin art/room-master:refs/remotes/origin/art/room-master test/home-cabinet:refs/remotes/origin/test/home-cabinet
+git fetch origin art/room-master:refs/remotes/origin/art/room-master feat/home-furniture:refs/remotes/origin/feat/home-furniture
 git switch -c art/room-master origin/art/room-master
 node art/room/derive.mjs
 node .agents/skills/cozy-art-review/scripts/review.mjs
@@ -46,12 +46,10 @@ The sample resumes a v4 save with a shelf at its initial mount. Sofa and lamp us
 
 ## Integrated validation
 
-On a clean test tree, use the protected head specified in the latest checkpoint. Inspect the diff first. Keep the test changes out of the art commit. Follow [cloud development](../CLOUD_DEVELOPMENT.md) and the [Web contract](../../tests/web/README.md) for the pinned browser, OCR and artifact environment. Run desktop then mobile on the same verified build, one worker. The local run identity below is for offline evidence only.
+Use the integrated checkout as-is. The test patch in earlier checkpoints is already part of main. Follow [cloud development](../CLOUD_DEVELOPMENT.md) and the [Web contract](../../tests/web/README.md) for the pinned browser, OCR and artifact environment. Run desktop then mobile on the same verified build, one worker. The local run identity below is for offline evidence only.
 
 ```sh
 git diff --exit-code HEAD -- tests
-git diff bcf2d57 d330c42 -- tests > .tools/room-coverage.patch
-git apply --check .tools/room-coverage.patch && git apply .tools/room-coverage.patch
 ./tools/build.sh all
 export WEB_COMMIT=$(git rev-parse HEAD) WEB_RUN_ID=1 WEB_RUN_ATTEMPT=1
 node tools/hosting/artifact.mjs prepare
@@ -61,7 +59,6 @@ timeout 15m npx --no-install playwright test --project desktop
 node tools/hosting/artifact.mjs verify
 timeout 15m npx --no-install playwright test --project mobile
 node tools/hosting/artifact.mjs verify
-git apply -R .tools/room-coverage.patch
 git diff --exit-code HEAD -- tests
 ```
 
@@ -99,4 +96,6 @@ For any failure, record the step, expected and observed behavior, screenshot and
 11. **Owner approved the room visuals.** The owner approved the furnished portrait composition shown at runtime 9879f94, with evidence recorded through 36d3475. The manifest records this approval for the master, ceiling, wall mask, wall detail and continuous floor. The separate menu crop and individual furnishing assets retain their previous review status. No artwork, gameplay, placement or save data changed.
 
     **Next step.** Retain the approved composition and the passing evidence in checkpoint 10. Physical-phone acceptance and commercial rights review are still open. Keep #86 and #87 in draft. Obtain explicit authorization before merging #87 into main, which can trigger a Hosting release. No merge or Firebase publication is authorized by the visual approval.
-12. **Resume here · integration preflight.** At main bcf2d57, the #87 head d330c42 changes five test files only. Its patch applies cleanly to art/room-master at 2b119fe. The #86 head 7d6f41c is an ancestor of this room branch. The local 9879f94 export and all nine Web file hashes were verified again. The [physical phone checklist](#physical-phone-review) is ready. Before integrating, recheck remote heads, owner authorization and the automatic main Hosting workflow. Track the tests-only release separately from the room preview.
+12. **Integration preflight.** At main bcf2d57, the #87 head d330c42 changes five test files only. Its patch applies cleanly to art/room-master at 2b119fe. The #86 head 7d6f41c is an ancestor of this room branch. The local 9879f94 export and all nine Web file hashes were verified again. The [physical phone checklist](#physical-phone-review) is ready. Before integrating, recheck remote heads, owner authorization and the automatic main Hosting workflow. Track the tests-only release separately from the room preview.
+
+13. **Resume here · owner authorized Firebase publication.** Integrated [#87](https://github.com/Creative-Capivara-Games/cozy-home/pull/87) at 8344223. Its tree matches d330c42 exactly. Synced the portrait branch with that baseline for [#86](https://github.com/Creative-Capivara-Games/cozy-home/pull/86). Protected files match main and the room runtime matches 9879f94. Run the normal full pipeline without a test overlay. Follow the #86 head through Web CI and Hosting, then check the preview build identity and the physical phone checklist. The main URL serves the test-only release. The new room belongs to the separate preview until physical review and runtime merge approval.
