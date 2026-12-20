@@ -1,4 +1,4 @@
-import { playfield } from './portrait-fixture.mjs';
+import { playfield, isPortraitGame } from './portrait-fixture.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 
@@ -85,7 +85,9 @@ export function pointerForAnchor(page, anchor, grabOffset, itemName, mobile) {
   const x = target.x + grabOffset.x;
   if (!mobile) return { x, y: target.y + grabOffset.y };
   const { width, height } = playfield(page);
-  const css = Math.min(width, height) / 360;
+  // Godot expands the logical width on shorter portrait screens. A 48-unit
+  // finger lift then scales with the 640-unit design height.
+  const css = isPortraitGame(page) ? Math.min(width / 360, height / 640) : Math.min(width, height) / 360;
   const density = logicalRoom(page).height / roomSize.height;
   const item = items[itemName];
   const smooth = f => { f = Math.max(0, Math.min(1, f)); return f * f * (3 - 2 * f); };

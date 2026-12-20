@@ -392,8 +392,11 @@ mechanicsTest('seamless room stays fixed and blocks a covered effective anchor',
   expect(posted.y).toBeCloseTo((target.y - placement.top) / (placement.height * floorTop / roomSize.height), 2);
   expect(moved.placements.find(entry => entry.item_id === 'sofa')).toEqual(save.placements[0]);
 
-  if (portrait) await action(page, visual, isMobile, 'Editar sala');
-  else await tapOrClick(page, isMobile, overlayPoint(page, 35, 33, true));
+  if (portrait) {
+    // The overview button is anchored to the bottom left. Isolate the text
+    // inside its stroke on the 360 × 543 viewport, including touch releases.
+    await action(page, visual, isMobile, 'Editar sala', { x: 10, y: 500, width: 66, height: 27 });
+  } else await tapOrClick(page, isMobile, overlayPoint(page, 35, 33, true));
   await visual.bounds('Leaving room view restores the expanded tray', [lamp]);
   expect(errors).toEqual([]);
 });
@@ -581,6 +584,12 @@ mechanicsTest('placement assistance preserves an exact unsnapped destination fro
       x: grip.x + (85 - 26) * room.width / 180,
       y: grip.y + (147 - 146) * room.height / 180 + referenceLift(page, isMobile),
     };
+    // Chromium truncates fractional mouse coordinates. The 432 px field
+    // needs 1.8 CSS px for a single room unit, so send its nearest pixel.
+    if (portrait && !isMobile) {
+      destination.x = Math.round(destination.x);
+      destination.y = Math.round(destination.y);
+    }
     await drag(page, visual, isMobile, grip, destination, {
       beforeRelease: async () => {
         const { png, matches: [item] } = await visual.bounds('A valid unsnapped preview follows the requested anchor',

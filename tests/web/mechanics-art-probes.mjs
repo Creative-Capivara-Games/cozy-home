@@ -100,9 +100,12 @@ function matchSample(frame, color, x, y) {
 function artScales(frame, size, inventory, zoom) {
   const area = gameArea(frame);
   const room = (portrait ? area.width / 960 : Math.min(frame.width / 480, frame.height / 360)) * zoom;
-  const ui = Math.min(area.width, area.height) / 360;
+  const ui = portrait ? Math.min(area.width / 360, area.height / 640) : Math.min(area.width, area.height) / 360;
   const grip = ui * Math.min(32 / size[0], 34 / size[1]);
-  return inventory === undefined ? [room, grip] : [inventory ? grip : room];
+  // Small objects like the lake figure are larger in the tray than in
+  // the room. Carry the role explicitly instead of comparing scale factors.
+  const projections = [{ scale: room, tray: false }, { scale: grip, tray: true }];
+  return projections.filter(p => inventory === undefined || inventory === p.tray);
 }
 
 function locateSprite(frame, id, area, inventory, zoom = 1) {
@@ -112,14 +115,14 @@ function locateSprite(frame, id, area, inventory, zoom = 1) {
   const wanted = hex(color);
   let best = null;
   const game = gameArea(frame);
-  for (const scale of artScales(frame, size, inventory, zoom)) {
+  for (const { scale, tray } of artScales(frame, size, inventory, zoom)) {
     for (let y = area.y; y < area.y + area.height; y++) {
       for (let x = area.x; x < area.x + area.width; x++) {
         if (pixel(frame, x, y) !== wanted) continue;
         if (portrait) {
           if (x < game.x || x >= game.x + game.width) continue;
           const inTray = y > game.height - 86 * game.width / 360;
-          if (inventory === undefined && (scale < game.width / 960) !== inTray) continue;
+          if (inventory === undefined && tray !== inTray) continue;
           // The curtain and figurine share the lagoon paint. Only the shelf
           // can support a placed figurine. The shelf trim shares wall colors.
           if (!inTray && (id === 'figure' || id === 'shelf')

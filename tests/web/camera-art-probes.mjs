@@ -1,3 +1,4 @@
+import { mechanicsSpriteBounds } from './mechanics-art-probes.mjs';
 import { gameArea, portrait } from './portrait-fixture.mjs';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
@@ -118,7 +119,11 @@ export function cameraArtBounds(png, fit, probes) {
       ? { left: game.x, right: game.x + 68 * uiScale, top: image.height - 85 * uiScale, bottom: image.height }
       : { left: 0, right: 70 * uiScale, top: 64 * uiScale, bottom: 129 * uiScale };
     skin.sofa = screenBounds(image, inventory, sofaPaint);
-    skin.sofaInRoom = screenBounds(image, {
+    // A coral roof is visible through the window. Match the upholstery,
+    // feet and cushions together when checking for an unintended placement.
+    skin.sofaInRoom = portrait ? mechanicsSpriteBounds(png, 'sofa', {
+      x: Math.floor(fit.left), y: Math.floor(fit.top), width: Math.ceil(fit.width), height: Math.ceil(fit.height),
+    }) : screenBounds(image, {
       left: fit.left, right: fit.left + fit.width, top: fit.top, bottom: fit.top + fit.height,
     }, sofaPaint);
   }
