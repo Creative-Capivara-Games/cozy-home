@@ -1,11 +1,11 @@
 # Vila do Ipê · Portrait living room plan and progress
 
-**Status** — [#87](https://github.com/Creative-Capivara-Games/cozy-home/pull/87) merged at 8344223 and [#86](https://github.com/Creative-Capivara-Games/cozy-home/pull/86) at cc8f179. The approved portrait room is on main. See [the handoff](room-art-handoff.md) for release verification and [#41](https://github.com/Creative-Capivara-Games/cozy-home/issues/41) for scope.
+**Status** — The approved portrait room is [live](https://cozy-home-b3df0.web.app/) at cc8f179. [#87](https://github.com/Creative-Capivara-Games/cozy-home/pull/87) integrated the tests and [#86](https://github.com/Creative-Capivara-Games/cozy-home/pull/86) integrated the runtime. All eight HTTPS checks passed. The old preview remains accessible. See [the handoff](room-art-handoff.md) for evidence and [#41](https://github.com/Creative-Capivara-Games/cozy-home/issues/41) for scope.
 
 ## Resume here
 
 1. Check the latest progress entry below, `git status -sb`, GitHub main, [live build identity](https://cozy-home-b3df0.web.app/build-info.json) and #41. The planning workspace was at `2718cd4`, **behind the live game**. Do not implement on that old tree or transplant its cached exports. Read AGENTS.md, README.md, docs/IMPLEMENTATION_RUNBOOK.md, docs/V02_DIRECTION.md and tests/web/README.md at the target revision. Preserve local work.
-2. Use main as the code baseline. Follow the latest release checkpoint in [the handoff](room-art-handoff.md). Do not repeat completed room work or apply a temporary test overlay.
+2. Use current main as the code baseline and [the latest documentation branch](https://github.com/Creative-Capivara-Games/cozy-home/tree/docs/room-release-86) for release evidence. Follow handoff checkpoint 19. Await the next authorized improvement. Do not repeat completed room work or apply a temporary test overlay.
 3. Keep this file as the handoff. For each work session update the checklist, next step, outstanding decisions and append a row with evidence. Distinguish local, PR, merged, deployed and device-accepted states. Never infer approval from a passing test. Keep technical documentation in English and player-facing text in Brazilian Portuguese.
 4. Preserve the approved room, support furniture, 240 × 180 placement bounds and v1–v4 saves. Do not create worktrees, merge changes or republish without explicit owner authorization.
 
@@ -129,8 +129,8 @@ Measurements in projected CSS pixels from the native scene. All three fields exp
 - [x] Implement the cabinet locally and verify empty and occupied movement, transfers and group validation with the protected test diff.
 - [x] Integrate #87 and sync the room candidate with main.
 - [x] Confirm the #86 preview identity and merge into main.
-- [ ] Verify the main release gate, Firebase Hosting, live identity and HTTPS results.
-- [ ] Confirm retirement of the #86 preview channel.
+- [x] Verify the main release gate, Firebase Hosting, live identity and HTTPS results.
+- [ ] Confirm retirement of the #86 preview channel. The close workflow failed to start and the preview was still accessible after HTTPS validation.
 - [x] Record owner visual approval of the furnished portrait room and its four architectural layers.
 - [ ] Review remaining assets and commercial rights separately.
 - [x] Compare the same furnished Home locally in baseline, edit, closer, overview, paint and closed-tray states at three sizes. Record visible sample points and landmarks.
@@ -167,3 +167,4 @@ Measurements in projected CSS pixels from the native scene. All three fields exp
 | 19 · Main artifact | [Build](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50674530944/job/156365942542) passed 1,160 native checks and four artifact tests. Desktop passed 35 applicable scenarios. The full checksum is in handoff checkpoint 16. | Verify mobile, the release gate and Hosting against that content. |
 | 20 · CI passed | [50674530944](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50674530944) passed build, desktop, 50 mobile scenarios and the release gate. | Automatic [Hosting](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50675768857) selected the main artifact. |
 | 21 · Published | [Publish job](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50675768857/job/156369880719) matched the CI manifest. The [live identity](https://cozy-home-b3df0.web.app/build-info.json) showed cc8f179, 50674530944, attempt 1. | HTTPS verification follows. Preview cleanup remains separate. |
+| 22 · HTTPS verified | [Hosting 50675768857](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50675768857) succeeded with eight HTTPS checks. Reconfirmed live cc8f179 and the content checksum after completion. | Preview still returned HTTP 200 on 2026-12-20 at 20:29 UTC. See handoff checkpoints 15 and 19. Await further direction. |
