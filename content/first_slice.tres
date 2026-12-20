@@ -164,6 +164,9 @@ layer = 1
 script = ExtResource("Fixture")
 item_id = &"fixed_shelf"
 pivot_position = Vector2(184, 62)
+mount_surface_id = &"wall"
+display_surface_id = &"shelf"
+blocked_landmark_ids = Array[StringName]([&"window"])
 
 [sub_resource type="Resource" id="landmark_window"]
 script = ExtResource("Landmark")
