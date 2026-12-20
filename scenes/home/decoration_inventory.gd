@@ -60,7 +60,7 @@ func _resize_tray() -> void:
 	var width := LANDSCAPE_WIDTH if _landscape else minf(382.0, _viewport.x - _margin * 2.0)
 	var height := _tray_height if _landscape else 76.0
 	if _empty.visible:
-		height = 64.0 if _landscape else 50.0
+		height = 64.0 if _landscape else 54.0
 	size = Vector2(width, height)
 	_position_in_stage()
 
