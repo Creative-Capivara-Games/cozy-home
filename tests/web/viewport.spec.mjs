@@ -5,7 +5,7 @@ import { expect } from '@playwright/test';
 import { decorationHudClip, homeLabelOptions, settingsPanelClip, tapOrClick } from './canvas-input.mjs';
 import { test } from './canvas-frames.mjs';
 import { advanceSetup, dialogueActionClip, hasDialogue } from './dialogue-fixture.mjs';
-import { hasAzulejo } from './mechanics-art-probes.mjs';
+import { hasAzulejo, withMechanicsArt } from './mechanics-art-probes.mjs';
 import { readSaveSlot, seedSaveSlots, starterItems } from './ch02-storage.mjs';
 import { hasNarrative } from './narrative-fixture.mjs';
 import { hasHomePresentation } from './room-geometry-fixture.mjs';
@@ -191,7 +191,12 @@ async function chooseOpenInventory(page, isMobile, visual) {
   if (!hasHomePresentation) return;
   const hud = decorationHudClip(page);
   await press(page, isMobile, visual, 'Inventário', hud);
-  await visual.bounds('The player collapses the eligible tray', [stageColor], { absent: [sofaColor] });
+  // The house seen through the window has a coral roof. Check for the
+  // actual sofa at both scales, including the inventory, in the same frame.
+  const view = portrait ? withMechanicsArt(visual) : visual;
+  await view.bounds('The player collapses the eligible tray', [stageColor], {
+    absent: [portrait ? '@sofa' : sofaColor],
+  });
   await press(page, isMobile, visual, 'Inventário', hud);
   await visual.bounds('The player opens the tray before changing display mode', [sofaColor],
     hasSofaArt ? { clip: () => sofaGripClip(page) } : {});

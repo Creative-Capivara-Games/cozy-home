@@ -146,7 +146,7 @@ test('the cross-character prerequisite remains locked after only one root, throu
     if (isMobile) await resumePortrait(page);
     const rotated = await visual.labels(['Casa', 'O ensaio'], ['O ensaio'], 'por');
     await tapOrClick(page, isMobile, rotated('O ensaio'));
-    await visual.labels(['Davi', 'figurinos', 'Avançar'], [], 'por');
+    await visual.labels(['Davi', 'figurinos', 'Avançar'], [], 'por', { fullFrame: true });
     // Reuse the same full rendered frame for Back's isolated action crop.
     const introduction = await visual.labels(['Voltar'], ['Voltar'], 'por', {
       clip: () => activityBackClip(page), frame: visual.lastFrame(),

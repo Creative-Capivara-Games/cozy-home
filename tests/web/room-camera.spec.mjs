@@ -241,7 +241,8 @@ test('incompatible legacy support stays byte-exact until its explicit inventory 
     await expectUntouched(page, raw);
     // Isolate the contextual action from the legacy warning and inventory names.
     const returned = await visual.labels(['Guardar no inventário'], isMobile ? [] : ['Guardar no inventário'], 'por', {
-      clip: hasHomePresentation ? { x: 11, y: 701, width: 176, height: 43 }
+      clip: portrait ? { x: 0, y: 665, width: 390, height: 96 }
+        : hasHomePresentation ? { x: 11, y: 701, width: 176, height: 43 }
         : { x: 11, y: 70, width: 176, height: 43 }, fullFrame: true,
     });
     await info.attach('legacy-item-return-action', { body: visual.lastFrame(), contentType: 'image/png' });
