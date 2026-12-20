@@ -1,5 +1,7 @@
 # Visual direction — Phase A.5
 
+> For the current illustrated portrait slice, see [Vila do Ipê v0.2](V02_DIRECTION.md). Earlier proposals below remain for historical context.
+
 Status: creative concept C (Cozy Retro Hybrid) selected by the project owner; offline/cloud pipeline replay validated; asset and team review pending. This proposal supplements ART_AUDIO_BIBLE.md; exact production standards are not frozen.
 
 ## Style

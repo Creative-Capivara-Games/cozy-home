@@ -25,6 +25,10 @@ Scope: this repository and the owner-approved issue. Do not modify other reposit
 - Keep PRs in draft until explicitly authorized for public preview; eligible non-draft PRs automatically publish after successful CI. Draft status and unlisted URLs are not access control. Never expose unapproved content (including through repository commits), credentials or secrets; use authorized secret stores. Owner performs account authorization. Report actual preview URL and identity or explicit blocker.
 - Physical-phone review and final asset approval are separate human gates. Do not claim CI, deployment, device or artistic approval without evidence.
 
+## Vila do Ipê v0.2
+
+Start with [the current direction](docs/V02_DIRECTION.md) for artwork, portrait layout, story continuity and physical dimensions. Use the repository skills [cozy-art-production](.agents/skills/cozy-art-production/SKILL.md) for creating assets, [cozy-art-review](.agents/skills/cozy-art-review/SKILL.md) for reviewing them and [cozy-story](.agents/skills/cozy-story/SKILL.md) for residents and episodes. Run `node .agents/skills/cozy-art-review/scripts/review.mjs` from the root after changing artwork. Keep [the v0.2 manifest](assets/art/v02/manifest.json) and the matching content resources in sync. Track approvals separately from technical validation.
+
 ## Assets and audio
 Read [the art/audio bible](docs/ART_AUDIO_BIBLE.md). Never ship unreviewed generated assets, copyrighted game sprites, exact character imitations or unknown-license audio. Maintain the manifest with origin, license/terms, prompt/model/version or generator/seed, dimensions, reference and approval status. Use approved generation tools only; do not assume ChatGPT image generation is available in Codex. Keep credentials outside the repository. Reject defects rather than hiding them with scaling. Prefer original synthesis for short SFX and record licensing before commercial use.
 

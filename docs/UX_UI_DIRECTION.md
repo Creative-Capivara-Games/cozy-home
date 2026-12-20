@@ -1,5 +1,7 @@
 # UX/UI and game feel — Phase A.7
 
+> For the current illustrated portrait slice, see [Vila do Ipê v0.2](V02_DIRECTION.md). Earlier proposals below remain for historical context.
+
 Status: V2 retro interface direction proposed after two static Python mockup iterations; not a functional Godot UI or final asset approval. The original mockup renderer is versioned and six static screens are reproducible; use the proposed V2 style, not an assumption that the archived renderer reproduces every V2 detail. No extra gameplay scope.
 
 ## Screens and interaction
@@ -18,3 +20,7 @@ The first playable presentation uses a bottom inventory tray in portrait and a p
 The landscape header is right-aligned and placement feedback stays above the floor at complete fit. Zoom controls stay in screen space and step the existing edit camera around the viewport center. Overview hides the editing controls and restores the previous edit camera upon exit. Selected objects have corner markers and a contextual return button. The inventory retains separate item-name and drag targets. Button labels and placeholder decoration art are provisional presentation assets for device review.
 
 Review portrait and landscape with a furnished room, an open and collapsed tray, and a selected object. Confirm that taps and drags near both overlays work as intended, the texture is legible at the smallest supported sizes, and gameplay and save state survive rotation and overview transitions.
+
+## POC interface polish
+
+The owner selected Azulejo for the presentation batch. The shared theme uses petrol blue `#23656E` for primary actions, peach `#FFD3AB` for secondary emphasis, cream `#FFFAEE` for reading surfaces and pale blue `#DDEBF5` for the Home backdrop. The static `scenes/home/azulejo.svg` is an original geometric pixel-tile motif based on the approved visual study. The tile covers the surrounding canvas, with the room and a solid inventory surface in front. The style does not change camera fit or placement geometry. Local Lucide 24 × 24 icons and upstream notices live in `assets/ui/icons`.

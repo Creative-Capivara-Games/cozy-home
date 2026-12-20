@@ -1,5 +1,7 @@
 # Backlog — Phase 0 and week-one gameplay (proposed 50 team-hours)
 
+> For the current illustrated portrait slice, see [Vila do Ipê v0.2](V02_DIRECTION.md). Earlier proposals below remain for historical context.
+
 Estimates are timeboxes, not commitments; assumes two developers and one artist with the aggregate availability in the research. Parallelize art with implementation; use clearly marked placeholders until review. No assignees or calendar dates set without team agreement.
 
 ## Phase 0 — cloud-first prerequisite

@@ -1,5 +1,7 @@
 # Art & audio bible — initial contract, pending approval
 
+> For the current illustrated portrait slice, see [Vila do Ipê v0.2](V02_DIRECTION.md). Earlier proposals below remain for historical context.
+
 ## Visual direction
 Selected style: Cozy Retro Hybrid (see VISUAL_DIRECTION.md and UX_UI_DIRECTION.md). The A.9 repository pipeline has reproduced the experimental assets; review the 42-color candidate palette and anchors in its manifest before freezing them. Replay and promotion instructions: PRODUCTION_PIPELINE.md.
 Original 2D pixel art inspired by EarthBound's everyday charm, compact forms and expressive colors; not a copy of its assets. Frontal dollhouse room, fixed furniture orientation, consistent floor/wall perspective, upper-left light and selective one-pixel outlines. Avoid pseudo-pixel art, random detail, inconsistent scale and AI artifacts.
