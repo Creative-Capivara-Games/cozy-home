@@ -82,7 +82,7 @@ The owner explicitly authorized v4 on the first successful move or storage of a 
 - A v4 `furniture` dictionary maps each changed fixture ID to either a mounted pose (surface_id, x and y on the mount) or an explicit stored flag. Missing overrides mean the authored initial state, mounted for the shelf and stored for the cabinet. Decorations keep their prior shelf-local fractions. A stored shelf supplies no surface, landmark or hit target.
 - Tap the board and then tap a wall destination, or drag the shelf. The shelf remains owned while mounted. In keeping with the existing tray, the inventory lists available items. Select the shelf to store it. Occupied storage lists the contents and requires a second action. The entire group returns in one write. Select the shelf from inventory to mount it again.
 - One-step undo applies to the most recent support mutation in the active session. It writes a new revision through the same compare-and-swap path. A later save or reload invalidates it. Undo and confirmed reset after a v4 change keep v4 so the newer backup cannot strand the profile.
-- For combined testing apply only the companion cabinet test diff over the runtime after #85. Reverse that temporary diff before committing runtime changes. Focused scenarios include `occupied shelf`, `a plant transfers`, `last object` and `small placed reward`. Test both branches independently.
+- The companion tests are included through #87. Run them directly on the integrated branch. Focused scenarios include `occupied shelf`, `a plant transfers`, `last object` and `small placed reward`. Test both branches independently.
 
 ## Cabinet in Home · implementation
 
@@ -128,7 +128,7 @@ Measurements in projected CSS pixels from the native scene. All three fields exp
 - [x] Owner approved a stored cabinet for new and existing saves without rearranging the room.
 - [x] Implement the cabinet locally and verify empty and occupied movement, transfers and group validation with the protected test diff.
 - [x] Integrate #87 and sync the room candidate with main.
-- [ ] Confirm the #86 preview identity and record the final pipeline results.
+- [x] Confirm the #86 preview identity and record the final pipeline results.
 - [x] Record owner visual approval of the furnished portrait room and its four architectural layers.
 - [ ] Review remaining assets and commercial rights separately.
 - [x] Compare the same furnished Home locally in baseline, edit, closer, overview, paint and closed-tray states at three sizes. Record visible sample points and landmarks.
@@ -160,3 +160,4 @@ Measurements in projected CSS pixels from the native scene. All three fields exp
 | 14 · Integrated portrait candidate | Runtime 9879f94 with #87 d330c42 passed all 35 applicable desktop and 50 mobile cases locally on one verified export. [Independent #87 CI](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50663536141) also passed. The temporary test diff was removed. | [Resume from checkpoint 10](room-art-handoff.md#checkpoints). Owner review, integration approval, combined CI, physical acceptance and publication are separate. |
 | 15 · Room visuals approved | Owner approved the portrait room shown at 9879f94. Master and four in-game architectural layers marked approved in the manifest. | [Resume at checkpoint 11](room-art-handoff.md#checkpoints). Physical-phone review, rights, merge and publication remain separate decisions. |
 | 16 · Firebase authorization | Owner authorized the protected integration and Firebase publication. Merged #87 at 8344223 and verified its tree against d330c42. | Check #86 on its own preview channel. Keep physical acceptance and the final merge separate. |
+| 17 · Firebase preview verified | [Open #86](https://cozy-home-b3df0--pr-86-znpckndu.web.app/) at 9f4ff72. [CI](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50671623038) passed 1,160 native, four integrity, 35 desktop and 50 mobile checks. [Hosting](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50673049682) passed eight HTTPS checks. | [Checkpoint 14](room-art-handoff.md#checkpoints) records expiry and identity. Await real-phone feedback and separate runtime merge approval. |
