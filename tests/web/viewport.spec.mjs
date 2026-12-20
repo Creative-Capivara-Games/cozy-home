@@ -194,10 +194,11 @@ async function chooseOpenInventory(page, isMobile, visual) {
   // The house seen through the window has a coral roof. Check for the
   // actual sofa at both scales, including the inventory, in the same frame.
   const view = portrait ? withMechanicsArt(visual) : visual;
-  await view.bounds('The player collapses the eligible tray', [stageColor], {
+  const collapsed = await view.bounds('The player collapses the eligible tray', [stageColor], {
     absent: [portrait ? '@sofa' : sofaColor],
   });
-  await press(page, isMobile, visual, 'Inventário', hud);
+  const reopen = await scan(visual, ['Inventário'], hud, { frame: collapsed.png });
+  await tapOrClick(page, isMobile, reopen('Inventário'));
   await visual.bounds('The player opens the tray before changing display mode', [sofaColor],
     hasSofaArt ? { clip: () => sofaGripClip(page) } : {});
 }
