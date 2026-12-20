@@ -22,7 +22,7 @@ func run(tree: SceneTree, expect: Callable) -> void:
 	if ResourceLoader.exists("res://assets/art/v02/wall.svg"):
 		_check_physical_scale()
 		await _check_paint_panel(tree)
-		await _check_furniture_supports()
+		await _check_furniture_supports(tree)
 	await _check_authoritative_writes()
 	await _check_legacy(tree)
 	await _check_camera_and_access(tree)
@@ -117,7 +117,7 @@ func _write_slot(directory: String, filename: String, raw: String) -> void:
 	file.close()
 
 
-func _check_furniture_supports() -> void:
+func _check_furniture_supports(tree: SceneTree) -> void:
 	var layout_path := "res://scripts/domain/furniture_layout.gd"
 	var layout: Variant = load(layout_path) if ResourceLoader.exists(layout_path) else null
 	var original := CATALOG.room
@@ -169,6 +169,49 @@ func _check_furniture_supports() -> void:
 				and original.landmark_rect(&"fixed_shelf") == Rect2(161, 62, 46, 12)
 				and _wire(before).placements == _wire(seed).placements and session.snapshot() == before
 				and _slots(directory) == [raw, raw], "preview leaves catalog, session and both slots intact")
+
+	if layout != null:
+		await _check_support_input(tree)
+
+
+func _check_support_input(tree: SceneTree) -> void:
+	var scene := load("res://experiments/home/shelf_preview.tscn") as PackedScene
+	_check(scene != null, "support study loads with the new layout model")
+	if scene == null:
+		return
+	var room: Variant = scene.instantiate()
+	var host := _attach(tree, room, Vector2(390, 844))
+	await _frames(tree)
+	var mouse := InputEventMouseButton.new()
+	mouse.button_index = MOUSE_BUTTON_LEFT
+	mouse.position = room.camera.view_point(Vector2(110, 74))
+	mouse.pressed = true
+	room._gui_input(mouse)
+	mouse.pressed = false
+	room._gui_input(mouse)
+	var plant := CATALOG.find_item(&"plant")
+	var figure := CATALOG.find_item(&"vintage_figure")
+	_check(room.find_item(Vector2(98.5, 65)) == plant and room.find_item(Vector2(121.5, 68)) == figure
+			and room.find_item(Vector2(172.5, 55)) == null, "mouse move updates both decorations and hit targets")
+	var touch := InputEventScreenTouch.new()
+	touch.index = 2
+	touch.position = room.camera.view_point(Vector2(110, 79))
+	touch.pressed = true
+	room._gui_input(touch)
+	var drag := InputEventScreenDrag.new()
+	drag.index = touch.index
+	drag.position = room.camera.view_point(Vector2(145, 85))
+	room._gui_input(drag)
+	_check(room.catalog.room.fixed_anchor(&"fixed_shelf").is_equal_approx(Vector2(145, 80)),
+			"touch preview preserves grab offset")
+	touch.position = drag.position
+	touch.pressed = false
+	touch.canceled = true
+	room._gui_input(touch)
+	_check(room.catalog.room.fixed_anchor(&"fixed_shelf").is_equal_approx(Vector2(110, 74))
+			and room.find_item(Vector2(98.5, 65)) == plant, "canceled group drag restores the last confirmed layout")
+	host.queue_free()
+	await _frames(tree)
 
 
 func _check_authoritative_writes() -> void:
