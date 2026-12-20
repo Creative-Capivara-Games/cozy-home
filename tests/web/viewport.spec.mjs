@@ -60,6 +60,14 @@ async function continueSavedGame(page, visual) {
   await tapOrClick(page, true, menu('Continuar'));
 }
 
+function neighborhoodClip(page) {
+  // On the smallest phone the map pin and first letter form one OCR token.
+  // Keep the entire word inside the first button, excluding the icon.
+  const field = playfield(page);
+  if (portrait && field.width === 320) return { x: field.x + 22, y: 15, width: 66, height: 27 };
+  return decorationHudClip(page);
+}
+
 function stageHeaderClip(page, depth) {
   const { width, height } = playfield(page);
   const scale = Math.min(width, height) / 360;
@@ -331,9 +339,9 @@ test('unsupported and rejected fullscreen leave Settings and Continue usable', a
     await tapOrClick(page, isMobile, controls('Fechar'));
   };
   const playFromHome = async () => {
-    await press(page, true, visual, 'Vizinhança', decorationHudClip(page));
+    await press(page, true, visual, 'Vizinhança', neighborhoodClip(page));
     await press(page, true, visual, 'Casa', stageHeaderClip(page, 90));
-    await scan(visual, ['Vizinhança'], decorationHudClip(page));
+    await scan(visual, ['Vizinhança'], neighborhoodClip(page));
   };
   await openSettings();
   await press(page, isMobile, visual, 'Tela cheia', await settingsPanelClip(page));
@@ -353,7 +361,7 @@ test('unsupported and rejected fullscreen leave Settings and Continue usable', a
   if (isMobile) await playFromHome();
   else {
     await press(page, false, visual, 'Continuar');
-    await scan(visual, ['Vizinhança'], decorationHudClip(page));
+    await scan(visual, ['Vizinhança'], neighborhoodClip(page));
   }
   expect(JSON.parse(await readSaveSlot(page))).toEqual(startingSave);
   expect(errors).toEqual([]);
@@ -394,7 +402,7 @@ async function expectMatrixState(page, errors) {
 
 async function openNeighborhood(page, visual) {
   const errors = await openSavedHome(page, true, visual);
-  await press(page, true, visual, 'Vizinhança', decorationHudClip(page));
+  await press(page, true, visual, 'Vizinhança', neighborhoodClip(page));
   return errors;
 }
 
@@ -442,7 +450,7 @@ for (const group of groups) {
     if (group.navigate) {
       await tapOrClick(page, true, settings('Fechar'));
       await continueSavedGame(page, visual);
-      await scan(visual, ['Vizinhança'], decorationHudClip(page));
+      await scan(visual, ['Vizinhança'], neighborhoodClip(page));
     }
     await expectMatrixState(page, errors);
   });
@@ -471,7 +479,7 @@ test('Neighborhood exposes its essential controls ' + matrix, async ({ page, vis
     neighborhood = await scanHub(page, visual, ['Casa', 'espetáculo', 'do lago']);
   }, sizes);
   await tapOrClick(page, true, neighborhood('Casa'));
-  await scan(visual, ['Vizinhança'], decorationHudClip(page));
+  await scan(visual, ['Vizinhança'], neighborhoodClip(page));
   await expectMatrixState(page, errors);
 });
 
