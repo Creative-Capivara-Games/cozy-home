@@ -5,7 +5,7 @@
 ## Resume here
 
 1. Check the latest progress entry below, `git status -sb`, GitHub main, [live build identity](https://cozy-home-b3df0.web.app/build-info.json) and #41. The planning workspace was at `2718cd4`, **behind the live game**. Do not implement on that old tree or transplant its cached exports. Read AGENTS.md, README.md, docs/IMPLEMENTATION_RUNBOOK.md, docs/V02_DIRECTION.md and tests/web/README.md at the target revision. Preserve local work.
-2. **Next step** — use the approved direction below. Verify the new implementation scope against #41 and current main, capture actual Home and old-save fixtures, then specify the placement and save compatibility contract before runtime work. Resolve the architectural gate for floor expansion and furniture-relative positions together. Do not ask the owner to choose B/C/D again.
+2. **Next step** — review [protected tests #85](https://github.com/Creative-Capivara-Games/cozy-home/pull/85) before integration. Resume from the latest head of `feat/home-furniture`, check the PRs and read the progress log. Prototype storage and a full round trip for an occupied shelf. Agree how to distinguish an implicit legacy shelf from an intentionally stored shelf before changing the save format. Keep the default shelf and the current normalized coordinate system until that gate. Do not ask the owner to choose B/C/D again.
 3. Keep this file as the handoff. For each work session update the checklist, next step, outstanding decisions and append a row with evidence. Distinguish local, PR, merged, deployed and device-accepted states. Never infer approval from a passing test. Keep technical documentation in English and player-facing text in Brazilian Portuguese.
 4. Resume on the feature branch with this document. The studies are reference material outside the game. Do not merge, create worktrees or publish a preview or live build without authorization.
 
@@ -69,13 +69,20 @@ At 48a84b2, `content/first_slice.tres` lists `fixed_shelf` among starters and fi
 3. Validate all affected placements together and save them in one revision. Test preview, cancel, failed writes, stale revisions, two tabs, backup recovery and reload. Require no partial updates or duplicated rewards. Agree the compatibility strategy before changing any schema or coordinates.
 4. Compare the live placement resolver, surface and item definitions, room camera, drawing order, inventory and input handlers. Prototype the shelf first, then demonstrate reuse with the cabinet. Keep protected test changes separate according to AGENTS.md.
 
+## Godot study · run independently
+
+From the project root after import, run `.tools/godot/godot --path . res://experiments/home/shelf_preview.tscn` in a graphical environment. Tap the wall or drag the shelf to move it with its plant and miniature. The cross indicates an invalid location. Releasing on an invalid target or canceling restores the last confirmed position. The scene uses an isolated sample and never loads the player profile. It does not change the game entry scene or enable shelf movement in the published build.
+
+`FurnitureLayout.preview_move` returns a room projection for the candidate or null on failure. The authored shelf fixture binds the wall mount and shelf surface. Only the pivot, landmark and surface resources need to move. The child records use the same saved fractions. In the next iteration, feed the same validation into the authoritative save transaction, reject stale writes and validate child placement against the projected surface. Include sibling clearance and access to covered supports. The initial study preserves the relative arrangement of existing children.
+
 ## Delivery checklist
 
 - [x] Confirm the published commit, current direction, issue scope, projection and placement model.
 - [x] Compare A–D in an isolated study. Check both phone proportions and controls in Chromium.
 - [x] Record owner approval of B/C/D and the inventory and support requirements.
 - [x] Demonstrate inventory and group moves in a standalone study.
-- [ ] Establish the migration fixtures and review the proposed support, storage, new-game defaults and save contracts.
+- [x] Verify occupied shelf load fixtures for v1, v2 and v3 and movement in an isolated Godot scene.
+- [ ] Extend migration coverage to intentionally stored furniture. Review storage, new-game defaults and save contracts.
 - [ ] Implement inventory placement for the shelf, then cabinet support, decoration transfers and group validation on the approved baseline. Verify both empty and occupied furniture.
 - [ ] Obtain production artwork approval separately.
 - [ ] On the approved baseline, capture actual Home in overview, edit, paint and inventory states. Record usable height, landmark visibility and legal anchors for each item. Compare the same furnished save across variants.
@@ -93,3 +100,4 @@ At 48a84b2, `content/first_slice.tres` lists `fixed_shelf` among starters and fi
 | 03 · Owner decision | Approved continuous art, full overview, closer editing and deeper floor exploration. Requested movable inventory furniture and decoration support for shelves and cabinets. | Preserve proportions and free positioning within valid regions. No fixed wall shelf requirement going forward. |
 | 04 · Inventory study | Offline moveis.html passed Chromium touch checks at 320, 390 and 1100 px widths. Tested shelf movement with miniature, invalid group rejection, transfer to cabinet, storage confirmation and undo. | Capture actual #84 or newer baseline and legacy saves, then resolve architecture. Game remains unchanged. |
 | 05 · Execution authorized | Owner approved the furniture study, requested a commit and authorized starting execution. Checked out the verified #84 main baseline on a dedicated feature branch. | Start with the shelf support model and save compatibility. No merge or deployment authorized. |
+| 06 · Native study | 8d205c9 adds a read-only room projection and a standalone Godot scene. [Test draft #85](https://github.com/Creative-Capivara-Games/cozy-home/pull/85) at 2cd36f0 passed 1,060 checks alone and 1,085 with this implementation using `./tools/build.sh test`. The combined check applied only the protected test diff temporarily. | Review the isolated PRs. Gameplay, persistent moves, cabinet, inventory and room expansion remain pending. |
