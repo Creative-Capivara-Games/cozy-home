@@ -339,7 +339,10 @@ mechanicsTest('seamless room stays fixed and blocks a covered effective anchor',
       return ['left', 'top', 'width', 'height'].every(key => box[key] === actual[key]);
     });
   // The controls are anchored in the HUD. Each input is checked against the rendered state.
-  const inventoryButton = portrait ? (await visual.labels(['Inventário'], ['Inventário'], 'por', { clip: decorationHudClip(page) }))('Inventário') : hasHomePresentation ? { x: 707, y: 36 } : overlayPoint(page, 210, 33);
+  const controls = ['Inventário', 'Ver sala'];
+  const inventoryButton = portrait
+    ? (await visual.labels(controls, controls, 'por', { clip: decorationHudClip(page) }))('Inventário')
+    : hasHomePresentation ? { x: 707, y: 36 } : overlayPoint(page, 210, 33);
   await tapOrClick(page, isMobile, inventoryButton);
   await visual.bounds('Collapsed tray keeps the wall, shelf and furniture stationary', landmarks, {
     absent: [roomFrame, lamp], matchesFrame: sameGeometry,
@@ -375,7 +378,12 @@ mechanicsTest('seamless room stays fixed and blocks a covered effective anchor',
   expect(await readState(page)).toEqual(save);
 
   if (portrait) {
-    await action(page, visual, isMobile, 'Ver sala', decorationHudClip(page));
+    // A native touch drag has no hover target. Require a unique rendered
+    // label and verify each tap through the resulting tray and room state.
+    const overview = await visual.labels(['Ver sala'], isMobile ? [] : ['Ver sala'], 'por', {
+      clip: decorationHudClip(page),
+    });
+    await tapOrClick(page, isMobile, overview('Ver sala'));
     resetExpectedCamera(page);
   } else await tapOrClick(page, isMobile, hasHomePresentation ? { x: 794, y: 36 } : target);
   await visual.bounds('Room view hides the tray while keeping the same geometry', landmarks, {
@@ -393,9 +401,10 @@ mechanicsTest('seamless room stays fixed and blocks a covered effective anchor',
   expect(moved.placements.find(entry => entry.item_id === 'sofa')).toEqual(save.placements[0]);
 
   if (portrait) {
-    // The overview button is anchored to the bottom left. Isolate the text
-    // inside its stroke on the 360 × 543 viewport, including touch releases.
-    await action(page, visual, isMobile, 'Editar sala', { x: 10, y: 500, width: 66, height: 27 });
+    const edit = await visual.labels(['Editar sala'], isMobile ? [] : ['Editar sala'], 'por', {
+      clip: { x: 10, y: 500, width: 66, height: 27 },
+    });
+    await tapOrClick(page, isMobile, edit('Editar sala'));
   } else await tapOrClick(page, isMobile, overlayPoint(page, 35, 33, true));
   await visual.bounds('Leaving room view restores the expanded tray', [lamp]);
   expect(errors).toEqual([]);
