@@ -198,7 +198,14 @@ async function sofaGripClip(page) {
 
 async function chooseOpenInventory(page, isMobile, visual) {
   if (!hasHomePresentation) return;
-  const hud = decorationHudClip(page);
+  // With the tray closed, OCR on the entire header can join the text
+  // and the adjacent eye icon. Read only the inventory button interior.
+  const field = playfield(page);
+  const scale = field.width / 390;
+  const hud = portrait ? {
+    x: field.x + Math.round(215 * scale), y: Math.round(18 * scale),
+    width: Math.round(78 * scale), height: Math.round(34 * scale),
+  } : decorationHudClip(page);
   await press(page, isMobile, visual, 'Inventário', hud);
   // The house seen through the window has a coral roof. Check for the
   // actual sofa at both scales, including the inventory, in the same frame.

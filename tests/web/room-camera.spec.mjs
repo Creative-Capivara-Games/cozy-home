@@ -1,5 +1,6 @@
 import { afterSuccessfulMutation } from './narrative-fixture.mjs';
 import { portrait, resumePortrait } from './portrait-fixture.mjs';
+import { cropScreenshot } from './screenshot-bounds.mjs';
 import { expect } from '@playwright/test';
 import { test } from './canvas-frames.mjs';
 import { getArtifactResource } from './artifact-probe.mjs';
@@ -73,7 +74,20 @@ test('portrait room starts fully framed; manual zoom and pan preserve the HUD, o
     const { png, matches: [initial] } = await expectCameraBounds(page, visual, 'Initial portrait edit fits both landmarks',
       [windowColor, horizonColor, shelfColor], { matchesFrame: initialFit });
     const labels = ['Vizinhança', 'Inventário', 'Ver sala'];
-    const hudBefore = await visual.labels(labels, [], 'por', { clip: decorationHudClip(page), frame: png });
+    // This case fixes the viewport at 390 × 844. Isolate the three text
+    // interiors so moving artwork between buttons cannot change OCR boxes.
+    const interiors = [[25, 84], [215, 78], [318, 60]].map(([x, width]) =>
+      ({ x, width, y: 18, height: 34 }));
+    const readHud = async frame => {
+      const positions = new Map();
+      for (const [index, label] of labels.entries()) {
+        const clip = portrait ? interiors[index] : decorationHudClip(page);
+        const locate = await visual.labels([label], [], 'por', { clip, frame });
+        positions.set(label, locate(label));
+      }
+      return label => positions.get(label);
+    };
+    const hudBefore = await readHud(png);
     await info.attach('camera-initial-full-fit', { body: png, contentType: 'image/png' });
     await dragEmpty(page, visual, isMobile, { x: 190, y: 390 }, { x: 275, y: 390 });
     await expectCameraBounds(page, visual, 'Dragging empty stage cannot pan the complete fit',
@@ -106,7 +120,13 @@ test('portrait room starts fully framed; manual zoom and pan preserve the HUD, o
           : w.left > zoomed.matches[0].left + 10) && w.left > 24
         && Math.abs(w.width - w.height * (portrait ? 54 / 44 : hasCameraArt ? 53 / 66 : 40 / 37)) < 4
         && w.height === zoomed.matches[0].height && h.top === zoomed.matches[1].top });
-    const hudAfter = await visual.labels(labels, [], 'por', { clip: decorationHudClip(page), frame: pan.png });
+    const hudAfter = await readHud(pan.png);
+    if (portrait) {
+      for (const [index, clip] of interiors.entries()) {
+        expect(cropScreenshot(pan.png, clip).equals(cropScreenshot(png, clip)),
+          labels[index] + ' pixels stay fixed through zoom and pan').toBe(true);
+      }
+    }
     for (const label of labels) expect(hudAfter(label)).toEqual(hudBefore(label));
     await expectUntouched(page, raw);
     await info.attach('camera-after-pan', { body: pan.png, contentType: 'image/png' });
