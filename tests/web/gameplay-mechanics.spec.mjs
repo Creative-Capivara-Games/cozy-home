@@ -46,6 +46,7 @@ const searchPoints = hasMechanicsArt
   : [[0.18, 0.48], [0.75, 0.65], [0.48, 0.77]];
 
 const runtime = path => existsSync(new URL('../../' + path, import.meta.url));
+const hasCabinet = runtime('assets/art/v02/cabinet.svg');
 const roomFirst = runtime('scenes/home/decoration_inventory.gd');
 const traySide = (page, grip) => portrait ? grip.top > logicalRoom(page).top + logicalRoom(page).height
   : hasHomePresentation ? grip.left + grip.width < logicalRoom(page).left
@@ -838,6 +839,14 @@ mechanicsTest('placing the last object keeps the empty tray compact through relo
         recordPlacement('framed_show_poster', 'wall', 0.55, 0.32, 3),
       ],
     };
+    if (hasCabinet) {
+      save.schema_version = 4;
+      save.completed_dialogue_episode_ids = [];
+      save.personalization = {};
+      save.owned_item_ids.push('cabinet');
+      save.placements[1].x = 0.69;
+      save.furniture = { cabinet: { surface_id: 'floor', x: 209 / 240, y: 28 / 53 } };
+    }
     await resumeFixture(page, visual, isMobile, save, errors);
     const { matches: [grip] } = await visual.bounds('Find the final inventory grip', [figure]);
     const shelf = roomPoint(page, shelfCenter.x, shelfCenter.y);
@@ -880,7 +889,7 @@ mechanicsTest('a small placed reward can be selected and returned to the invento
       ],
     };
     await resumeFixture(page, visual, isMobile, save, errors);
-    const { png } = await visual.bounds('Start with an empty open tray and the figurine in the room', [figureProbe]);
+    const { png } = await visual.bounds('Start with the figurine on display and its inventory slot absent', [figureProbe]);
     await recordFrame(info, 'placed-reward-before-selection', png);
     if (adaptiveTouch) {
       await tapOrClick(page, isMobile, roomPoint(page, hasRoomCamera ? 0.45 * roomSize.width : 81, hasRoomCamera ? 140 : 143));
@@ -1170,6 +1179,66 @@ mechanicsTest('occupied shelf keeps its local plant position and upgrades only o
       resetExpectedCamera(page);
       await action(page, visual, isMobile, 'Continuar');
       await visual.bounds('Reload preserves group registration', probes, { matchesFrame: atShelf(160, 78) });
+      expect(await readState(page)).toEqual(moved);
+    }
+    expect(errors).toEqual([]);
+  });
+
+mechanicsTest('a plant transfers from a shelf to a cabinet and stays mounted after reload',
+  async ({ page, visual, isMobile }, info) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const errors = [];
+    const seed = {
+      schema_version: 3, revision: 10, owned_item_ids: starterItems, completed_activity_ids: [],
+      completed_dialogue_episode_ids: [], personalization: {},
+      placements: [recordPlacement('plant', 'shelf', 0.25, 0.5, 0),
+        recordPlacement('sofa', 'floor', 0.45, 0.62, 1),
+        recordPlacement('floor_lamp', 'floor', 0.24, 0.70, 2)],
+    };
+    await resumeFixture(page, visual, isMobile, seed, errors);
+    await visual.bounds('Furnished room loads the plant on the shelf', [renderedColors.plant], {
+      matchesFrame: ([pot]) => Math.abs(pot.top + pot.height - roomPoint(page, 172.5, 66).y) < 3,
+    });
+    expect(await readSaveSlot(page)).toBe(JSON.stringify(seed));
+    if (!hasCabinet) {
+      await compactEmptyTray(page, visual, info, 'before-cabinet-starter');
+      expect(await readState(page)).toEqual(seed);
+    } else {
+      const doors = '629e90';
+      const { matches: [grip] } = await visual.bounds('Cabinet available in the inventory', [doors], {
+        matchesFrame: ([item]) => traySide(page, item),
+      });
+      await tapOrClick(page, isMobile, at(grip, 0.5, 0.5));
+      await tapOrClick(page, isMobile, roomPoint(page, 192, 152));
+      const inRoom = ([item]) => Math.abs(item.left + item.width / 2 - roomPoint(page, 192, 152).x) < 3
+        && Math.abs(item.top + item.height - roomPoint(page, 192, 143).y) < 3;
+      await visual.bounds('Cabinet doors appear at the selected floor position', [doors], { matchesFrame: inRoom });
+      await expect.poll(async () => (await readState(page)).revision).toBe(11);
+      const mounted = await readState(page);
+      expect(mounted.owned_item_ids).toEqual([...starterItems, 'cabinet']);
+      expect(mounted.schema_version).toBe(4);
+      expect(mounted.placements).toEqual(seed.placements);
+      expect(mounted.furniture.cabinet.surface_id).toBe('floor');
+      expect(mounted.furniture.cabinet.x).toBeCloseTo(192 / 240, 2);
+      expect(mounted.furniture.cabinet.y).toBeCloseTo(25 / 53, 1);
+      await tapOrClick(page, isMobile, roomPoint(page, 172, 50));
+      await visual.labels(['Guardar no inventário'], [], 'por', { clip: { x: 0, y: 665, width: 390, height: 96 } });
+      await tapOrClick(page, isMobile, roomPoint(page, 182, 118));
+      const transferred = ([item, pot]) => inRoom([item])
+        && Math.abs(pot.left + pot.width / 2 - roomPoint(page, 182, 118).x) < 3
+        && Math.abs(pot.top + pot.height - roomPoint(page, 182, 118).y) < 3;
+      const probes = [doors, renderedColors.plant];
+      const { png } = await visual.bounds('Plant stands on the cabinet', probes, { matchesFrame: transferred });
+      await recordFrame(info, 'plant-on-cabinet', png);
+      await expect.poll(async () => (await readState(page)).revision).toBe(12);
+      const moved = await readState(page);
+      expect(moved.placements).toHaveLength(3);
+      expect(moved.placements.at(-1)).toMatchObject({ item_id: 'plant', surface_id: 'cabinet_top' });
+      expect(moved.furniture).toEqual(mounted.furniture);
+      await page.reload();
+      resetExpectedCamera(page);
+      await action(page, visual, isMobile, 'Continuar');
+      await visual.bounds('Plant and cabinet reload together', probes, { matchesFrame: transferred });
       expect(await readState(page)).toEqual(moved);
     }
     expect(errors).toEqual([]);

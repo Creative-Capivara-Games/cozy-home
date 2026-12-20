@@ -23,6 +23,8 @@ func run(tree: SceneTree, expect: Callable) -> void:
 		_check_physical_scale()
 		await _check_paint_panel(tree)
 		await _check_furniture_supports(tree)
+		if CATALOG.find_item(&"cabinet") != null:
+			await _check_cabinet(tree)
 	await _check_authoritative_writes()
 	await _check_legacy(tree)
 	await _check_camera_and_access(tree)
@@ -211,7 +213,7 @@ func _check_support_save(tree: SceneTree, session: Variant, directory: String, r
 			and stored.placements.is_empty() and stored.owned_item_ids == original.owned_item_ids
 			and stored.revision == moved.revision + 1 and _slots(directory)[1] == slots[0]
 			and room.catalog.room.find_surface(&"shelf") == null
-			and home.get_node("%Slots").get_child_count() == 4, "confirmed group returns to inventory once")
+			and home.get_node("%Slots").get_child_count() == 4 + int(CATALOG.find_item(&"cabinet") != null), "confirmed group returns to inventory once")
 	var bad := stored.duplicate(true)
 	bad.placements = moved.placements
 	_check(SaveState.decode(bad, CATALOG) == null, "stored shelf cannot have floating decorations")
@@ -285,6 +287,106 @@ func _check_support_input(tree: SceneTree) -> void:
 	await _frames(tree)
 
 
+func _check_cabinet(tree: SceneTree) -> void:
+	var directory := "user://ch13-cabinet"
+	DirAccess.make_dir_recursive_absolute(directory)
+	var seed := SaveState.initial(CATALOG).encode()
+	var raw := JSON.stringify(seed)
+	_write_slot(directory, SaveRepository.CURRENT, raw)
+	_write_slot(directory, SaveRepository.BACKUP, raw)
+	var session: Variant = GameSession.new(CATALOG, SaveRepository.new(CATALOG, directory))
+	_check(await session.continue_game() == OK, "load v3 before introducing a cabinet")
+	var home: Variant = HOME.instantiate()
+	var host := _attach(tree, home, Vector2(390, 844))
+	home.present(CATALOG, session)
+	await _frames(tree)
+	var room: Variant = home.get_node("%Room")
+	var slots: Control = home.get_node("%Slots")
+	var floor_area := CATALOG.room.find_surface(&"floor")
+	var wall := CATALOG.room.find_surface(&"wall")
+	var pivot := Vector2(172, 152)
+	var cabinet := CATALOG.find_item(&"cabinet")
+	home._select_item(cabinet)
+	# Resolve in the selection frame. A wrapped status panel must not swallow
+	# the next pointer event while its hidden container is being laid out.
+	var preview: Variant = home._resolve_target(room.canvas_point(pivot))
+	home.cancel_interaction()
+	_check(slots.get_child_count() == 4 and preview.is_valid()
+			and room.catalog.room.find_surface(&"cabinet_top") == null
+			and await session.place_item(&"plant", &"cabinet_top", Vector2(0.5, 0.5)) == ERR_INVALID_PARAMETER
+			and await session.place_item(&"cabinet", &"wall", Vector2(0.5, 0.5)) == ERR_INVALID_PARAMETER
+			and _slots(directory) == [raw, raw], "cancel and invalid mounts leave v3 and both slots intact")
+	var bad := seed.duplicate(true)
+	bad.placements = [{"item_id":"plant","surface_id":"cabinet_top","room_id":"living_room","x":0.5,"y":0.5,"order":0}]
+	_check(SaveState.decode(bad, CATALOG) == null, "legacy saves cannot refer to a stored cabinet top")
+	home._select_item(cabinet)
+	_click(home, room.canvas_point(pivot))
+	await _frames(tree)
+	var mounted: Dictionary = session.snapshot()
+	_check(mounted.schema_version == 4 and mounted.owned_item_ids.count(&"cabinet") == 1
+			and mounted.revision == seed.revision + 1 and _slots(directory)[1] == raw
+			and slots.get_child_count() == 3 and room.find_item(Vector2(172, 136)) == cabinet,
+			"first cabinet placement grants exactly one piece and keeps the v3 backup")
+	_check(await session.place_item(&"plant", &"shelf", Vector2(0.25, 0.5)) == OK, "place on the mounted shelf")
+	home.present(CATALOG, session)
+	await _frames(tree)
+	_click(home, room.canvas_point(Vector2(172, 50)))
+	_click(home, room.canvas_point(Vector2(162, 118)))
+	await _frames(tree)
+	var transferred: Dictionary = session.snapshot()
+	_check(transferred.placements.size() == 1 and transferred.placements[0].surface_id == &"cabinet_top"
+			and room.find_item(Vector2(162, 106)) == CATALOG.find_item(&"plant"),
+			"two taps transfer a plant from the shelf to the cabinet")
+	var before := _slots(directory)
+	_check(await session.place_item(&"sofa", &"floor", floor_area.coordinates_at(pivot)) == ERR_INVALID_PARAMETER
+			and await session.place_item(&"fixed_shelf", &"wall", wall.coordinates_at(Vector2(162, 99))) == ERR_INVALID_PARAMETER
+			and await session.return_item(&"cabinet") == ERR_INVALID_PARAMETER
+			and _slots(directory) == before, "body and carried plant block conflicts without partial writes")
+	var destination := Vector2(102, 162)
+	_check(await session.place_item(&"cabinet", &"floor", floor_area.coordinates_at(destination)) == OK
+			and await session.continue_game() == OK
+			and _wire(session.snapshot()).placements == _wire(transferred).placements,
+			"cabinet motion and reload preserve local decoration coordinates")
+	home.present(CATALOG, session)
+	await _frames(tree)
+	_check(room.find_item(Vector2(92, 114)) == CATALOG.find_item(&"plant")
+			and room.find_item(Vector2(162, 106)) == null, "child hit area follows the cabinet after reload")
+	_check(await session.return_item(&"cabinet", true) == OK and session.snapshot().placements.is_empty()
+			and session.snapshot().owned_item_ids.count(&"cabinet") == 1, "confirmed storage returns the group once")
+	bad = session.snapshot()
+	bad.placements = transferred.placements
+	_check(SaveState.decode(bad, CATALOG) == null, "no floating decoration on an explicitly stored cabinet")
+	_check(await session.undo_furniture() == OK and await session.continue_game() == OK
+			and _wire(session.snapshot()).placements == _wire(transferred).placements, "undo restores the complete group")
+	home.present(CATALOG, session)
+	await _frames(tree)
+	_click(home, room.canvas_point(Vector2(92, 114)))
+	_click(home, room.canvas_point(Vector2(184, 66)))
+	_check(session.snapshot().placements[0].surface_id == &"shelf"
+			and await session.return_item(&"cabinet") == OK, "transfer back frees the empty cabinet")
+	_check(await session.complete_activity(&"davi_show_poster") == OK
+			and await session.complete_activity(&"nataliana_lake_creature") == OK
+			and await session.place_item(&"cabinet", &"floor", floor_area.coordinates_at(destination)) == OK
+			and await session.place_item(&"plant", &"cabinet_top", Vector2(0.28, 0.5)) == OK,
+			"remount accepts decorations while preserving earned rewards")
+	before = _slots(directory)
+	_check(not session.can_place_decoration(&"vintage_figure", &"cabinet_top", Vector2(0.28, 0.5))
+			and await session.place_item(&"vintage_figure", &"cabinet_top", Vector2(0.28, 0.5)) == ERR_INVALID_PARAMETER
+			and _slots(directory) == before, "preview and commit reject overlapping decorations")
+	_check(await session.place_item(&"vintage_figure", &"cabinet_top", Vector2(0.72, 0.5)) == OK
+			and await session.place_item(&"cabinet", &"floor", floor_area.coordinates_at(pivot)) == OK
+			and await session.continue_game() == OK and session.snapshot().placements.size() == 2
+			and session.snapshot().owned_item_ids.count(&"vintage_figure") == 1,
+			"cabinet carries both the plant and earned miniature exactly once")
+	_check(await session.start_new_game(session.replacement_token()) == OK, "start fresh with cabinet available")
+	home.present(CATALOG, session)
+	await _frames(tree)
+	_check(slots.get_child_count() == 4 and room.catalog.room.find_surface(&"cabinet_top") == null
+			and session.snapshot().schema_version == 4, "reset retains backup version and restores the stored cabinet")
+	host.queue_free()
+	await _frames(tree)
+
+
 func _check_authoritative_writes() -> void:
 	var directory := "user://ch13-writes"
 	DirAccess.make_dir_recursive_absolute(directory)
@@ -307,6 +409,8 @@ func _check_authoritative_writes() -> void:
 		var surface := CATALOG.room.find_surface(pair[1])
 		var legal: Rect2 = _resolver.legal_anchors(CATALOG.room, item, surface)
 		var requested := legal.get_center() + Vector2(0, legal.size.y * 0.12)
+		if CATALOG.find_item(&"cabinet") != null and surface.surface_id == &"shelf":
+			requested.x = 172.5 if item.item_id == &"plant" else 195.5
 		var preview: Variant = _resolver.resolve(CATALOG.room, item, requested, 0.0)
 		var prior := session.snapshot()
 		var old_raw := _slots(directory)[0]
@@ -358,9 +462,12 @@ func _check_legacy(tree: SceneTree) -> void:
 		var available: Array[String] = []
 		for slot in slots.get_children():
 			available.append(slot.get_child(1).text)
+		var expected := ["ITEM_SOFA", "ITEM_PLANT"]
+		if CATALOG.find_item(&"cabinet") != null:
+			expected.append("ITEM_CABINET")
 		_check(saved.placements.size() == 3 and room.placements.size() == 1
 				and room.placements[0].item_id == &"floor_lamp"
-				and available == ["ITEM_SOFA", "ITEM_PLANT"] and _slots(directory) == [raw, raw],
+				and available == expected and _slots(directory) == [raw, raw],
 				"invalid support and exclusive legacy anchors remain saved and owned but are available for repair")
 		_check(await session.place_item(&"sofa", &"floor", Vector2(0.5, 0.0)) == ERR_INVALID_PARAMETER
 				and _slots(directory) == [raw, raw], "same invalid legacy position cannot be newly written")
@@ -698,6 +805,7 @@ func _check_physical_scale() -> void:
 		&"sofa": [Vector2(1.60, 0.75), Vector2(2.10, 1.05)],
 		&"floor_lamp": [Vector2(0.32, 1.35), Vector2(0.65, 1.85)],
 		&"plant": [Vector2(0.30, 0.45), Vector2(0.70, 1.00)],
+		&"cabinet": [Vector2(1.10, 0.75), Vector2(1.50, 1.10)],
 		&"fixed_shelf": [Vector2(0.80, 0.12), Vector2(1.50, 0.36)],
 		&"framed_show_poster": [Vector2(0.40, 0.60), Vector2(0.85, 1.10)],
 		&"vintage_figure": [Vector2(0.12, 0.16), Vector2(0.45, 0.50)],
