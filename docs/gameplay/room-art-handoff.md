@@ -1,18 +1,67 @@
 # Portrait room art · resume here
 
-**Remote recovery.** Use `git fetch origin art/room-master test/home-cabinet` and check out the latest `art/room-master` from [GitHub](https://github.com/Creative-Capivara-Games/cozy-home/tree/art/room-master). A fresh clone can use `git switch --track origin/art/room-master`. This branch contains all prior local runtime and study commits. Protected coverage stays on `test/home-cabinet` (#87). Neither the bundle nor the previous chat is required.
-
-Work on `art/room-master` from study/home-portrait 52486cd. See [the plan](home-portrait-plan.md), AGENTS.md and both project art skills. Use `git status -sb` first. Preserve uncommitted work, and resume from the last checkpoint. A local incremental bundle in the shared workspace, `Cozy-Home-sala.bundle`, needs origin/main at bcf2d57 or a descendant. In another clone, fetch its branches with `git fetch /workspace/Cozy-Home-sala.bundle 'refs/heads/*:refs/remotes/room-handoff/*'`. Inspect the fetched art/room-master head before creating a local branch.
+**Start on [art/room-master](https://github.com/Creative-Capivara-Games/cozy-home/tree/art/room-master).** Read the last checkpoint below, then [the plan](home-portrait-plan.md), AGENTS.md and both art skills. GitHub is authoritative. No local bundle or chat history is needed. Protected coverage belongs on test/home-cabinet (#87).
 
 ## Owner direction
 
-Rebuild the room as one original illustrated reference before deriving ceiling, wall and floor. The previous stacked study has a floor break, unrelated trim, disjoint lighting and weak perspective. Avoid generic decoration and disconnected extensions. Keep repeatable production and review instructions in the project. Preserve new work locally in small commits and leave a migration path.
+Rebuild the room as one original illustrated reference before deriving ceiling, wall and floor. The previous stacked study has a floor break, unrelated trim, disjoint lighting and weak perspective. Avoid generic decoration and disconnected extensions. Keep repeatable production and review instructions in the project. Push each art milestone to art/room-master.
 
 ## Constraints and decisions
 
 * Use a single editable vector master. Keep trim, material direction, light, scale and occlusion in registration. Extract approved geometry mechanically. Test the actual phone composition with the sofa, cabinet, current HUD, and seated and standing adults on a separate proof. The evidence and the menu may show furniture. Runtime architecture must remain empty.
 * Keep 240 × 180 playable coordinates, 38 units/m, 4× density, window (19,45,46,43), floor y=127, all contact patches, zoom gestures and save versions. Extending artwork does not authorize an expanded playable floor. Wall color remains editable. No new persistence options.
-* Owner requested remote checkpoints, including draft assets, on the public repository. No new merge or Firebase preview approval. #85 is already merged and live on main bcf2d57. #86 at 7d6f41c and protected tests #87 at aa3da2a passed CI separately and remain drafts. Cabinet b87bdf4 is included on this remote branch, pending integration into #86. For combined checks on this branch apply the exact tests with `git diff bcf2d57 aa3da2a -- tests | git apply` on a clean test tree, then reverse only that temporary diff. Keep any new protected test changes separate.
+* Owner requested remote checkpoints, including draft assets, on the public repository. No new merge or Firebase preview approval. #85 is already merged and live on main bcf2d57. #86 at 7d6f41c and protected tests #87 at aa3da2a passed CI separately and remain drafts. Cabinet b87bdf4 is included on this remote branch, pending integration into #86. Use the current #87 test diff as described below. Keep any new protected test changes separate.
+
+## Reproduce the room
+
+Recover the two heads explicitly, including on a cloud checkout that tracks only main. Check for local changes first. Create the branch only if it does not already exist. For an existing branch, inspect its history against the fetched ref and preserve any local work.
+
+```sh
+git status -sb
+git fetch origin art/room-master:refs/remotes/origin/art/room-master test/home-cabinet:refs/remotes/origin/test/home-cabinet
+git switch -c art/room-master origin/art/room-master
+node art/room/derive.mjs
+node .agents/skills/cozy-art-review/scripts/review.mjs
+```
+
+Edit [portrait.svg](../../art/room/portrait.svg) in room coordinates. Inspect the entire furnished composition first. Keep the mask, architectural ink, ceiling, floor and furnishing proof in their original group order. The top edge of the playable area is at pixel 880 in the 4× master. The principal rays from the boards converge at (120, 80). The window and light are on the left. The rug starts beyond the front limit of the playable floor. There is no cut in the image there.
+
+After an intentional change, run `node art/room/derive.mjs --write`. Inspect the diff before recording any changed SHA-256 in [the manifest](../../assets/art/v02/manifest.json). Keep the two default fill colors in RoomDefinition aligned with the master. Do not paint over the neutral wall mask or bake a furnishing into an architectural layer. The ceiling sheet starts at −220, the wall at 0, and the floor at 127. The 3× menu crop includes the proof. The runtime supplies furniture from the session.
+
+Compare `build/scale.svg` (standing adult and seated adult), `build/cast.svg` and `build/finishes.svg` (default, pale and dark). The extra swatches are design proofs. Only wall and sofa colors are player preferences. Check the lamp and cabinet feet, daylight, silhouette clearance, fringe and HUD at 1× before zooming. For a repeatable in-memory Godot scene, use the [study commands](home-portrait-plan.md#portrait-comparison--furnished-room). The normal exported shell must still start at the menu.
+
+## Browser evidence
+
+These are unedited canvas captures from the local Web export of 9879f94 with the #87 tests temporarily present. The [small phone](../../art/room/proofs/room320.png) and [tall phone](../../art/room/proofs/room390.png) use emulated touch. The [desktop](../../art/room/proofs/room1280.png) uses a mouse. The desktop field is centered at 405 × 720. Its patterned margins are outside the game. No physical device has been tested.
+
+| 320 × 568 | 390 × 844 |
+| --- | --- |
+| ![Short phone](../../art/room/proofs/room320.png) | ![Tall phone](../../art/room/proofs/room390.png) |
+
+![Desktop](../../art/room/proofs/room1280.png)
+
+The sample resumes a v4 save with a shelf at its initial mount. Sofa and lamp use normalized floor points (0.45, 0.62) and (0.24, 0.70). The cabinet has a floor pivot at (192, 152) and carries the plant at (0.30, 0.50) on cabinet_top. Compare the displayed state with the unchanged save after opening. The gameplay test in #87 also moves the plant from the shelf to the cabinet and checks reload. Avoid testing on a real player profile.
+
+## Integrated validation
+
+On a clean test tree, use the protected head specified in the latest checkpoint. Inspect the diff first. Keep the test changes out of the art commit. Follow [cloud development](../CLOUD_DEVELOPMENT.md) and the [Web contract](../../tests/web/README.md) for the pinned browser, OCR and artifact environment. Run desktop then mobile on the same verified build, one worker. The local run identity below is for offline evidence only.
+
+```sh
+git diff --exit-code HEAD -- tests
+git diff bcf2d57 origin/test/home-cabinet -- tests > .tools/room-coverage.patch
+git apply --check .tools/room-coverage.patch && git apply .tools/room-coverage.patch
+./tools/build.sh all
+export WEB_COMMIT=$(git rev-parse HEAD) WEB_RUN_ID=1 WEB_RUN_ATTEMPT=1
+node tools/hosting/artifact.mjs prepare
+node --test tests/hosting/artifact.test.mjs
+node tools/hosting/artifact.mjs verify
+timeout 15m npx --no-install playwright test --project desktop
+node tools/hosting/artifact.mjs verify
+timeout 15m npx --no-install playwright test --project mobile
+node tools/hosting/artifact.mjs verify
+git apply -R .tools/room-coverage.patch
+git diff --exit-code HEAD -- tests
+```
 
 ## Checkpoints
 
@@ -21,3 +70,4 @@ Rebuild the room as one original illustrated reference before deriving ceiling, 
 3. Runtime now uses ceiling.svg, wall_mask.svg, wall.svg and floor.svg derived from e10842d. One continuous floor texture covers y=127 through 400. The old independent study layers have been retired. The study uses the normal room renderer. Use 52486cd only to inspect the previous baseline. Menu art is the center crop of the same master. Technical review passed for 26 assets. Next verify the actual rendering and adapt protected coverage in a separate branch for the full-depth floor texture and the new ceiling replacing the paper. Do not merge this checkpoint on its own.
 4. Recovered remote befd374 and inspected the master with the two reference adults and cast. Godot 4.7.2 exported Web. The in-memory study measured 25/25 sampled targets per item/surface and 9/9 per landmark in the default views at 320×568, 390×844 and the desktop field 405×720. At 1.35× the sofa drops to 17/25 and the window to 6/9. Keep zoom optional. A local Playwright proof resumed the furnished v4 sample on desktop 1280×720 and both emulated phones with the real HUD, shelf, lamp, sofa, cabinet and plant, without changing the save. Protected changes in [#87](https://github.com/Creative-Capivara-Games/cozy-home/pull/87) at 901fd4f check the new texture extents and visible architecture while retaining the old paper checks on main. Next separate base finishes, ground furniture and validate together.
 5. Added separate ceiling and board finishes. The master still owns both solid rectangles. The extractor keeps ink, perspective, light and rug in transparent SVG sheets. Godot draws the solid masks directly using RoomDefinition.ceiling_color and floor_color, avoiding two full-size textures. The existing wall paint still works through the palette. No new saved preferences. Floor shadows follow contact patches and are excluded from architecture. The master and menu use corresponding shadows in the proof group. Inspected build/finishes.svg and the furnished scale study. All 26 SVG checks and 1,160 native checks passed with the #87 diff. Next verify the final Web build.
+6. Exported 9879f94 with the exact protected diff from bcf2d57 to 901fd4f. Local `./tools/build.sh all` passed 1,160 checks. The four integrity tests and three new furnished v4 captures passed. The content checksum was `534e2ebd1424228d281602693c263a5ea2fabe715310e9ef232f91f7cdef05e8`. The shadow now meets each floor pivot. The full wall and shelf are visible at fit. The lower controls overlap part of the rug in edit mode. No placement surface was added there. See the captures above. Next record full serial browser results and the separate #87 CI result.
