@@ -212,7 +212,9 @@ func _draw() -> void:
 		if catalog.room.wall_mask:
 			draw_texture_rect(catalog.room.wall_mask, bounds, false, wall_color)
 		draw_texture_rect(background, bounds, false)
-		if catalog.room.floor_art:
+		if catalog.room.ceiling_art:
+			_draw_architecture(catalog.room)
+		elif catalog.room.floor_art:
 			draw_texture_rect(catalog.room.floor_art, bounds, false)
 	else:
 		var stage := Rect2(bounds.position - frame.position / scale_factor, size / scale_factor)
@@ -255,6 +257,17 @@ func _draw_selection_corners(area: Rect2) -> void:
 			point, point + Vector2(0, direction.y * arm)])
 		draw_polyline(line, Color("#fff1d2"), 3.0)
 		draw_polyline(line, VALID_CUE, 1.0)
+
+
+# Use the wall's camera transform for all three planes. The front edge of
+# the playable floor is inside the illustration, never a texture boundary.
+func _draw_architecture(room: RoomDefinition) -> void:
+	var upper := room.ceiling_art.get_size() / room.art_density
+	var lower := room.floor_art.get_size() / room.art_density
+	var ceiling_origin := room.bounds.position - Vector2(0, upper.y)
+	var floor_origin := Vector2(room.bounds.position.x, room.horizon_y)
+	draw_texture_rect(room.ceiling_art, Rect2(ceiling_origin, upper), false)
+	draw_texture_rect(room.floor_art, Rect2(floor_origin, lower), false)
 
 
 func _draw_placement_guides() -> void:

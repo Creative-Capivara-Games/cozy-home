@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ContentCatalog" load_steps=69 format=3]
+[gd_resource type="Resource" script_class="ContentCatalog" load_steps=70 format=3]
 
 [ext_resource type="Script" path="res://scripts/domain/content_catalog.gd" id="Catalog"]
 [ext_resource type="Script" path="res://scripts/domain/item_definition.gd" id="Item"]
@@ -40,6 +40,7 @@
 [ext_resource type="Resource" path="res://content/narrative/episodes/episode_chica_visit.tres" id="episode_chica_visit"]
 [ext_resource type="Script" path="res://scripts/domain/residence_definition.gd" id="Residence"]
 
+[ext_resource type="Texture2D" path="res://assets/art/v02/ceiling.svg" id="ceiling_layer"]
 [ext_resource type="Texture2D" path="res://assets/art/v02/floor.svg" id="floor_layer"]
 [ext_resource type="Texture2D" path="res://assets/art/v02/wall_mask.svg" id="wall_mask_layer"]
 [ext_resource type="Texture2D" path="res://assets/art/v02/sofa_mask.svg" id="sofa_mask_layer"]
@@ -219,6 +220,7 @@ bounds = Rect2(0, 0, 240, 180)
 horizon_y = 127.0
 art_density = 4
 wall_mask = ExtResource("wall_mask_layer")
+ceiling_art = ExtResource("ceiling_layer")
 floor_art = ExtResource("floor_layer")
 background = ExtResource("art_room")
 starter_item_ids = Array[StringName]([&"sofa", &"fixed_shelf", &"plant", &"floor_lamp"])

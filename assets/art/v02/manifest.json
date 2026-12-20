@@ -48,6 +48,22 @@
       "status": "draft"
     },
     {
+      "file": "ceiling.svg",
+      "role": "ceiling and pendant",
+      "density": 4,
+      "source": "art/room/portrait.svg",
+      "logical": [
+        240,
+        220
+      ],
+      "pixels": [
+        960,
+        880
+      ],
+      "sha256": "644dc9366df4ea74255c35cec695c7e038a175e29fe99a26961f918f910a88a4",
+      "status": "draft"
+    },
+    {
       "file": "davi.svg",
       "role": "portrait",
       "speaker": "davi",
@@ -155,15 +171,16 @@
       "role": "floorboards",
       "pixels": [
         960,
-        720
+        1092
       ],
       "logical": [
         240,
-        180
+        273
       ],
       "density": 4,
-      "sha256": "e0cf1e6016d90bf79c8583b472730c4aea9f85219e1a4b58fe6d217b3c45c0de",
-      "status": "draft"
+      "sha256": "cf17db9b94b926c7afc7e787b2fcccaa768a664bf239275b629d806736f2ee67",
+      "status": "draft",
+      "source": "art/room/portrait.svg"
     },
     {
       "file": "floor_lamp.svg",
@@ -232,8 +249,9 @@
         180
       ],
       "density": 3,
-      "sha256": "f8454f1617802b15d29ec327300c7a999798b6bfb777df3c9615c92ca4000d6c",
-      "status": "draft"
+      "sha256": "5c5b1868181a01643928cecb837cdc99118bffe3732f20664cb4b58137893a27",
+      "status": "draft",
+      "source": "art/room/portrait.svg"
     },
     {
       "file": "magnifier.svg",
@@ -416,8 +434,9 @@
         180
       ],
       "density": 4,
-      "sha256": "15315304fa1b37bd31eb9db2af2073fa1e9a5e32e5439c9fc227b9c8c2a5b8b3",
-      "status": "draft"
+      "sha256": "8b2ca6b54ec5ad17358c1f567bfc7e2ef21d82b9b86b22ab9f26982a91d893c1",
+      "status": "draft",
+      "source": "art/room/portrait.svg"
     },
     {
       "file": "wall_mask.svg",
@@ -431,38 +450,24 @@
         180
       ],
       "density": 4,
-      "sha256": "75420ba11abd15eb997cdcf6417bc0d28cfc45154467c42c248e47167df481d4",
-      "status": "draft"
-    },
-    {
-      "file": "ceiling_study.svg",
-      "role": "portrait study — scenery outside playable bounds",
-      "pixels": [
-        960,
-        784
-      ],
-      "logical": [
-        240,
-        196
-      ],
-      "density": 4,
-      "sha256": "8c8f0a123fd490d1bec265cd6a26f2844ddf5a2d3e6ee02e5fa38de17ca9fcf7",
-      "status": "draft"
-    },
-    {
-      "file": "foreground_study.svg",
-      "role": "portrait study — scenery outside playable bounds",
-      "pixels": [
-        960,
-        784
-      ],
-      "logical": [
-        240,
-        196
-      ],
-      "density": 4,
-      "sha256": "feb4b9a230caa74e364062e19a02ff0eaec130763681fc78b04ff496d400c78e",
-      "status": "draft"
+      "sha256": "29b6c4fb58db8c74429c921df1c250539f2ed8e439f0dbe768475b6bd69b92d7",
+      "status": "draft",
+      "source": "art/room/portrait.svg"
     }
-  ]
+  ],
+  "roomMaster": {
+    "file": "art/room/portrait.svg",
+    "sha256": "dddecb4abb4774897d32a6ac64a70318e9870b9b78b0d46d64ec5c3d202fa531",
+    "logical": [
+      240,
+      620
+    ],
+    "origin": [
+      0,
+      -220
+    ],
+    "density": 4,
+    "status": "draft",
+    "recipe": "Use the single furnished master at 38 units/m. Vanishing point (120,80), daylight from the left, floral enamel pendant and woven rug. Export registered groups with node art/room/derive.mjs --write. Preserve the empty runtime architecture."
+  }
 }

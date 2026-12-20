@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 
+import { checkRoom } from '../../../../art/room/derive.mjs';
+
+checkRoom();
 const dir = 'assets/art/v02/';
 const read = file => readFileSync(file, 'utf8');
 const manifest = JSON.parse(read(dir + 'manifest.json'));
@@ -55,13 +58,13 @@ function paint(key, color) {
   assert.deepEqual(entry(key).logical, entry(key + '_mask').logical, key);
   return mask.replaceAll('fill="white"', 'fill="' + color + '"') + layer(key);
 }
-assert.match(layer('floor'), /x="0" y="127" width="240" height="53"/);
+assert.match(layer('floor'), /x="0" y="127" width="240" height="273"/);
 assert.match(layer('wall_mask'), /x="0" y="0" width="240" height="127"/);
 assert.match(layer('wall'), /translate\(0 27\)">\s*<rect x="19" y="18" width="46" height="43"/, 'Window sill must be at y=88');
 mkdirSync('build', { recursive: true });
 const at = (x, y, body) => '<g transform="translate(' + x + ' ' + y + ')">' + body + '</g>';
 const room = [
-  paint('wall', '#ffedcb'), layer('floor'), at(161, 62, layer('fixed_shelf')),
+  paint('wall', '#ffedcb'), at(0, 127, layer('floor')), at(161, 62, layer('fixed_shelf')),
   at(175, 46, layer('vintage_figure')), at(107, 45, layer('framed_show_poster_r2')),
   at(183, 116, layer('cabinet')), at(39, 114, layer('plant')), at(155, 92, layer('floor_lamp')), at(81, 118, paint('sofa', '#ed806d')),
 ].join('');
