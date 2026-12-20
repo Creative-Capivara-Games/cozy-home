@@ -433,6 +433,36 @@
       "density": 4,
       "sha256": "75420ba11abd15eb997cdcf6417bc0d28cfc45154467c42c248e47167df481d4",
       "status": "draft"
+    },
+    {
+      "file": "ceiling_study.svg",
+      "role": "portrait study — scenery outside playable bounds",
+      "pixels": [
+        960,
+        784
+      ],
+      "logical": [
+        240,
+        196
+      ],
+      "density": 4,
+      "sha256": "8c8f0a123fd490d1bec265cd6a26f2844ddf5a2d3e6ee02e5fa38de17ca9fcf7",
+      "status": "draft"
+    },
+    {
+      "file": "foreground_study.svg",
+      "role": "portrait study — scenery outside playable bounds",
+      "pixels": [
+        960,
+        784
+      ],
+      "logical": [
+        240,
+        196
+      ],
+      "density": 4,
+      "sha256": "feb4b9a230caa74e364062e19a02ff0eaec130763681fc78b04ff496d400c78e",
+      "status": "draft"
     }
   ]
 }

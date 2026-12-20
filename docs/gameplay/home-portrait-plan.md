@@ -92,6 +92,27 @@ The cabinet is a floor-mounted fixture, 50 × 36 room units (1.32 × 0.95 m). Th
 - Resolve all poses before testing groups against each other. Reject invalid mounts, overlapping siblings, blocked landmarks and orphaned decorations. A child keeps its local fractions as the furniture moves. A transfer changes the child's surface ID and coordinates in one revision. Use the board or door to select the support independently.
 - Validate the reference plate with `node .agents/skills/cozy-art-review/scripts/review.mjs`. The illustration is a technical draft. Approval of the final art and review on a physical phone are pending.
 
+## Portrait comparison · local study
+
+Use the project Godot version after import. Open `experiments/home/portrait_study.tscn` directly with a portrait window. The sample uses Home with the same sofa, floor lamp, cabinet, plant and shelf in each view. Its repository reads and writes only its own memory. Restarting resets the session. The Web preset still selects the normal game shell.
+
+- Default B extends the ceiling and foreground at the same scale as the room. A dark threshold and a rug separate the decorative foreground from the playable floor. Neither extension is a placement surface. Both textures use 240 × 196 units at 4×, attached to the edges of the 240 × 180 scene. They use the same camera transform as the room. The two study illustrations are pending review.
+- To compare A with B and C, append `-- --baseline` or `-- --closer` to the launch command. The latter starts at 1.35×. Use the existing zoom controls and pan gestures. **Ver sala** shows the whole room and **Editar sala** restores the chosen edit view. Additional launch options are `--overview`, `--closed` and `--paint`. This comparison leaves the game's startup camera unchanged.
+- Run the measurement script without study options. It samples the center of each cell in a 5 × 5 grid over six legal anchor regions and a 3 × 3 grid over each landmark. It counts visible positions before panning. Existing objects may already occupy those positions. In paint mode it measures visibility above the panel only.
+
+```sh
+.tools/godot/godot --path . --resolution 390x844 res://experiments/home/portrait_study.tscn
+.tools/godot/godot --headless --path . --script res://experiments/home/measure_portrait.gd
+```
+
+| Portrait field | Fitted room height | Paint mode top edge | 1.35× height | Horizontal crop on each side |
+| --- | ---: | ---: | ---: | ---: |
+| 320 × 568 | 240 | 157.6 | 324 | 56 |
+| 390 × 844 | 292.5 | 275.75 | 394.9 | 68.25 |
+| 405 × 720 inside 1280 × 720 | 303.75 | 200.25 | 410.1 | 70.9 |
+
+Measurements in projected CSS pixels from the native scene. All three fields exposed 150/150 sample points at fit with the tray open, tray closed, overview and paint. At 1.35× the centered view exposed 17/25 sofa, 21/25 lamp, 21/25 floor plant and 25/25 for each of shelf plant, cabinet plant and cabinet miniature. Shelf visibility was 9/9. Window visibility fell from 9/9 to 6/9. Keep close framing optional and retain one-action overview. Review edge reach on a phone before promoting a camera change.
+
 ## Delivery checklist
 
 - [x] Confirm the published commit, current direction, issue scope, projection and placement model.
@@ -108,8 +129,10 @@ The cabinet is a floor-mounted fixture, 50 × 36 room units (1.32 × 0.95 m). Th
 - [x] Implement the cabinet locally and verify empty and occupied movement, transfers and group validation with the protected test diff.
 - [ ] Integrate #87 and update #86 after the respective approvals. Confirm the final candidate identity and run the complete pipeline again.
 - [ ] Obtain production artwork approval separately.
-- [ ] On the approved baseline, capture actual Home in overview, edit, paint and inventory states. Record usable height, landmark visibility and legal anchors for each item. Compare the same furnished save across variants.
-- [ ] Prototype B and optional C with layered ceiling and foreground, no independent stretching, clear placement cues only while editing and a compact retractable tray. Keep window, shelf and controls accessible. Use the project art skills and manifest if changing illustrations.
+- [x] Compare the same furnished Home locally in baseline, edit, closer, overview, paint and closed-tray states at three sizes. Record visible sample points and landmarks.
+- [ ] Recheck the final approved candidate on a real phone and measure usable capacity after obstacle rejection.
+- [x] Prototype B and optional C in an isolated scene with a retractable tray, uniformly scaled ceiling and foreground, and the original placement bounds.
+- [ ] Review the close crop, lower controls and visual distinction between the decorative foreground and available floor before any runtime change.
 - [ ] Before D, approve geometry and save handling separately. Changing the normalization height would silently move old items. Compare retaining the original surface mapping with an extension against explicit coordinate conversion. Prove old world positions, boundary placements and cross-boundary moves before choosing. Preserve existing IDs, colors, v1/v2/v3 loads, IndexedDB revisions, backups and conflict recovery. No write on preview or cancel.
 - [ ] Verify 320 × 568, 390 × 844, desktop 1280 × 720, browser chrome changes, safe areas and landscape prompt. Require ≥44 CSS px touch targets, mouse and touch parity, pan, pinch, edge drops, cancel, reload and recovery. Check a real phone with a furnished save. Test whether someone can place and retrieve an item without guessing which floor is usable.
 - [ ] Follow the current runbook including separate protected-test review, art review when applicable, native tests, export, artifact identity and complete sequential desktop/mobile validation. Keep one worker, 60-second scenarios and 15-minute jobs. Record candidate, evidence, exceptions, human review and deployment separately. No publishing or commits without authorization.
@@ -129,3 +152,4 @@ The cabinet is a floor-mounted fixture, 50 × 36 room units (1.32 × 0.95 m). Th
 | 09 · Approved shelf baseline | Owner approved merging #85 and supplying one cabinet to new and returning players. [Run 50636073471](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50636073471) passed through the Web gate. Verified bcf2d57 against the protected tree and synced #86 at 7d6f41c. | [Combined shelf CI](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50637470668) started. Check Hosting separately. No runtime merge. |
 | 10 · Shelf verified | Web CI passed for #86 at 7d6f41c and [main bcf2d57](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50637415964). [Hosting](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50638607463) passed publication and HTTPS checks. Live build-info matched main run 50637415964, attempt 1, checksum 110bfd934d23e0773fa68aeed82dc9d930cc09e0513f42d0782510a8998c4e8a. | Only tests landed. No shelf or cabinet movement in live. |
 | 11 · Local cabinet | [Protected #87](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50637673100) passed CI independently. Local aa3da2a on main passed 1,060 checks and the furnished browser case in both projects. Applied its exact diff temporarily over b87bdf4. Fixed a one-frame 630 px feedback panel blocking rapid input. `./tools/build.sh all` passed 1,159 checks and exported Web. Four artifact checks passed. One worker ran desktop (35 passed, 15 project skips, 5.1 min) then mobile (50 passed, 8.4 min). Reversed the temporary diff. | Combined checks are local, without a Hosting identity. Await separate approvals. No physical review. |
+| 12 · Isolated comparison | Local study/home-portrait includes the separate paint icon fix 6815059 and the illustrative camera study. 27 SVGs passed technical review. In an isolated export with the study as its entry point, captured six states at 320 × 568, 390 × 844 and desktop 1280 × 720. Rechecked the selected paint icon on all three. Native measurements above reproduced the 1.35× crop. | At this zoom the bottom controls can cover some floor and part of the window is cropped. Keep the full view available. Neither study art nor extra floor geometry has shipped. |
