@@ -173,9 +173,9 @@ function currentRoomImage(frame) {
         || intact.slice(4).filter(Boolean).length < 2) return null;
     if (pixelAt(150, 45) !== 0xffedcb || pixelAt(12, continuousRoom ? 133 : 145) !== 0xeaaa70) return null;
     if (continuousRoom) {
-      // Independently anchored ceiling, cornice and continued boards outside the play area.
-      if (pixelAt(80, -30) !== 0xb1c8b1 || pixelAt(160, -6) !== 0xaf6740
-          || pixelAt(220, 182) !== 0xeaaa70) return null;
+      // Sample solid paint away from the cornice grain and the board highlight at x=220.
+      if (pixelAt(80, -30) !== 0xb1c8b1 || pixelAt(80, -7) !== 0xaf6740
+          || pixelAt(231, 182) !== 0xeaaa70) return null;
     } else {
       const paper = [0xe9efdb, 0xfff9e6, 0xc8dcbf, 0xd4debd, 0xffcc61];
       if (!paper.includes(pixel(frame, game.x + 6, Math.round(top * 0.75)))) return null;
