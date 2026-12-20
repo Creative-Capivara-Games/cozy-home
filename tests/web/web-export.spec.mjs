@@ -1,3 +1,4 @@
+import { resumePortrait, usePackedPresentation } from './portrait-fixture.mjs';
 import { getArtifactResource } from './artifact-probe.mjs';
 import { writeFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
@@ -70,6 +71,7 @@ async function shellFlow(page, visual, isMobile, testInfo, menu, labels, timings
         onMatch: png => testInfo.attach('mobile-portrait', { body: png, contentType: 'image/png' }),
       });
       await page.setViewportSize({ width: 844, height: 390 });
+      await resumePortrait(page);
     });
   }
   const neighborhood = await measuredStep(timings, 'Find Neighborhood return control',
@@ -150,10 +152,15 @@ async function withExport(page, visual, testInfo, actions, run) {
           expect(headers['content-type'], file).toContain(type);
           expect(headers['cache-control'], file).toContain('immutable');
         }
-        const pack = await responses.get(directory + 'index.pck').body();
+        // Do not depend on Chromium retaining the full pack in its inspector cache.
+        // Browser status, MIME, caching and transfer checks above stay independent.
+        const packResponse = await getArtifactResource(page, directory + 'index.pck');
+        expect(packResponse.ok()).toBe(true);
+        const pack = await packResponse.body();
         expect(packedEntryScene(pack), 'Runtime entry scene must match build-info.json').toBe(info.scene);
         const missing = await getArtifactResource(page, directory + 'missing.wasm');
         expect(missing.status()).toBe(404);
+        usePackedPresentation(page, pack);
         const dialogue = hasPackedDialogue(pack);
         if (!process.env.HOSTING_URL) expect(dialogue, 'Packed presenter must match the checked-out runtime').toBe(hasDialogue);
         const labels = info.scene === 'shell' ? shellLabels[packedShellLocale(pack)] : null;
@@ -219,6 +226,7 @@ test('export reload restores the expected initial screen and save', async ({ pag
     const repeat = await measuredStep(timings, 'Reload and verify initial screen', async () => {
       await page.goto('/');
       await page.waitForURL('**/' + info.entrypoint);
+      if (isMobile) await resumePortrait(page);
       await visual.labels(initialLabels, labels?.missingSave ? [labels.resume] : [], labels?.language);
       return resourceStats(page);
     });

@@ -5,7 +5,7 @@ import { delayNextCapture } from './capture-stress.mjs';
 import { packedEntryScene, packedShellLocale } from '../../tools/hosting/entry-scene.mjs';
 import { homeLabelOptions, portugueseHomeLabels, tapOrClick } from './canvas-input.mjs';
 import { databaseName, readSaveSlot, seedSaveSlots, starterItems } from './ch02-storage.mjs';
-import { hasNarrative, hasPackedNarrative } from './narrative-fixture.mjs';
+import { hasPaint, hasNarrative, hasPackedNarrative } from './narrative-fixture.mjs';
 
 test.skip(Boolean(process.env.HOSTING_URL), 'Storage tests run on loopback; HTTPS checks Continue after reload');
 test.use({ locale: 'en-US' });
@@ -52,7 +52,8 @@ test('a new game persists its starter state and can continue after reload', asyn
   await visual.labels(homeLabels, [], 'por', homeLabelOptions(page, homeLabels));
   expect(delayed()).toBeGreaterThan(5_000);
   const state = JSON.parse(await readSaveSlot(page));
-  expect(state.schema_version).toBe(narrative ? 2 : 1);
+  expect(state.schema_version).toBe(hasPaint ? 3 : narrative ? 2 : 1);
+  if (hasPaint) expect(state.personalization).toEqual({});
   if (narrative) expect(state.completed_dialogue_episode_ids).toEqual([]);
   expect(Number.isSafeInteger(state.revision) && state.revision >= 1).toBe(true);
   expect([...state.owned_item_ids].sort()).toEqual([...starterItems].sort());

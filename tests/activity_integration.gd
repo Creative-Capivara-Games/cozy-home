@@ -54,7 +54,10 @@ func _check_catalog(host: Control, scene: PackedScene, expect: Callable) -> void
 	else:
 		neighborhood.populate(CATALOG.activities)
 	var cards := neighborhood.get_node("%Encounters")
-	expect.call(cards.get_child_count() == CATALOG.activities.size(), "Neighborhood renders the two characters with registered activities" if NARRATIVE.available() else "Neighborhood renders the catalog activities")
+	if NARRATIVE.has_street():
+		expect.call(cards.get_child_count() == 5, "Village presents all residences including the two playable roots")
+	else:
+		expect.call(cards.get_child_count() == CATALOG.activities.size(), "Neighborhood renders the two characters with registered activities" if NARRATIVE.available() else "Neighborhood renders the catalog activities")
 	for index in range(mini(cards.get_child_count(), CATALOG.activities.size())):
 		var button: Button = cards.get_child(index).get_node("Encounter/Activity")
 		var definition: ActivityDefinition = CATALOG.activities[index]

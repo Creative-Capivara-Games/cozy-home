@@ -1,15 +1,17 @@
+import { gameArea, portrait } from './portrait-fixture.mjs';
+import { portraitSprites, portraitTextures } from './portrait-art.mjs';
 import { existsSync } from 'node:fs';
 import { expect } from '@playwright/test';
 import { PNG } from 'playwright-core/lib/utilsBundle';
 
-const paths = [
+const paths = portrait ? portraitTextures : [
   'room/living_room.png',
   'visual_fits/sofa.png', 'visual_fits/plant.png', 'visual_fits/floor_lamp.png',
   'decoration/fixed_shelf.png', 'decoration/framed_show_poster_r2.png', 'decoration/vintage_figure_fit.png',
   'minigames/davi_poster.png', 'minigames/nataliana_room.png',
 ].map(path => 'assets/art/ch06/' + path);
 const azulejoPath = 'scenes/home/azulejo.svg';
-export const hasAzulejo = existsSync(new URL('../../' + azulejoPath, import.meta.url));
+export const hasAzulejo = !portrait && existsSync(new URL('../../' + azulejoPath, import.meta.url));
 
 export const hasMechanicsArt = paths.some(path => existsSync(new URL('../../' + path, import.meta.url)));
 
@@ -35,7 +37,7 @@ export function checkPackedMechanicsArt(pack) {
 // Independent sample positions in the accepted 2x raster. A single swatch is
 // insufficient: the room, furniture and HUD share many RGB values. Locate the
 // silhouette from the relative positions and colors of its opaque landmarks.
-const sprites = {
+const sprites = portrait ? portraitSprites : {
   sofa: { size: [136, 68], silhouette: [0, 7, 136, 68], samples: [
     [68, 13, 'a6933d'], [121, 64, 'ec590f'], [19, 64, 'ec590f'], [122, 29, 'e2c35d'],
     [74, 46, '718d3e'], [14, 34, 'ec590f'], [27, 14, 'a6933d'], [105, 12, 'a6933d'],
@@ -95,23 +97,35 @@ function matchSample(frame, color, x, y) {
   return 0;
 }
 
-function artScales(frame, size, inventory) {
-  const room = Math.min(frame.width / 480, frame.height / 360);
-  const ui = Math.min(frame.width, frame.height) / 360;
+function artScales(frame, size, inventory, zoom) {
+  const area = gameArea(frame);
+  const room = (portrait ? area.width / 960 : Math.min(frame.width / 480, frame.height / 360)) * zoom;
+  const ui = Math.min(area.width, area.height) / 360;
   const grip = ui * Math.min(32 / size[0], 34 / size[1]);
   return inventory === undefined ? [room, grip] : [inventory ? grip : room];
 }
 
-function locateSprite(frame, id, area, inventory) {
+function locateSprite(frame, id, area, inventory, zoom = 1) {
   const { size, silhouette, samples } = sprites[id];
   const [ax, ay, color] = samples[0];
   const candidates = samples.slice(1).map(([x, y, sample]) => [x - ax, y - ay, hex(sample)]);
   const wanted = hex(color);
   let best = null;
-  for (const scale of artScales(frame, size, inventory)) {
+  const game = gameArea(frame);
+  for (const scale of artScales(frame, size, inventory, zoom)) {
     for (let y = area.y; y < area.y + area.height; y++) {
       for (let x = area.x; x < area.x + area.width; x++) {
         if (pixel(frame, x, y) !== wanted) continue;
+        if (portrait) {
+          if (x < game.x || x >= game.x + game.width) continue;
+          const inTray = y > game.height - 86 * game.width / 360;
+          if (inventory === undefined && (scale < game.width / 960) !== inTray) continue;
+          // The curtain and figurine share the lagoon paint. Only the shelf
+          // can support a placed figurine. The shelf trim shares wall colors.
+          if (!inTray && (id === 'figure' || id === 'shelf')
+              && (x < game.x + game.width * 0.65 || y < game.height / 2 - game.width / 4
+                || y > game.height / 2)) continue;
+        }
         let score = 0;
         let hits = 0;
         for (const [dx, dy, sample] of candidates) {
@@ -130,20 +144,31 @@ function locateSprite(frame, id, area, inventory) {
   return best;
 }
 
-export function mechanicsSpriteBounds(png, id, clip) {
+export function mechanicsSpriteBounds(png, id, clip, zoom = 1) {
   const frame = PNG.sync.read(png);
-  return locateSprite(frame, id, clip, false);
+  return locateSprite(frame, id, clip, false, zoom);
 }
 
 function currentRoomImage(frame) {
-  const scale = Math.min(frame.width / 240, frame.height / 180);
+  const game = gameArea(frame);
+  const scale = Math.min(game.width / 240, game.height / 180);
   const width = 240 * scale;
   const height = 180 * scale;
-  const left = (frame.width - width) / 2;
+  const left = game.x + (game.width - width) / 2;
   const top = (frame.height - height) / 2;
   const xAt = x => Math.round(left + x * scale);
   const yAt = y => Math.round(top + y * scale);
   const pixelAt = (x, y) => pixel(frame, xAt(x), yAt(y));
+  if (portrait) {
+    const columns = [20, 26, 32, 38, 200, 206, 212, 218];
+    const intact = columns.map(x => pixelAt(x, 124) === 0xb46a45 && pixelAt(x, 130) === 0xeaaa70);
+    if (intact.filter(Boolean).length < 5 || intact.slice(0, 4).filter(Boolean).length < 2
+        || intact.slice(4).filter(Boolean).length < 2) return null;
+    if (pixelAt(150, 45) !== 0xffedcb || pixelAt(12, 145) !== 0xeaaa70) return null;
+    const paper = [0xe9efdb, 0xfff9e6, 0xc8dcbf, 0xd4debd, 0xffcc61];
+    if (!paper.includes(pixel(frame, game.x + 6, Math.round(top * 0.75)))) return null;
+    return { left, top, width, height, count: 1 };
+  }
   const tile = pixelAt(88, 88);
   const floor = pixelAt(220, 147);
   if ((tile >> 16) > 110 || (tile & 255) < 135 || (floor >> 16) < 170

@@ -9,6 +9,7 @@ const POSTER := &"episode_davi_poster"
 const LAKE := &"episode_natalina_lake"
 const REHEARSAL := &"episode_davi_rehearsal"
 const BROADCAST := &"episode_davi_broadcast"
+const CHICA := &"episode_chica_visit"
 const LOCKED := 0
 const AVAILABLE := 1
 const COMPLETED := 2
@@ -37,6 +38,8 @@ func run(tree: SceneTree, expect: Callable) -> void:
 	_expect = expect
 	_check_graph()
 	await _check_migration()
+	if FIXTURE.schema_version() == 3:
+		await _check_personalization()
 	await _check_slot_compatibility()
 	_check_invalid_dialogue_ids()
 	await _check_progression()
@@ -65,7 +68,23 @@ func _check_graph() -> void:
 	var npcs: Array = CATALOG.get("npcs")
 	var arcs: Array = CATALOG.get("story_arcs")
 	var episodes: Array = CATALOG.get("episodes")
-	_check(npcs.size() == 5 and arcs.size() == 3 and episodes.size() == 4, "only four approved episodes and supporting NPC identities are configured")
+	if FIXTURE.has_street():
+		_check(npcs.size() == 6 and arcs.size() == 4 and episodes.size() == 5, "Chica joins the five original residents")
+		_check(_episode(CHICA).get("activity_id") == &"" and _episode(CHICA).get("host_npc_id") == &"dona_chica", "Chica hosts a dialogue-only visit")
+		var homes: Array = CATALOG.get("residences")
+		_check(homes.size() == 5 and homes[4].resident_ids.is_empty(), "map ends at the player's home")
+		var home: Resource = homes[3]
+		var bounds: Rect2 = home.get("house_rect")
+		home.set("house_rect", Rect2(-0.1, 0, 0.1, 0.1))
+		_check(not _validation(CATALOG).is_empty(), "off-map house rejected")
+		home.set("house_rect", bounds)
+		var resident_ids: Array = home.get("resident_ids")
+		var previous: StringName = resident_ids[0]
+		resident_ids[0] = &"davi"
+		_check(not _validation(CATALOG).is_empty(), "a house needs the correct resident")
+		resident_ids[0] = previous
+	else:
+		_check(npcs.size() == 5 and arcs.size() == 3 and episodes.size() == 4, "only four approved episodes and supporting NPC identities are configured")
 	for id: StringName in [POSTER, LAKE, REHEARSAL, BROADCAST]:
 		_check(_episode(id) != null, "stable episode reference exists: " + String(id))
 	_check(_episode(POSTER).get("activity_id") == &"davi_show_poster" and _episode(LAKE).get("activity_id") == &"nataliana_lake_creature", "legacy activity IDs are backed by the two root episodes")
@@ -128,6 +147,7 @@ func _check_graph() -> void:
 
 func _fixture(lake: bool = false, dialogues: Variant = null) -> Dictionary:
 	var data := SaveState.initial(CATALOG).encode()
+	data.erase("personalization")
 	data["schema_version"] = 1 if dialogues == null else 2
 	if dialogues == null:
 		data.erase("completed_dialogue_episode_ids")
@@ -185,9 +205,11 @@ func _check_migration() -> void:
 	_check(await session.continue_game() == OK, "valid v1 Continue succeeds")
 	var snapshot := session.snapshot()
 	var upgraded := old.duplicate(true)
-	upgraded.schema_version = 2
+	upgraded.schema_version = FIXTURE.schema_version()
+	if upgraded.schema_version == 3:
+		upgraded.personalization = {}
 	upgraded.completed_dialogue_episode_ids = []
-	_check(_semantic(snapshot) == _semantic(upgraded), "v1 maps to v2 in memory preserving ownership, placement and revision")
+	_check(_semantic(snapshot) == _semantic(upgraded), "v1 upgrades in memory preserving ownership, placement and revision")
 	_check(_slots(directory) == [raw, backup], "loading v1 does not rewrite either slot")
 	_check(_status(POSTER, snapshot) == COMPLETED and _status(LAKE, snapshot) == COMPLETED, "legacy roots are derived, never double-stored")
 	_check(_status(REHEARSAL, snapshot) == AVAILABLE and _status(BROADCAST, snapshot) == AVAILABLE, "both continuations unlock from existing activity completions")
@@ -198,11 +220,69 @@ func _check_migration() -> void:
 	expected.revision += 1
 	expected.completed_dialogue_episode_ids = [String(REHEARSAL)]
 	var committed := _slots(directory)
-	_check(JSON.parse_string(committed[0]) == _semantic(expected), "first mutation is exactly v2 revision +1 with no additional reward or placement change")
+	_check(JSON.parse_string(committed[0]) == _semantic(expected), "first mutation is exactly current schema revision +1 with no additional reward or placement change")
 	_check(committed[1] == raw, "original v1 primary becomes exact previous backup")
 	var reopened := _new(directory)
-	_check(await reopened.continue_game() == OK and _semantic(reopened.snapshot()) == _semantic(expected), "mixed v2/v1 slots reload with committed progress")
+	_check(await reopened.continue_game() == OK and _semantic(reopened.snapshot()) == _semantic(expected), "mixed current/v1 slots reload with committed progress")
 	_check(await reopened.call("complete_episode", REHEARSAL, true) == ERR_ALREADY_EXISTS and _slots(directory) == committed, "dialogue replay is read-only after reload")
+
+
+func _check_personalization() -> void:
+	var palette: Script = load(FIXTURE.PALETTE)
+	_check(palette.IDS == [&"cream", &"peach", &"coral", &"honey", &"sage", &"lagoon", &"sky", &"lilac"]
+			and palette.COLORS.size() == 8, "palette has eight stable identifiers and swatches")
+	var directory := _path("personalization")
+	var old := _fixture(true, [String(REHEARSAL)])
+	var raw := JSON.stringify(old, "\t")
+	var backup := JSON.stringify(_fixture())
+	_check(_seed(directory, raw, backup), "seed v2 with dialogue, items and a placement")
+	var repository := GatedRepository.new(CATALOG, directory)
+	var game := GameSession.new(CATALOG, repository)
+	var rival := _new(directory)
+	_check(await game.continue_game() == OK and await rival.continue_game() == OK, "two sessions load v2")
+	var expected := old.duplicate(true)
+	expected.schema_version = 3
+	expected.personalization = {}
+	_check(_semantic(game.snapshot()) == _semantic(expected)
+			and palette.id_for(game.snapshot(), &"wall") == &"cream"
+			and palette.id_for(game.snapshot(), &"sofa") == &"coral", "v2 acquires default colors in memory")
+	_check(await game.call("set_color", &"wall", &"cream") == OK
+			and await game.call("set_color", &"plant", &"sky") == ERR_INVALID_PARAMETER
+			and await game.call("set_color", &"sofa", &"unknown") == ERR_INVALID_PARAMETER
+			and _slots(directory) == [raw, backup], "unchanged or invalid colors do not migrate v2")
+	repository.fail_write = true
+	_check(await game.call("set_color", &"wall", &"sage") == ERR_CANT_CREATE
+			and _semantic(game.snapshot()) == _semantic(expected) and _slots(directory) == [raw, backup],
+			"failed color commit leaves the room, revision and both slots intact")
+	repository.fail_write = false
+	expected.personalization = {"living_room": {"wall": "sage"}}
+	expected.revision += 1
+	_check(await game.call("set_color", &"wall", &"sage") == OK
+			and _semantic(game.snapshot()) == _semantic(expected) and _slots(directory)[1] == raw,
+			"first confirmed paint adopts v3, changing only color and revision with exact v2 backup")
+	var winner := _slots(directory)
+	_check(await rival.call("set_color", &"sofa", &"sky") == ERR_BUSY
+			and _semantic(rival.snapshot()) == _semantic(expected) and _slots(directory) == winner,
+			"stale color mutation adopts the winning palette without overwriting it")
+	_check(await rival.call("set_color", &"sofa", &"sky") == OK
+			and await rival.return_item(&"sofa") == OK
+			and await rival.place_item(&"sofa", &"floor", Vector2(0.5, 0.5)) == OK,
+			"explicit retry colors sofa before storing and repositioning")
+	_check(await game.continue_game() == OK and palette.color_for(game.snapshot(), &"sofa") == palette.COLORS[6]
+			and palette.color_for(game.snapshot(), &"wall") == palette.COLORS[4],
+			"both overrides survive reposition and reload")
+	var detached := game.snapshot()
+	detached.personalization.living_room.clear()
+	_check(palette.id_for(game.snapshot(), &"wall") == &"sage", "preview cannot mutate saved colors")
+	_check(await game.call("set_color", &"wall", &"cream") == OK
+			and palette.id_for(game.snapshot(), &"sofa") == &"sky"
+			and await game.call("set_color", &"sofa", &"coral") == OK
+			and game.snapshot().personalization == {}, "restoring individual colors removes only their overrides")
+	for invalid in [null, [], {"attic": {}}, {"living_room": 2}, {"living_room": {"sofa": 3}},
+			{"living_room": {"plant": "sky"}}, {"living_room": {"wall": "unknown"}}]:
+		var data := expected.duplicate(true)
+		data.personalization = invalid
+		_check(SaveState.decode(data, CATALOG) == null, "invalid v3 palette rejected: " + str(invalid))
 
 
 func _check_slot_compatibility() -> void:
@@ -211,6 +291,13 @@ func _check_slot_compatibility() -> void:
 	var future := JSON.stringify({"schema_version": 99, "future": true})
 	var cases := [[v1, v1, true], [v2, v1, true], [v2, v2, true], ["{", v1, true], ["{", v2, true],
 		[v1, v2, false], [v1, future, false], [v2, future, false], [future, v1, false], [future, v2, false], ["{", future, false]]
+	if FIXTURE.schema_version() == 3:
+		var painted := _fixture(true, [String(REHEARSAL)])
+		painted.schema_version = 3
+		painted.personalization = {"living_room": {"sofa": "lagoon"}}
+		var v3 := JSON.stringify(painted, "\t")
+		cases.append_array([[v3, v1, true], [v3, v2, true], [v3, v3, true], ["{", v3, true],
+				[v1, v3, false], [v2, v3, false], [future, v3, false], [v3, future, false]])
 	for index in cases.size():
 		var entry: Array = cases[index]
 		var directory := _path("slots-" + str(index))
@@ -250,6 +337,8 @@ func _check_progression() -> void:
 		_check(_status(first, session.snapshot()) == COMPLETED and _status(second, session.snapshot()) == AVAILABLE, "first root never excludes the other")
 		_check(_status(REHEARSAL, session.snapshot()) == (AVAILABLE if first == POSTER else LOCKED), "rehearsal needs poster, not lake")
 		_check(_status(BROADCAST, session.snapshot()) == LOCKED, "broadcast needs both roots")
+		if FIXTURE.has_street():
+			_check(_status(CHICA, session.snapshot()) == LOCKED, "Chica stays locked after either first visit")
 		_check(await session.call("complete_episode", second, false) == OK, "second root completes independently")
 		var before := session.snapshot()
 		_check(_status(REHEARSAL, before) == AVAILABLE and _status(BROADCAST, before) == AVAILABLE, "both Davi stories are independently available after roots")
@@ -260,6 +349,13 @@ func _check_progression() -> void:
 		_check(finished.get("completed_dialogue_episode_ids") == [BROADCAST, REHEARSAL], "only dialogue-only IDs are persisted")
 		var stable := _slots(directory)
 		_check(await session.call("complete_episode", BROADCAST, true) == ERR_ALREADY_EXISTS and _slots(directory) == stable, "finished cross-character replay does not write")
+		if FIXTURE.has_street():
+			_check(_status(CHICA, before) == AVAILABLE, "both challenges unlock Chica independently")
+			_check(await session.call("complete_episode", CHICA, false) == OK, "Chica visit commits")
+			var after := session.snapshot()
+			_check(_status(CHICA, after) == COMPLETED and after.owned_item_ids == before.owned_item_ids, "no extra items awarded for the introduction")
+			var bytes := _slots(directory)
+			_check(await session.call("complete_episode", CHICA, true) == ERR_ALREADY_EXISTS and _slots(directory) == bytes, "revisiting Chica preserves both save slots")
 
 
 func _check_conflict_and_failure(tree: SceneTree) -> void:
@@ -314,9 +410,24 @@ func _check_hub_and_flow(tree: SceneTree) -> void:
 	hub.call("populate", CATALOG, session.snapshot())
 	await tree.process_frame
 	var cards := hub.get_node("%Encounters")
-	_check(cards.get_child_count() == 2, "hub groups the two lead characters rather than activities")
+	if FIXTURE.has_street():
+		_check(cards.get_child_count() == 5, "five addresses on the street")
+		for width in [320, 336, 400]:
+			host.size.x = width
+			await tree.process_frame
+			await tree.process_frame
+			var last := Rect2()
+			for node in cards.get_children():
+				var card := node as Control
+				_check(not card.get_rect().intersects(last) and card.position.x >= 0 and card.get_rect().end.x <= width,
+						"no overlap or clipping of map signs at " + str(width))
+				last = card.get_rect()
+		for index in [2, 3]:
+			_check(cards.get_child(index).get_node("Encounter/Activity").disabled, "locked house cannot launch its visit")
+	else:
+		_check(cards.get_child_count() == 2, "hub groups the two lead characters rather than activities")
 	var first_card := cards.get_child(0)
-	var more := first_card.get_node("Encounter/Header/MoreStories") as Button
+	var more := first_card.get_node("Encounter/MoreStories" if FIXTURE.has_street() else "Encounter/Header/MoreStories") as Button
 	var extras := first_card.get_node("Encounter/Episodes") as Control
 	var rehearsal := extras.get_node("Episode_" + String(REHEARSAL)) as Button
 	var broadcast := extras.get_node("Episode_" + String(BROADCAST)) as Button
@@ -340,6 +451,26 @@ func _check_hub_and_flow(tree: SceneTree) -> void:
 	_check(requests.is_empty(), "cancelled episode press cannot launch")
 	DIALOGUE.activate(rehearsal)
 	_check(requests == [REHEARSAL], "one fresh release selects an episode")
+	if FIXTURE.has_street():
+		DIALOGUE.activate(more)
+		_check(not extras.visible, "folding the extra stories reveals the street")
+		var houses: Array = hub.get("_houses").values()
+		_check(houses.size() == 5, "each house illustration is interactive")
+		for index in [2, 3]:
+			var target := houses[index] as TextureButton
+			_check(not target.disabled and target.visible, "both challenges open the remaining houses")
+			target.button_down.emit()
+			target.pressed.emit()
+		_check(requests == [REHEARSAL, BROADCAST, CHICA], "house shortcuts launch Bia's shared story and Chica's introduction")
+		var home_requests: Array[bool] = []
+		hub.get_node("%ToHome").pressed.connect(func() -> void: home_requests.append(true))
+		houses[4].button_down.emit()
+		hub.get_node("Street").scroll_started.emit()
+		houses[4].pressed.emit()
+		_check(home_requests.is_empty(), "scrolling from a pressed house cancels the pending tap")
+		houses[4].button_down.emit()
+		houses[4].pressed.emit()
+		_check(home_requests == [true], "player's house returns to decoration")
 	hub.hide()
 	var flow := preload("res://scenes/activities/activity_flow.tscn").instantiate() as Control
 	flow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

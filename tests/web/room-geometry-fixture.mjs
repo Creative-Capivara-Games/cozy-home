@@ -1,3 +1,4 @@
+import { playfield } from './portrait-fixture.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 
@@ -49,18 +50,18 @@ export const items = hasRoomCamera ? {
 };
 
 const initialScales = new WeakMap();
-export function resetExpectedCamera(page) {
-  initialScales.set(page, 1);
+export function resetExpectedCamera(page, scale = 1) {
+  initialScales.set(page, scale);
 }
 
 // The app preserves relative zoom during a resize; a fresh navigation/reload
 // initializes it to the complete fit in either orientation. Existing placement scenarios never pan or zoom.
 export function logicalRoom(page, zoom=initialScales.get(page) ?? 1) {
-  const { width, height } = page.viewportSize();
+  const { width, height } = playfield(page);
   const scale = Math.min(width / roomSize.width, height / roomSize.height) * zoom;
   const w = roomSize.width * scale;
   const h = roomSize.height * scale;
-  return { left: (width - w) / 2, top: (height - h) / 2, width: w, height: h };
+  return { left: playfield(page).x + (width - w) / 2, top: (height - h) / 2, width: w, height: h };
 }
 
 export function logicalX(page, x) {
@@ -83,7 +84,7 @@ export function pointerForAnchor(page, anchor, grabOffset, itemName, mobile) {
   const target = roomPoint(page, anchor.x, anchor.y);
   const x = target.x + grabOffset.x;
   if (!mobile) return { x, y: target.y + grabOffset.y };
-  const { width, height } = page.viewportSize();
+  const { width, height } = playfield(page);
   const css = Math.min(width, height) / 360;
   const density = logicalRoom(page).height / roomSize.height;
   const item = items[itemName];

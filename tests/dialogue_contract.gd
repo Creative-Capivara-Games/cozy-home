@@ -60,7 +60,8 @@ func run(tree: SceneTree, expect: Callable) -> void:
 	var name := "Dona Natalina" if available() else "Dona Nataliana"
 	var translations := {
 		&"SHELL_NATALIANA": name,
-		&"MEMORY_LAKE_CREATURE": "Uma lembrança da história que %s contou sobre o lago." % name,
+		&"MEMORY_LAKE_CREATURE": ("Dona Natalina jurou que a dona desse assobio mora no lago. A miniatura, por enquanto, anda quieta."
+			if ResourceLoader.exists("res://assets/art/v02/wall.svg") else "Uma lembrança da história que %s contou sobre o lago." % name),
 		&"ACTIVITY_NATALIANA_INTRO": "%s quer ajuda para encontrar objetos da sua história sobre o lago." % name,
 		&"SEARCH_INSTRUCTIONS": "Encontre os três objetos na cena para ouvir a história da %s." % name,
 	}

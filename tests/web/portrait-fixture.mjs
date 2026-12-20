@@ -1,0 +1,52 @@
+import { existsSync } from 'node:fs';
+import { expect } from '@playwright/test';
+
+const marker = 'assets/art/v02/sofa.svg';
+export const portrait = existsSync(new URL('../../' + marker, import.meta.url));
+
+// Hosted previews may be verified from a different main. Select their contract
+// from the exact entry in the previously validated Godot directory.
+const packedRuntime = new WeakMap();
+export function usePackedPresentation(page, pack) {
+  let cursor = Number(pack.readBigUInt64LE(32));
+  const count = pack.readUInt32LE(cursor);
+  cursor += 4;
+  let found = false;
+  for (let i = 0; i < count; i++) {
+    const length = pack.readUInt32LE(cursor);
+    cursor += 4;
+    const path = pack.toString('utf8', cursor, cursor + length).replace(/\0+$/, '').replace(/^res:\/\//, '');
+    if (path === marker + '.import') found = true;
+    cursor += length + 36;
+  }
+  expect(cursor).toBeLessThanOrEqual(pack.length);
+  if (!process.env.HOSTING_URL) expect(found, 'Packed portrait art matches the checkout').toBe(portrait);
+  packedRuntime.set(page, found);
+}
+
+export const isPortraitGame = page => packedRuntime.get(page) ?? portrait;
+
+export function gameArea(frame, vertical = portrait) {
+  const { width, height } = frame;
+  const w = !vertical || width <= height * 0.72 ? width : Math.floor(height * 9 / 16);
+  return { x: Math.floor((width - w) / 2), y: 0, width: w, height };
+}
+
+export const playfield = page => gameArea(page.viewportSize(), isPortraitGame(page));
+
+export async function expectRotationPrompt(page) {
+  const prompt = page.locator('#cozy-rotate');
+  await expect(prompt).toBeVisible();
+  await expect(prompt).toContainText('Gire o celular para continuar');
+  await expect(page.locator('canvas')).toHaveJSProperty('inert', true);
+}
+
+// Perform the actual orientation change while a gesture is in flight, then
+// recover the same screen in portrait before releasing the old finger.
+export async function resumePortrait(page, size = { width: 390, height: 844 }) {
+  if (!isPortraitGame(page)) return;
+  await expectRotationPrompt(page);
+  await page.setViewportSize(size);
+  await expect(page.locator('#cozy-rotate')).toBeHidden();
+  await expect(page.locator('canvas')).toHaveJSProperty('inert', false);
+}
