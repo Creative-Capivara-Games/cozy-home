@@ -169,9 +169,80 @@ func _check_furniture_supports(tree: SceneTree) -> void:
 				and original.landmark_rect(&"fixed_shelf") == Rect2(161, 62, 46, 12)
 				and _wire(before).placements == _wire(seed).placements and session.snapshot() == before
 				and _slots(directory) == [raw, raw], "preview leaves catalog, session and both slots intact")
+		if SaveState.SCHEMA_VERSION >= 4:
+			await _check_support_save(tree, session, directory, raw)
 
 	if layout != null:
 		await _check_support_input(tree)
+
+
+func _check_support_save(tree: SceneTree, session: Variant, directory: String, raw: String) -> void:
+	var wall := CATALOG.room.find_surface(&"wall")
+	var original: Dictionary = session.snapshot()
+	_check(await session.place_item(&"fixed_shelf", &"wall", wall.coordinates_at(Vector2(184, 62))) == OK
+			and await session.place_item(&"fixed_shelf", &"wall", wall.coordinates_at(Vector2(35, 65))) == ERR_INVALID_PARAMETER
+			and _slots(directory) == [raw, raw], "no-op and invalid shelf moves cannot upgrade saves")
+	var home: Variant = HOME.instantiate()
+	var host := _attach(tree, home, Vector2(390, 844))
+	home.present(CATALOG, session)
+	await _frames(tree)
+	var room: Variant = home.get_node("%Room")
+	_click(home, room.canvas_point(Vector2(184, 66)))
+	await _frames(tree)
+	_click(home, room.canvas_point(Vector2(110, 74)))
+	var moved: Dictionary = session.snapshot()
+	_check(moved.schema_version == 4 and moved.revision == original.revision + 1
+			and moved.placements == original.placements and moved.owned_item_ids == original.owned_item_ids
+			and room.find_item(Vector2(98.5, 65)) == CATALOG.find_item(&"plant")
+			and _slots(directory)[1] == raw, "Home commits the first shelf move with exact legacy backup")
+	var reopened := GameSession.new(CATALOG, SaveRepository.new(CATALOG, directory))
+	_check(await reopened.continue_game() == OK and _wire(reopened.snapshot()) == _wire(moved),
+			"moved shelf survives a save round trip")
+	var slots := _slots(directory)
+	_check(await session.return_item(&"fixed_shelf") == ERR_INVALID_PARAMETER
+			and _slots(directory) == slots, "occupied shelf requires explicit group confirmation")
+	_click(home, room.canvas_point(Vector2(110, 78)))
+	await home._return_selected()
+	_check(home.get_node("HUD/ReturnItem").text == "DECOR_STORE_ALL"
+			and _slots(directory) == slots, "first storage tap only requests confirmation")
+	await home._return_selected()
+	var stored: Dictionary = session.snapshot()
+	_check(stored.schema_version == 4 and stored.furniture.fixed_shelf == {"stored": true}
+			and stored.placements.is_empty() and stored.owned_item_ids == original.owned_item_ids
+			and stored.revision == moved.revision + 1 and _slots(directory)[1] == slots[0]
+			and room.catalog.room.find_surface(&"shelf") == null
+			and home.get_node("%Slots").get_child_count() == 4, "confirmed group returns to inventory once")
+	var bad := stored.duplicate(true)
+	bad.placements = moved.placements
+	_check(SaveState.decode(bad, CATALOG) == null, "stored shelf cannot have floating decorations")
+	for invalid: Variant in [null, [], {"unknown": {"stored": true}}, {"fixed_shelf": {"stored": 1}},
+			{"fixed_shelf": {"surface_id":"wall", "x":-1, "y":0.5}}]:
+		bad = stored.duplicate(true)
+		bad.furniture = invalid
+		_check(SaveState.decode(bad, CATALOG) == null, "invalid v4 furniture rejected")
+	_check(await reopened.place_item(&"fixed_shelf", &"wall", Vector2(0.5, 0.5)) == ERR_BUSY
+			and _wire(reopened.snapshot()) == _wire(stored), "stale shelf write adopts winning stored state")
+	_check(await session.place_item(&"plant", &"shelf", Vector2(0.5, 0.5)) == ERR_INVALID_PARAMETER,
+			"stored support unavailable to new writes")
+	await home._return_selected()
+	_check(session.snapshot().placements == moved.placements
+			and session.snapshot().revision == stored.revision + 1 and not session.can_undo_furniture()
+			and room.find_item(Vector2(98.5, 65)) == CATALOG.find_item(&"plant"),
+			"undo restores the group in a new revision")
+	_check(await session.return_item(&"fixed_shelf", true) == OK and await session.continue_game() == OK
+			and session.snapshot().furniture.fixed_shelf.stored, "stored shelf remains stored after reload")
+	home.present(CATALOG, session)
+	home._select_item(CATALOG.find_item(&"fixed_shelf"))
+	await _frames(tree)
+	_click(home, room.canvas_point(Vector2(155, 68)))
+	_check(room.catalog.room.fixed_anchor(&"fixed_shelf").is_equal_approx(Vector2(155, 68))
+			and await session.place_item(&"plant", &"shelf", Vector2(0.5, 0.5)) == OK
+			and not session.can_undo_furniture(), "remount accepts decorations and invalidates stale undo")
+	_check(await session.start_new_game(session.replacement_token()) == OK
+			and await session.continue_game() == OK and session.snapshot().furniture == {},
+			"confirmed reset does not strand a v4 backup behind a lower schema")
+	host.queue_free()
+	await _frames(tree)
 
 
 func _check_support_input(tree: SceneTree) -> void:
