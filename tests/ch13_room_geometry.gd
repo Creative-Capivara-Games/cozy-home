@@ -22,6 +22,7 @@ func run(tree: SceneTree, expect: Callable) -> void:
 	if ResourceLoader.exists("res://assets/art/v02/wall.svg"):
 		_check_physical_scale()
 		await _check_paint_panel(tree)
+		await _check_furniture_supports()
 	await _check_authoritative_writes()
 	await _check_legacy(tree)
 	await _check_camera_and_access(tree)
@@ -114,6 +115,60 @@ func _write_slot(directory: String, filename: String, raw: String) -> void:
 	var file := FileAccess.open(directory.path_join(filename), FileAccess.WRITE)
 	file.store_string(raw)
 	file.close()
+
+
+func _check_furniture_supports() -> void:
+	var layout_path := "res://scripts/domain/furniture_layout.gd"
+	var layout: Variant = load(layout_path) if ResourceLoader.exists(layout_path) else null
+	var original := CATALOG.room
+	var top := original.find_surface(&"shelf")
+	var wall := original.find_surface(&"wall")
+	var coordinates := Vector2(0.25, 0.5)
+	var pivot := Vector2(184, 62)
+	var target := Vector2(110, 74)
+	var delta := target - pivot
+	for version: int in [1, 2, 3]:
+		var directory := "user://shelf-v%d" % version
+		DirAccess.make_dir_recursive_absolute(directory)
+		var seed := SaveState.initial(CATALOG).encode()
+		seed.schema_version = version
+		if version < 3:
+			seed.erase("personalization")
+		if version == 1:
+			seed.erase("completed_dialogue_episode_ids")
+		seed.placements = [{"item_id":"plant", "room_id":"living_room", "surface_id":"shelf",
+				"x":0.25, "y":0.5, "order":3}]
+		var raw := JSON.stringify(seed, "  ")
+		_write_slot(directory, SaveRepository.CURRENT, raw)
+		_write_slot(directory, SaveRepository.BACKUP, raw)
+		var session := GameSession.new(CATALOG, SaveRepository.new(CATALOG, directory))
+		var loaded := await session.continue_game()
+		var before := session.snapshot()
+		_check(loaded == OK and _wire(before).placements == _wire(seed).placements
+				and top.anchor_at(coordinates) == Vector2(172.5, 66) and _slots(directory) == [raw, raw],
+				"v%d shelf plant loads at the original anchor without writing" % version)
+		if layout == null:
+			_check(original.fixed_item_ids.has(&"fixed_shelf")
+					and await session.place_item(&"fixed_shelf", &"wall", wall.coordinates_at(target)) == ERR_INVALID_PARAMETER
+					and _slots(directory) == [raw, raw], "v%d legacy shelf remains fixed" % version)
+			continue
+		var moved: RoomDefinition = layout.preview_move(CATALOG, before.placements, &"fixed_shelf", &"wall", target)
+		_check(moved != null and moved.find_surface(&"shelf").anchor_at(coordinates) == Vector2(98.5, 78)
+				and moved.find_surface(&"shelf").contact_region() == Rect2(89, 74, 42, 8)
+				and moved.landmark_rect(&"fixed_shelf").position == Vector2(161, 62) + delta
+				and moved.fixed_anchor(&"fixed_shelf") == target,
+				"v%d moving a support translates its contact, landmark and plant together" % version)
+		for invalid: Vector2 in [Vector2(120, 12), Vector2(35, 70), Vector2(18, 60), Vector2(170, 126), Vector2.INF]:
+			_check(layout.preview_move(CATALOG, before.placements, &"fixed_shelf", &"wall", invalid) == null,
+					"reject unsafe group anchor %s" % invalid)
+		_check(layout.preview_move(CATALOG, before.placements, &"fixed_shelf", &"floor", target) == null
+				and layout.preview_move(CATALOG, before.placements, &"fixed_shelf", &"shelf", target) == null,
+				"a shelf cannot rest on the floor or on itself")
+		_check(top.region == Rect2(161, 62, 46, 8) and top.contact_region() == Rect2(163, 62, 42, 8)
+				and original.fixed_anchor(&"fixed_shelf") == pivot
+				and original.landmark_rect(&"fixed_shelf") == Rect2(161, 62, 46, 12)
+				and _wire(before).placements == _wire(seed).placements and session.snapshot() == before
+				and _slots(directory) == [raw, raw], "preview leaves catalog, session and both slots intact")
 
 
 func _check_authoritative_writes() -> void:
