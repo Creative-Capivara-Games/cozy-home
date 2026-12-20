@@ -1,3 +1,5 @@
+import { mechanicsSpriteBounds } from './mechanics-art-probes.mjs';
+import { gameArea, portrait } from './portrait-fixture.mjs';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { expect } from '@playwright/test';
@@ -7,10 +9,12 @@ import { logicalRoom } from './room-geometry-fixture.mjs';
 const roomPath = 'assets/art/ch06/room/living_room.png';
 const sofaPath = 'assets/art/ch06/visual_fits/sofa.png';
 const shelfPath = 'assets/art/ch06/decoration/fixed_shelf.png';
-const texturePaths = [roomPath, sofaPath, shelfPath];
+const texturePaths = portrait
+  ? ['wall', 'wall_mask', 'floor', 'sofa', 'sofa_mask', 'fixed_shelf'].map(name => 'assets/art/v02/' + name + '.svg')
+  : [roomPath, sofaPath, shelfPath];
 const hasAzulejo = existsSync(new URL('../../scenes/home/azulejo.svg', import.meta.url));
 
-export const hasCameraArt = existsSync(new URL('../../' + roomPath, import.meta.url));
+export const hasCameraArt = portrait || existsSync(new URL('../../' + roomPath, import.meta.url));
 
 export function assertPackedCameraArt(pack) {
   let cursor = Number(pack.readBigUInt64LE(32));
@@ -51,10 +55,13 @@ const blueTile = (r, g, b) => r < 115 && g > r + 18 && b > g + 5 && b > 100;
 const floorSeam = (r, g, b) => r >= 30 && r < 90 && g > 15 && g < 50 && b > 10 && b < 50;
 // Screen antialiasing between the petrol button and its peach focus ring
 // makes muted teal pixels. The authored window corners are warmer.
-const windowFrame = (r, g, b) => r < 126 && g >= r + 13 && g >= b + 5
+const windowFrame = portrait ? (r, g, b) => r === 85 && g === 170 && b === 162
+  : (r, g, b) => r < 126 && g >= r + 13 && g >= b + 5
   && (!hasAzulejo || (b < 86 && g >= b + 12));
-const shelfPaint = (r, g, b) => r === 205 && g === 65 && b === 18;
-const sofaPaint = (r, g, b) => r === 166 && g === 147 && b === 61;
+const wood = (r, g, b) => r === 180 && g === 106 && b === 69;
+const shelfPaint = portrait ? wood : (r, g, b) => r === 205 && g === 65 && b === 18;
+const sofaPaint = portrait ? (r, g, b) => r === 237 && g === 128 && b === 109
+  : (r, g, b) => r === 166 && g === 147 && b === 61;
 
 function strongestRow(image, start, predicate) {
   const { width, height } = image;
@@ -68,12 +75,23 @@ function strongestRow(image, start, predicate) {
 
 export function cameraArtBounds(png, fit, probes) {
   const image = PNG.sync.read(png);
-  const minimumRoomWidth = Math.min(image.width, image.height * 4 / 3);
+  const game = gameArea(image);
+  const minimumRoomWidth = Math.min(game.width, game.height * 4 / 3);
   // The blue tiles near raster row 184 form a stronger horizontal band than
   // the window glass. The continuous dark seam at row 253 occurs beneath it.
-  const tiles = strongestRow(image, 0, blueTile);
-  const seam = tiles.count >= minimumRoomWidth * 0.35
+  // The new baseboard spans the wall immediately above the floor. Find
+  // the last continuous row of its own ink, independent of the camera zoom.
+  const tiles = portrait ? strongestRow(image, Math.floor(image.height / 2), wood)
+    : strongestRow(image, 0, blueTile);
+  let seam = portrait ? tiles : tiles.count >= minimumRoomWidth * 0.35
     ? strongestRow(image, tiles.top + 1, floorSeam) : { count: 0 };
+  if (portrait && tiles.count) {
+    for (let y = tiles.top + 1; y < image.height; y++) {
+      const row = screenBounds(image, { left: game.x, right: game.x + game.width, top: y, bottom: y + 1 }, wood);
+      if (row.count < minimumRoomWidth * 0.60) break;
+      seam = row;
+    }
+  }
   const hasSeam = seam.count >= minimumRoomWidth * 0.60;
   const skin = {};
   if (hasSeam) {
@@ -95,13 +113,17 @@ export function cameraArtBounds(png, fit, probes) {
   // The sofa marker is also on the plant. Limit inventory detection to the
   // first grip, and check the whole fitted room separately for an illegal sofa.
   if (probes.includes('sofa') || probes.includes('sofaInRoom')) {
-    const portrait = image.width < image.height;
-    const uiScale = Math.min(image.width, image.height) / 360;
-    const inventory = portrait
-      ? { left: 0, right: 68 * uiScale, top: image.height - 85 * uiScale, bottom: image.height }
+    const bottomTray = game.width < game.height;
+    const uiScale = Math.min(game.width, game.height) / 360;
+    const inventory = bottomTray
+      ? { left: game.x, right: game.x + 68 * uiScale, top: image.height - 85 * uiScale, bottom: image.height }
       : { left: 0, right: 70 * uiScale, top: 64 * uiScale, bottom: 129 * uiScale };
     skin.sofa = screenBounds(image, inventory, sofaPaint);
-    skin.sofaInRoom = screenBounds(image, {
+    // A coral roof is visible through the window. Match the upholstery,
+    // feet and cushions together when checking for an unintended placement.
+    skin.sofaInRoom = portrait ? mechanicsSpriteBounds(png, 'sofa', {
+      x: Math.floor(fit.left), y: Math.floor(fit.top), width: Math.ceil(fit.width), height: Math.ceil(fit.height),
+    }) : screenBounds(image, {
       left: fit.left, right: fit.left + fit.width, top: fit.top, bottom: fit.top + fit.height,
     }, sofaPaint);
   }
@@ -137,6 +159,18 @@ export function expectCameraBounds(page, visual, name, probes, options = {}) {
 // its exact room projection rather than testing the authored PNG on disk.
 export function cameraArtFullFit(page, window, horizon, shelf) {
   const fit = logicalRoom(page);
+  if (portrait) {
+    const scale = fit.width / 240;
+    return Math.abs(window.left - (fit.left + 15 * scale)) < 3
+      && Math.abs(window.top - (fit.top + 41 * scale)) < 3
+      && Math.abs(window.width - 54 * scale) < 4
+      && Math.abs(window.height - 44 * scale) < 4
+      && Math.abs(horizon.top - (fit.top + 126 * scale)) < 3
+      && Math.abs(horizon.left - fit.left) < 2
+      && Math.abs(horizon.width - fit.width) < 3
+      && (!shelf || (Math.abs(shelf.left - (fit.left + 162 * scale)) < 4
+        && Math.abs(shelf.width - 44 * scale) < 5));
+  }
   const scale = fit.width / 480;
   return Math.abs(window.left - (fit.left + 58 * scale)) < 3
     && Math.abs(window.top - (fit.top + 48 * scale)) < 4

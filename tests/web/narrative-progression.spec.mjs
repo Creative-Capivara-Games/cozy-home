@@ -1,9 +1,10 @@
+import { playfield, portrait, resumePortrait } from './portrait-fixture.mjs';
 import { expect } from '@playwright/test';
 import { getArtifactResource } from './artifact-probe.mjs';
 import { test } from './canvas-frames.mjs';
 import { decorationHudClip, tapOrClick } from './canvas-input.mjs';
 import { readSaveSlot, seedSaveSlots, starterItems } from './ch02-storage.mjs';
-import { hasNarrative, hasPackedNarrative } from './narrative-fixture.mjs';
+import { afterSuccessfulMutation, hasNarrative, hasPackedNarrative } from './narrative-fixture.mjs';
 import { packedEntryScene } from '../../tools/hosting/entry-scene.mjs';
 
 test.skip(Boolean(process.env.HOSTING_URL) || !hasNarrative,
@@ -59,16 +60,16 @@ async function expand(page, visual, isMobile) {
 // card cannot obscure the full OCR phrase; retain the real action probe and
 // whole-frame attachment from that observation.
 function stageHeaderClip(page, depth) {
-  const { width, height } = page.viewportSize();
+  const { width, height } = playfield(page);
   const scale = Math.min(width, height) / 360;
   const stageWidth = Math.min(width, Math.ceil(660 * scale));
   const y = Math.max(0, Math.floor((height - 736 * scale) / 2));
-  return { x: Math.floor((width - stageWidth) / 2), y,
+  return { x: playfield(page).x + Math.floor((width - stageWidth) / 2), y,
     width: stageWidth, height: Math.min(height - y, Math.ceil(depth * scale)) };
 }
 
 function activityBackClip(page) {
-  const { width, height } = page.viewportSize();
+  const { width, height } = playfield(page);
   const scale = Math.min(width, height) / 360;
   const stage = stageHeaderClip(page, 90);
   return { x: stage.x + Math.round(20 * scale), y: stage.y + Math.round(19 * scale),
@@ -76,10 +77,18 @@ function activityBackClip(page) {
 }
 
 async function completeRehearsal(page, visual, isMobile) {
-  await action(page, visual, isMobile, 'Avançar', ['Davi', 'figurinos', 'Avançar']);
-  await action(page, visual, isMobile, 'Avançar', ['Tita', 'Fantasia', 'Avançar']);
-  await action(page, visual, isMobile, 'Avançar', ['Roberto', 'refrão', 'Avançar']);
-  await action(page, visual, isMobile, 'Concluir', ['Davi', 'começo', 'Concluir']);
+  // The full speech panel, including speaker and action, occupies the bottom
+  // of the illustrated stage. Exclude the unrelated poster and header above.
+  const area = playfield(page);
+  const scale = area.width / 360;
+  const height = Math.ceil(260 * scale);
+  const inset = Math.floor(26 * scale);
+  const clip = portrait ? { x: area.x + inset, y: area.height - Math.ceil(20 * scale) - height,
+    width: area.width - 2 * inset, height } : undefined;
+  await action(page, visual, isMobile, 'Avançar', ['Davi', 'figurinos', 'Avançar'], clip);
+  await action(page, visual, isMobile, 'Avançar', ['Tita', 'Fantasia', 'Avançar'], clip);
+  await action(page, visual, isMobile, 'Avançar', ['Roberto', 'refrão', 'Avançar'], clip);
+  await action(page, visual, isMobile, 'Concluir', ['Davi', 'começo', 'Concluir'], clip);
 }
 
 test('a legacy v1 save unlocks Davi’s two stories and migrates only on explicit dialogue completion',
@@ -97,7 +106,7 @@ test('a legacy v1 save unlocks Davi’s two stories and migrates only on explici
       return committed.revision;
     }).toBe(saved.revision + 1);
     expect(committed).toEqual({
-      ...saved, schema_version: 2, revision: saved.revision + 1, completed_dialogue_episode_ids: [rehearsal],
+      ...afterSuccessfulMutation(saved), revision: saved.revision + 1, completed_dialogue_episode_ids: [rehearsal],
     });
     expect(await readSaveSlot(page, 'backup')).toBe(body);
     await info.attach('dialogue-commit', { body: visual.lastFrame(), contentType: 'image/png' });
@@ -134,9 +143,10 @@ test('the cross-character prerequisite remains locked after only one root, throu
     expect(await readSlots(page)).toEqual([body, body]);
     if (isMobile) await page.setViewportSize({ width: 844, height: 390 });
     else await page.setViewportSize({ width: 1040, height: 640 });
+    if (isMobile) await resumePortrait(page);
     const rotated = await visual.labels(['Casa', 'O ensaio'], ['O ensaio'], 'por');
     await tapOrClick(page, isMobile, rotated('O ensaio'));
-    await visual.labels(['Davi', 'figurinos', 'Avançar'], [], 'por');
+    await visual.labels(['Davi', 'figurinos', 'Avançar'], [], 'por', { fullFrame: true });
     // Reuse the same full rendered frame for Back's isolated action crop.
     const introduction = await visual.labels(['Voltar'], ['Voltar'], 'por', {
       clip: () => activityBackClip(page), frame: visual.lastFrame(),

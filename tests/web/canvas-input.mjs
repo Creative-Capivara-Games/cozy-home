@@ -1,3 +1,5 @@
+import { playfield, isPortraitGame } from './portrait-fixture.mjs';
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { expect } from '@playwright/test';
 import { PNG } from 'playwright-core/lib/utilsBundle';
@@ -8,7 +10,12 @@ function normalize(text) {
     .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 
-function scanLabels(png, labels, language, mode, exact) {
+// Rotating the phone often reproduces identical button crops. Reuse only
+// Tesseract's words for byte-identical OCR inputs in this worker. Capture,
+// label matching, coordinates and interaction checks still run on every frame.
+const recognized = new Map();
+
+function readWords(png, language, mode) {
   const ocr = spawnSync('tesseract', ['stdin', 'stdout', '-l', language, '--psm', mode, 'tsv'], {
     input: png, env: { ...process.env, OMP_THREAD_LIMIT: '1' }, encoding: 'utf8', timeout: 5_000,
   });
@@ -25,6 +32,22 @@ function scanLabels(png, labels, language, mode, exact) {
     lines.set(key, line);
   }
 
+  return lines;
+}
+
+function scanLabels(png, labels, language, mode, exact, recordOcr) {
+  const key = language + '/' + mode + '/' + createHash('sha256').update(png).digest('hex');
+  let lines = recognized.get(key);
+  if (!lines) {
+    const start = performance.now();
+    try {
+      lines = readWords(png, language, mode);
+    } finally {
+      recordOcr(Math.round(performance.now() - start));
+    }
+    if (recognized.size >= 256) recognized.delete(recognized.keys().next().value);
+    recognized.set(key, lines);
+  }
   const matches = new Map(labels.map(label => [label, []]));
   for (const line of lines.values()) {
     const words = line.flatMap(box => box.label.split(' ').map(label => ({ ...box, label })));
@@ -42,6 +65,20 @@ function scanLabels(png, labels, language, mode, exact) {
   return matches;
 }
 
+// Small type over detailed artwork benefits from a second reading at 2x.
+// Only transform the OCR input. Keep all target coordinates in CSS pixels.
+function doubleSize(png) {
+  const { width, height, data } = PNG.sync.read(png);
+  const result = new PNG({ width: width * 2, height: height * 2 });
+  for (let y = 0; y < result.height; y++) {
+    for (let x = 0; x < result.width; x++) {
+      const source = 4 * ((y >> 1) * width + (x >> 1));
+      result.data.writeUInt32LE(data.readUInt32LE(source), 4 * (y * result.width + x));
+    }
+  }
+  return PNG.sync.write(result);
+}
+
 // Sparse OCR can omit compact controls or light text beside detailed room art.
 // Read the interiors of exact Azulejo button fills without changing coordinates.
 function azulejoActionInteriors(png, viewport) {
@@ -55,6 +92,7 @@ function azulejoActionInteriors(png, viewport) {
     const fill = (data[offset] << 16) | (data[offset + 1] << 8) | data[offset + 2];
     if (petrol.has(fill)) mask[i] = 1;
     else if (light.has(fill)) mask[i] = 2;
+    else if (fill === 0xfffaeb) mask[i] = 3; // Village sign including its portrait header.
   }
   const areas = [];
   for (let start = 0; start < mask.length; start++) {
@@ -77,6 +115,15 @@ function azulejoActionInteriors(png, viewport) {
         pending.push(neighbor);
       }
     }
+    if (kind === 3) {
+      // Read the sign header independently from the illustration and visit button.
+      if (right - left < 130 * uiScale || bottom - top < 60 * uiScale) continue;
+      const x = left + Math.round(42 * uiScale);
+      const y = top + Math.round(4 * uiScale);
+      const area = { x, y, width: right - x - 5, height: Math.round(32 * uiScale) };
+      areas.push({ x, y, scale: 2, compact: false, png: doubleSize(cropScreenshot(png, area)) });
+      continue;
+    }
     if (right - left < 36 || bottom - top < 12 || bottom - top > 110) continue;
     const scale = bottom - top < 32 ? 3 : bottom - top < 38 ? 2 : 1;
     const pad = 8 * scale;
@@ -96,7 +143,7 @@ function azulejoActionInteriors(png, viewport) {
     }
     const iconSpace = Math.round((viewport.width < 350 ? 12 : 15) * uiScale) * scale;
     areas.push({ x: x - pad / scale, y: y - pad / scale, scale, iconSpace: pad + iconSpace,
-      compact: sampleHeight / (scale * uiScale) < 44,
+      primary: kind === 1, compact: sampleHeight / (scale * uiScale) < 44,
       width: interior.width, height: interior.height, png: PNG.sync.write(interior) });
   }
   return areas;
@@ -109,15 +156,15 @@ export function portugueseHomeLabels(pack) {
 }
 
 export function decorationHudClip(page) {
-  const { width, height } = page.viewportSize();
+  const { width, height } = playfield(page);
   const scale = Math.min(width, height) / 360;
-  return { x: 0, y: Math.floor(16 * scale), width, height: Math.ceil(33 * scale) };
+  return { x: playfield(page).x, y: Math.floor(16 * scale), width, height: Math.ceil(33 * scale) };
 }
 
 export function homeLabelOptions(page, labels) {
   if (labels[0] !== 'Ver sala') return {};
   const clip = decorationHudClip(page);
-  const { width, height } = page.viewportSize();
+  const { width, height } = playfield(page);
   const scale = Math.min(width, height) / 360;
   const widthOfHud = Math.floor(331 * scale);
   const left = Math.floor(8 * scale);
@@ -155,30 +202,37 @@ export async function canvasLabels(page, { capture, observe, recordOcr }, labels
   { clip, inset, onMatch, exact = false, fullFrame = false, frame } = {}) {
   const canvas = page.locator('canvas');
   const deadline = performance.now() + 20_000;
-  const scan = (png, words, mode) => {
-    const start = performance.now();
-    try {
-      return scanLabels(png, words, language, mode, exact);
-    } finally {
-      recordOcr(Math.round(performance.now() - start));
-    }
-  };
+  const scan = (png, words, mode) => scanLabels(png, words, language, mode, exact, recordOcr);
   // The generated Godot loader removes its overlay once the game starts.
   await expect(page.locator('#status')).toHaveCount(0, { timeout: 20_000 });
   let matches;
   let matchedImage;
   await observe('Expected visible canvas labels and unambiguous actions', deadline, async () => {
-    const region = typeof clip === 'function' ? await clip() : clip;
+    const requested = typeof clip === 'function' ? await clip() : clip;
+    const region = requested ?? (isPortraitGame(page) && !fullFrame && !onMatch ? playfield(page) : undefined);
     // An explicitly supplied whole frame is from the same observed state. If its
     // labels do not match, the next observation captures the current frame.
     const whole = frame ?? await capture(fullFrame ? undefined : region);
     const png = region && (fullFrame || frame) ? cropScreenshot(whole, region) : whole;
     frame = undefined;
-    matches = scan(png, labels, '11');
+    const waitingForLine = isPortraitGame(page) && actions.some(a => ['Avançar', 'Concluir', 'Jogar'].includes(a));
+    if (waitingForLine) {
+      // Check the primary button first. In the middle of a reveal the
+      // speaker's sentence is incomplete and cannot yet be asserted.
+      const controls = azulejoActionInteriors(png, playfield(page));
+      const button = controls.find(area => area.primary && area.width > 160);
+      if (button && scan(button.png, ['Mostrar fala'], '11').get('Mostrar fala').length) return labels;
+    }
+    const observedLabels = waitingForLine ? [...labels, 'Mostrar fala'] : labels;
+    matches = scan(png, observedLabels, '11');
+    // Reobserve an unfinished typewriter line instead of trying to read it
+    // with every OCR mode. A match still requires all final words and actions.
+    if (waitingForLine && matches.get('Mostrar fala').length) return labels;
     const missing = labels.filter(label => matches.get(label).length === 0);
     if (missing.length) {
       // Sparse OCR may omit legible controls next to a dense illustration.
-      const fallback = scan(png, missing, '6');
+      const fallback = scan(png, waitingForLine ? [...missing, 'Mostrar fala'] : missing, '6');
+      if (waitingForLine && fallback.get('Mostrar fala').length) return labels;
       for (const label of missing) matches.set(label, fallback.get(label));
     }
     for (const interior of (Array.isArray(inset) ? inset : inset ? [inset] : [])) {
@@ -189,17 +243,42 @@ export async function canvasLabels(page, { capture, observe, recordOcr }, labels
         matches.set(label, fallback.get(label).map(point => ({ x: point.x + interior.x, y: point.y + interior.y })));
       }
     }
+    if (isPortraitGame(page)) {
+      const small = labels.filter(label => matches.get(label).length === 0);
+      if (small.length) {
+        const area = region ? { x: 0, y: 0 } : playfield(page);
+        const field = region ? png : cropScreenshot(png, area);
+        const enlarged = scan(doubleSize(field), small, '11');
+        for (const label of small) {
+          matches.set(label, enlarged.get(label).map(({ x, y }) => ({ x: x / 2 + area.x, y: y / 2 + area.y })));
+        }
+      }
+    }
     const missingActions = labels.filter(label => matches.get(label).length === 0);
     if (language === 'por' && missingActions.length) {
-      for (const area of azulejoActionInteriors(png, page.viewportSize())) {
+      for (const area of azulejoActionInteriors(png, playfield(page))) {
         const observed = scan(area.png, missingActions, '11');
         // Compact icon-plus-label pairs can OCR as one word (for example the
         // eye and "Ver"). Isolate the text line on this same button sample.
-        const iconSpace = area.iconSpace;
-        const separate = area.compact && area.width - iconSpace > 28
+        // The arrow on primary village buttons can merge with the first
+        // word. Read the full multiline label again inside the icon gutter.
+        const sign = area.primary && isPortraitGame(page) && area.width / area.scale > 120;
+        const iconSpace = sign ? Math.round(28 * playfield(page).width / 360) * area.scale : area.iconSpace;
+        const separate = (area.compact || sign) && area.width - iconSpace > 28
           && missingActions.every(label => observed.get(label).length === 0);
-        const withoutIcon = separate ? scan(cropScreenshot(area.png, { x: iconSpace, y: 0,
-          width: area.width - iconSpace, height: area.height }), missingActions, '7') : null;
+        const text = separate && cropScreenshot(area.png, { x: iconSpace, y: 0,
+          width: area.width - iconSpace, height: area.height });
+        const withoutIcon = text ? scan(text, missingActions, sign ? '11' : '7') : null;
+        if (sign && withoutIcon) {
+          // At phone scale OCR can join the article to the next word.
+          const joined = missingActions.filter(label => !withoutIcon.get(label).length);
+          if (joined.length) {
+            const large = scan(doubleSize(text), joined, '11');
+            for (const label of joined) {
+              withoutIcon.set(label, large.get(label).map(({ x, y }) => ({ x: x / 2, y: y / 2 })));
+            }
+          }
+        }
         for (const label of missingActions) {
           const found = matches.get(label);
           const points = withoutIcon ? withoutIcon.get(label).map(point => ({ ...point, x: point.x + iconSpace }))
@@ -212,7 +291,7 @@ export async function canvasLabels(page, { capture, observe, recordOcr }, labels
       }
     }
     const topMissing = labels.filter(label => matches.get(label).length === 0);
-    if (!region && topMissing.length) {
+    if (!requested && topMissing.length) {
       // The sparse pass can miss cards above a large blank area.
       const top = { x: 0, y: 0, width: png.readUInt32BE(16), height: Math.ceil(png.readUInt32BE(20) * 0.58) };
       const cropped = cropScreenshot(png, top);

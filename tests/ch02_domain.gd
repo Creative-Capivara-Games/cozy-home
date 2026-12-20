@@ -66,6 +66,7 @@ func _check_round_trip(directory: String) -> void:
 	ids.sort()
 	_check.call(initial.get("schema_version") == NARRATIVE.schema_version() and ids == STARTERS
 			and initial.get("completed_activity_ids") == [] and initial.get("placements") == []
+			and (initial.get("personalization") == {} if NARRATIVE.schema_version() == 3 else not initial.has("personalization"))
 			and (initial.get("completed_dialogue_episode_ids") == [] if NARRATIVE.available() else not initial.has("completed_dialogue_episode_ids")),
 			"The initial save contains the versioned starter state")
 	var before := FileAccess.get_file_as_string(file)
@@ -163,6 +164,8 @@ func _check_invalid_saves(directory: String) -> void:
 		"schema_version": "1", "revision": "1", "owned_item_ids": {},
 		"completed_activity_ids": true, "placements": 0,
 	}
+	if NARRATIVE.schema_version() == 3:
+		wrong_types["personalization"] = []
 	for field: String in wrong_types:
 		var missing := valid.duplicate()
 		missing.erase(field)

@@ -1,3 +1,5 @@
+import { afterSuccessfulMutation } from './narrative-fixture.mjs';
+import { portrait, resumePortrait } from './portrait-fixture.mjs';
 import { expect } from '@playwright/test';
 import { test } from './canvas-frames.mjs';
 import { getArtifactResource } from './artifact-probe.mjs';
@@ -96,10 +98,13 @@ test('portrait room starts fully framed; manual zoom and pan preserve the HUD, o
         w.height > initial.height * 1.12 && h.top > 485 });
     await info.attach('camera-before-pan', { body: zoomed.png, contentType: 'image/png' });
     await dragEmpty(page, visual, isMobile, { x: 190, y: 390 }, { x: 275, y: 390 });
+    // At mobile pinch zoom the left curtain starts offscreen. Its visible
+    // left edge cannot track travel. The right edge stays in frame throughout.
     const pan = await expectCameraBounds(page, visual, 'Panning right exposes the complete window at unchanged magnification',
       [windowColor, horizonColor], { matchesFrame: ([w, h]) =>
-        w.left > zoomed.matches[0].left + 10 && w.left > 24
-        && Math.abs(w.width - w.height * (hasCameraArt ? 53 / 66 : 40 / 37)) < 4
+        (portrait ? w.left + w.width > zoomed.matches[0].left + zoomed.matches[0].width + 10
+          : w.left > zoomed.matches[0].left + 10) && w.left > 24
+        && Math.abs(w.width - w.height * (portrait ? 54 / 44 : hasCameraArt ? 53 / 66 : 40 / 37)) < 4
         && w.height === zoomed.matches[0].height && h.top === zoomed.matches[1].top });
     const hudAfter = await visual.labels(labels, [], 'por', { clip: decorationHudClip(page), frame: pan.png });
     for (const label of labels) expect(hudAfter(label)).toEqual(hudBefore(label));
@@ -128,9 +133,9 @@ test('portrait room starts fully framed; manual zoom and pan preserve the HUD, o
 
 test('camera zoom uses the native wheel or two touches and a display transition cancels the gesture',
   async ({ page, visual, isMobile }, info) => {
-    await page.setViewportSize({ width: 844, height: 390 });
+    await page.setViewportSize(portrait ? { width: 360, height: 640 } : { width: 844, height: 390 });
     const { errors, raw } = await open(page, visual, isMobile, fresh);
-    const initial = await expectCameraBounds(page, visual, 'Landscape edit starts at the full-room fit', [windowColor, horizonColor], {
+    const initial = await expectCameraBounds(page, visual, 'Edit starts at the full-room fit', [windowColor, horizonColor], {
       matchesFrame: ([w, h]) => hasCameraArt ? cameraArtFullFit(page, w, h)
         : w.left > 180 && w.height > 70 && w.height < 90,
     });
@@ -138,10 +143,10 @@ test('camera zoom uses the native wheel or two touches and a display transition 
       const client = await visual.session();
       // Keep the entire authored green window frame visible at the test
       // zoom. The historical fixture sampled taller placeholder glass.
-      const points = hasCameraArt
+      const points = portrait ? [{ x: 43, y: 240, id: 0 }, { x: 143, y: 240, id: 1 }] : hasCameraArt
         ? [{ x: 285, y: 90, id: 0 }, { x: 405, y: 90, id: 1 }]
         : [{ x: 360, y: 210, id: 0 }, { x: 470, y: 210, id: 1 }];
-      const target = hasCameraArt ? [260, 430] : [310, 500];
+      const target = portrait ? [24, 162] : hasCameraArt ? [260, 430] : [310, 500];
       await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [points[0]] });
       await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points });
       await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [
@@ -156,9 +161,12 @@ test('camera zoom uses the native wheel or two touches and a display transition 
     }
     const zoomed = await expectCameraBounds(page, visual, 'Gesture enlarges the rendered landmark at the edit camera focus',
       [windowColor], { matchesFrame: ([w]) => w.width > initial.matches[0].width * 1.12 });
-    await info.attach('camera-zoomed-landscape', { body: zoomed.png, contentType: 'image/png' });
+    await info.attach(portrait ? 'camera-zoomed-portrait' : 'camera-zoomed-landscape', { body: zoomed.png, contentType: 'image/png' });
     await expectUntouched(page, raw);
-    await page.setViewportSize({ width: 390, height: 844 });
+    if (portrait && isMobile) {
+      await page.setViewportSize({ width: 844, height: 390 });
+      await resumePortrait(page);
+    } else await page.setViewportSize({ width: 390, height: 844 });
     // Verify the rotated renderer, rather than just waiting for an arbitrary animation frame.
     const rotated = await expectCameraBounds(page, visual, 'Rotated camera renders the new portrait horizon', [horizonColor], {
       matchesFrame: ([h]) => h.width === 390 && h.top > 450 && h.top < 600,
@@ -177,31 +185,31 @@ test('camera zoom uses the native wheel or two touches and a display transition 
     expect(errors).toEqual([]);
   });
 
-test('compact landscape tray and zoom controls preserve the landmarks and save',
+test('compact tray and zoom controls preserve the landmarks and save',
   async ({ page, visual, isMobile }, info) => {
     test.skip(!hasHomePresentation, 'The new Home presentation lands separately from its tests');
-    await page.setViewportSize({ width: 568, height: 320 });
+    await page.setViewportSize(portrait ? { width: 320, height: 568 } : { width: 568, height: 320 });
     const { raw, errors } = await open(page, visual, isMobile, fresh);
     const landmarks = [windowColor, horizonColor, shelfColor];
-    const openTray = await expectCameraBounds(page, visual, 'Initial tray is in the left gutter with full window and shelf',
+    const openTray = await expectCameraBounds(page, visual, 'Initial tray is clear of the room with full window and shelf',
       [...landmarks, sofaColor], { matchesFrame: ([window, horizon, shelf, grip]) =>
         (hasCameraArt ? cameraArtFullFit(page, window, horizon, shelf)
           : Math.abs(window.left - 110) < 3 && Math.abs(window.width - 71) < 3
             && Math.abs(horizon.top - 223) < 3 && Math.abs(shelf.left - 360) < 3)
         && grip.left + grip.width < 70 });
-    await info.attach('compact-landscape-open-tray', { body: openTray.png, contentType: 'image/png' });
+    await info.attach(portrait ? 'compact-portrait-open-tray' : 'compact-landscape-open-tray', { body: openTray.png, contentType: 'image/png' });
     await choose(page, visual, isMobile, 'Inventário', decorationHudClip(page));
     const fit = await expectCameraBounds(page, visual, 'Collapsing the tray leaves all landmarks in the same place', landmarks, {
       absent: [sofaColor],
     });
     expect(fit.matches.slice(0, landmarks.length)).toEqual(openTray.matches.slice(0, landmarks.length));
 
-    await tapOrClick(page, isMobile, { x: 538, y: 90 });
+    await tapOrClick(page, isMobile, portrait ? { x: 244, y: 434 } : { x: 538, y: 90 });
     await expectCameraBounds(page, visual, 'Plus magnifies the rendered room', [windowColor, horizonColor], {
       matchesFrame: ([window, horizon]) => window.height >= fit.matches[0].height * 1.12
         && horizon.top > fit.matches[1].top + 6,
     });
-    await tapOrClick(page, isMobile, { x: 538, y: 140 });
+    await tapOrClick(page, isMobile, portrait ? { x: 292, y: 434 } : { x: 538, y: 140 });
     await expectCameraBounds(page, visual, 'Minus returns the room to the identical complete fit', landmarks, {
       matchesFrame: matches => matches.every((match, index) =>
         ['left', 'top', 'width', 'height'].every(key => match[key] === fit.matches[index][key])),
@@ -236,14 +244,15 @@ test('incompatible legacy support stays byte-exact until its explicit inventory 
     await expectUntouched(page, raw);
     // Isolate the contextual action from the legacy warning and inventory names.
     const returned = await visual.labels(['Guardar no inventário'], isMobile ? [] : ['Guardar no inventário'], 'por', {
-      clip: hasHomePresentation ? { x: 11, y: 701, width: 176, height: 43 }
+      clip: portrait ? { x: 0, y: 665, width: 390, height: 96 }
+        : hasHomePresentation ? { x: 11, y: 701, width: 176, height: 43 }
         : { x: 11, y: 70, width: 176, height: 43 }, fullFrame: true,
     });
     await info.attach('legacy-item-return-action', { body: visual.lastFrame(), contentType: 'image/png' });
     await tapOrClick(page, isMobile, returned('Guardar no inventário'));
     let current;
     await expect.poll(async () => (current = JSON.parse(await readSaveSlot(page))).revision).toBe(save.revision + 1);
-    expect(current).toEqual({ ...save, revision: save.revision + 1, placements: [] });
+    expect(current).toEqual(afterSuccessfulMutation({ ...save, revision: save.revision + 1, placements: [] }));
     expect(await readSaveSlot(page, 'backup')).toBe(raw);
     expect(errors).toEqual([]);
   });

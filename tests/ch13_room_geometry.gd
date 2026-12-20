@@ -19,6 +19,9 @@ func run(tree: SceneTree, expect: Callable) -> void:
 	_expect = expect
 	_resolver = load("res://scripts/domain/placement_resolver.gd")
 	_check_geometry()
+	if ResourceLoader.exists("res://assets/art/v02/wall.svg"):
+		_check_physical_scale()
+		await _check_paint_panel(tree)
 	await _check_authoritative_writes()
 	await _check_legacy(tree)
 	await _check_camera_and_access(tree)
@@ -30,14 +33,14 @@ func _check(condition: bool, label: String) -> void:
 
 func _check_geometry() -> void:
 	var room := CATALOG.room
-	_check(room.bounds == Rect2(0, 0, 240, 180) and room.get("art_density") == 2
-			and room.get("horizon_y") == 127 and room.bounds.size * 2.0 == Vector2(480, 360),
-			"approved logical extent, affine 2x density and aligned horizon")
+	_check(room.bounds == Rect2(0, 0, 240, 180) and room.get("art_density") == (4 if ResourceLoader.exists("res://assets/art/v02/wall.svg") else 2)
+			and room.get("horizon_y") == 127 and room.background.get_size() == room.bounds.size * room.art_density,
+			"approved logical extent, affine art density and aligned horizon")
 	_check(room.find_surface(&"floor").region == Rect2(0, 127, 240, 53)
 			and room.find_surface(&"wall").region == Rect2(0, 0, 240, 127)
 			and room.find_surface(&"shelf").region == Rect2(161, 62, 46, 8),
 			"stable normalized surface IDs use explicit revised geometry")
-	_check(room.call("landmark_rect", &"window") == Rect2(19, 18, 46, 43)
+	_check(room.call("landmark_rect", &"window") == Rect2(19, 45 if ResourceLoader.exists("res://assets/art/v02/wall.svg") else 18, 46, 43)
 			and room.call("fixed_anchor", &"fixed_shelf") == Vector2(184, 62),
 			"fixed room landmarks and fixture anchoring are authored")
 	for data: Array in [
@@ -161,6 +164,7 @@ func _check_legacy(tree: SceneTree) -> void:
 		DirAccess.make_dir_recursive_absolute(directory)
 		var seed := SaveState.initial(CATALOG).encode()
 		seed.schema_version = version
+		seed.erase("personalization")
 		seed.revision = 8
 		seed.placements = [
 			{"item_id":"sofa", "room_id":"living_room", "surface_id":"floor", "x":0.5, "y":0.0, "order":3},
@@ -218,14 +222,15 @@ func _check_legacy(tree: SceneTree) -> void:
 		_click(home, room.canvas_point(target))
 		await _frames(tree)
 		var repaired := session.snapshot()
-		_check(repaired.schema_version == 2 and repaired.revision == returned.revision + 1
+		_check(repaired.schema_version == preload("res://tests/narrative_fixture.gd").schema_version()
+				and repaired.revision == returned.revision + 1
 				and repaired.placements.size() == 2 and repaired.placements.back().item_id == &"sofa"
 				and floor.anchor_at(Vector2(repaired.placements.back().x, repaired.placements.back().y)).distance_to(target) < 0.01,
 				"explicit reposition replaces one invalid record with legal normalized geometry")
 		var latest := _slots(directory)
 		var loaded := GameSession.new(CATALOG, SaveRepository.new(CATALOG, directory))
 		_check(await loaded.continue_game() == OK and _wire(loaded.snapshot()) == _wire(repaired) and _slots(directory) == latest,
-				"reopen repaired schema-v2 placement without migration-only writes")
+				"reopen repaired placement without migration-only writes")
 		# Use a corrupt primary and the original valid legacy backup to verify
 		# recovery restores the source bytes, not a relocated or upgraded save.
 		_write_slot(directory, SaveRepository.CURRENT, "{broken")
@@ -504,3 +509,90 @@ func _touch_move(home: Control, index: int, point: Vector2) -> void:
 	input.index = index
 	input.position = point
 	home._input(input)
+
+
+# Front elevations use one scale, regardless of the depth of a floor placement.
+# Reference adult: 1.70 m standing, 1.30 m seated, eye level ~1.15 m seated.
+func _check_physical_scale() -> void:
+	var room := CATALOG.room
+	var units_per_m := 38.0
+	var window := room.landmark_rect(&"window")
+	var sill := (room.horizon_y - window.end.y) / units_per_m
+	var head := (room.horizon_y - window.position.y) / units_per_m
+	_check(sill >= 0.85 and sill < 1.15 and head > 1.90 and head <= 2.30,
+			"both seated and standing eyes fall within the window opening")
+	_check(window.size.x / units_per_m >= 1.0 and window.size.x / units_per_m <= 1.5,
+			"window fits a residential bay")
+	var shelf := (room.horizon_y - room.fixed_anchor(&"fixed_shelf").y) / units_per_m
+	_check(shelf >= 1.40 and shelf <= 1.85, "shelf is within standing reach")
+	var ranges := {
+		&"sofa": [Vector2(1.60, 0.75), Vector2(2.10, 1.05)],
+		&"floor_lamp": [Vector2(0.32, 1.35), Vector2(0.65, 1.85)],
+		&"plant": [Vector2(0.30, 0.45), Vector2(0.70, 1.00)],
+		&"fixed_shelf": [Vector2(0.80, 0.12), Vector2(1.50, 0.36)],
+		&"framed_show_poster": [Vector2(0.40, 0.60), Vector2(0.85, 1.10)],
+		&"vintage_figure": [Vector2(0.12, 0.16), Vector2(0.45, 0.50)],
+	}
+	for item in CATALOG.items:
+		_check(ranges.has(item.item_id), "every decoration has a measured size range")
+		if not ranges.has(item.item_id):
+			continue
+		var limits: Array = ranges[item.item_id]
+		var extent := item.visual_rect_at(Vector2.ZERO).size
+		var metres := extent / units_per_m
+		_check(metres.clamp(limits[0], limits[1]) == metres
+				and item.texture.get_size() == extent * room.art_density,
+				"%s has plausible real dimensions and a matching illustration" % item.item_id)
+		if item.get("paint_mask"):
+			_check(item.get("paint_mask").get_size() == item.texture.get_size(), "aligned upholstery mask")
+	for layer in [room.get("wall_mask"), room.get("floor_art")]:
+		_check(layer.get_size() == room.background.get_size(), "aligned room layers")
+
+
+func _check_paint_panel(tree: SceneTree) -> void:
+	var directory := "user://ch13-paint"
+	DirAccess.make_dir_recursive_absolute(directory)
+	var session := GameSession.new(CATALOG, SaveRepository.new(CATALOG, directory))
+	await session.start_new_game()
+	var before := session.snapshot()
+	var home := HOME.instantiate()
+	var host := _attach(tree, home, Vector2(360, 639))
+	home.present(CATALOG, session)
+	await _frames(tree)
+	var panel: Variant = home.get_node("%Paint")
+	var open: Button = home.get_node("%Personalize")
+	var room: Variant = home.get_node("%Room")
+	open.pressed.emit()
+	await _frames(tree)
+	_check(panel.visible and host.get_global_rect().encloses(panel.get_global_rect()),
+			"editor fits on a short phone")
+	_check(room.position.y + room.overview_rect().end.y <= panel.position.y,
+			"editor leaves the entire room visible")
+	var buttons := {}
+	for button: Button in panel.find_children("*", "Button", true, false):
+		buttons[button.text] = button
+	panel._swatches[4].pressed.emit()
+	_check(room.wall_color == Color("#97be8c") and session.snapshot() == before, "wall preview is transient")
+	buttons["ITEM_SOFA"].pressed.emit()
+	panel._swatches[7].pressed.emit()
+	_check(room.sample_sofa and room.sofa_color == Color("#baa6d8") and room.wall_color == Color("#ffedcb"),
+			"switching targets discards wall preview and displays a sample sofa")
+	buttons["PAINT_CANCEL"].pressed.emit()
+	_check(not panel.visible and not room.sample_sofa and room.position.y == 0 and session.snapshot() == before,
+			"cancel restores camera and save")
+	open.pressed.emit()
+	panel._swatches[4].pressed.emit()
+	buttons["PAINT_APPLY"].pressed.emit()
+	await _frames(tree)
+	var saved := session.snapshot()
+	_check(saved.revision == before.revision + 1 and JSON.stringify(saved.personalization) == '{"living_room":{"wall":"sage"}}'
+			and saved.placements == before.placements and room.wall_color == Color("#97be8c"),
+			"applying one swatch commits once without placing furniture")
+	open.pressed.emit()
+	buttons["PAINT_RESTORE"].pressed.emit()
+	_check(room.wall_color == Color("#ffedcb") and session.snapshot() == saved, "reset requires confirmation")
+	buttons["PAINT_APPLY"].pressed.emit()
+	await _frames(tree)
+	_check(session.snapshot().personalization.is_empty(), "original color removes the room override")
+	host.queue_free()
+	await _frames(tree)

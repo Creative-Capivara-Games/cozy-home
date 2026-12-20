@@ -1,10 +1,11 @@
+import { expectRotationPrompt, gameArea, playfield, portrait, resumePortrait } from './portrait-fixture.mjs';
 import { getArtifactResource } from './artifact-probe.mjs';
 import { existsSync } from 'node:fs';
 import { expect } from '@playwright/test';
 import { decorationHudClip, homeLabelOptions, settingsPanelClip, tapOrClick } from './canvas-input.mjs';
 import { test } from './canvas-frames.mjs';
 import { advanceSetup, dialogueActionClip, hasDialogue } from './dialogue-fixture.mjs';
-import { hasAzulejo } from './mechanics-art-probes.mjs';
+import { hasAzulejo, withMechanicsArt } from './mechanics-art-probes.mjs';
 import { readSaveSlot, seedSaveSlots, starterItems } from './ch02-storage.mjs';
 import { hasNarrative } from './narrative-fixture.mjs';
 import { hasHomePresentation } from './room-geometry-fixture.mjs';
@@ -14,6 +15,7 @@ const available = existsSync(new URL('../../scripts/services/web_viewport.js', i
 const sizes = [[320, 568], [390, 844], [844, 390], [768, 1024], [1366, 768], [740, 320]];
 // Settings and Home showed insufficient scenario margin at large high-DPR sizes.
 // Keep the other matrices together to avoid repeating their expensive setup.
+const matrix = portrait ? 'in portrait across six viewport changes' : 'at all six viewports';
 const groups = [
   { name: 'four phone viewports', sizes: [sizes[0], sizes[1], sizes[2], sizes[5]], navigate: true },
   { name: 'tablet and desktop viewports', sizes: sizes.slice(3, 5), navigate: false },
@@ -28,11 +30,11 @@ const hasSearchArt = existsSync(new URL('../../assets/art/ch06/minigames/natalia
 const hasAudioSettings = existsSync(new URL('../../scripts/audio/audio_preferences.gd', import.meta.url));
 // Hand-picked opaque pixels in the authored room and sofa. The sofa swatch
 // also appears on the plant, so observe the first inventory slot for pickup.
-const stageColor = hasRoomArt ? 'fda95b' : '96674d';
-const sofaColor = hasSofaArt ? 'a6933d' : 'b66664';
+const stageColor = portrait ? 'ffedcb' : hasRoomArt ? 'fda95b' : '96674d';
+const sofaColor = portrait ? 'ed806d' : hasSofaArt ? 'a6933d' : 'b66664';
 const puzzleBoardColors = ['70515e', '765246'];
-const puzzleColors = hasPuzzleArt ? [...puzzleBoardColors, 'fbc331'] : puzzleBoardColors;
-const searchColors = hasSearchArt ? ['69483c', '787c08'] : ['69483c'];
+const puzzleColors = hasPuzzleArt ? [...puzzleBoardColors, portrait ? '27596a' : 'fbc331'] : puzzleBoardColors;
+const searchColors = hasSearchArt ? ['69483c', portrait ? 'f9cb95' : '787c08'] : ['69483c'];
 
 test.skip(!available || Boolean(process.env.HOSTING_URL),
   'CH-01A display tests require the local Web export with the viewport bridge');
@@ -48,7 +50,7 @@ async function press(page, isMobile, visual, label, clip) {
 
 async function menuControls(page, visual, labels, options) {
   const clip = await settingsPanelClip(page);
-  const { width, height } = page.viewportSize();
+  const { width, height } = playfield(page);
   const menuHeight = Math.min(height, Math.ceil(340 * Math.min(width, height) / 360));
   return scan(visual, labels, { ...clip, y: Math.floor((height - menuHeight) / 2), height: menuHeight }, options);
 }
@@ -58,12 +60,20 @@ async function continueSavedGame(page, visual) {
   await tapOrClick(page, true, menu('Continuar'));
 }
 
+function neighborhoodClip(page) {
+  // On the smallest phone the map pin and first letter form one OCR token.
+  // Keep the entire word inside the first button, excluding the icon.
+  const field = playfield(page);
+  if (portrait && field.width === 320) return { x: field.x + 22, y: 15, width: 66, height: 27 };
+  return decorationHudClip(page);
+}
+
 function stageHeaderClip(page, depth) {
-  const { width, height } = page.viewportSize();
+  const { width, height } = playfield(page);
   const scale = Math.min(width, height) / 360;
   const stageWidth = Math.min(width, Math.ceil(660 * scale));
   const y = Math.max(0, Math.floor((height - 736 * scale) / 2));
-  return { x: Math.floor((width - stageWidth) / 2), y,
+  return { x: playfield(page).x + Math.floor((width - stageWidth) / 2), y,
     width: stageWidth, height: Math.min(height - y, Math.ceil(depth * scale)) };
 }
 
@@ -72,8 +82,9 @@ function stageHeaderClip(page, depth) {
 // rendered observation. The complete labels and six viewports remain required.
 function scanHub(page, visual, labels) {
   const clip = stageHeaderClip(page, 320);
+  if (portrait) return scan(visual, labels, playfield(page));
   if (!hasNarrative) return scan(visual, labels, clip);
-  const { width, height } = page.viewportSize();
+  const { width, height } = playfield(page);
   const scale = Math.min(width, height) / 360;
   const x = Math.floor(25 * scale), y = Math.floor(38 * scale);
   return scan(visual, labels, clip, { inset: { x, y,
@@ -85,9 +96,9 @@ function scanHub(page, visual, labels) {
 // whole header (CI #175). Keep the original Casa and encounter assertions;
 // isolate the selected root from the very same confirmed hub frame.
 async function scanReturnedHub(page, visual, encounter) {
-  if (!hasNarrative) return scanHub(page, visual, ['Casa', encounter]);
+  if (portrait || !hasNarrative) return scanHub(page, visual, ['Casa', encounter]);
   const stage = stageHeaderClip(page, 320);
-  const { width, height } = page.viewportSize();
+  const { width, height } = playfield(page);
   const scale = Math.min(width, height) / 360;
   if (width / scale < 580) return scanHub(page, visual, ['Casa', encounter]);
   await scan(visual, ['Casa'], stageHeaderClip(page, 90), { fullFrame: true });
@@ -102,7 +113,7 @@ async function scanReturnedHub(page, visual, encounter) {
 }
 
 function activityBackClip(page) {
-  const { width, height } = page.viewportSize();
+  const { width, height } = playfield(page);
   const scale = Math.min(width, height) / 360;
   const stage = stageHeaderClip(page, 90);
   return { x: stage.x + Math.round(20 * scale), y: stage.y + Math.round(19 * scale),
@@ -110,10 +121,10 @@ function activityBackClip(page) {
 }
 
 function resetDialogClip(page) {
-  const { width, height } = page.viewportSize();
+  const { width, height } = playfield(page);
   const scale = Math.min(width, height) / 360;
   const scanWidth = Math.min(width, Math.ceil(350 * scale));
-  return { x: Math.floor((width - scanWidth) / 2), y: Math.floor(height / 2 + 22 * scale),
+  return { x: playfield(page).x + Math.floor((width - scanWidth) / 2), y: Math.floor(height / 2 + 22 * scale),
     width: scanWidth, height: Math.ceil(38 * scale) };
 }
 
@@ -189,13 +200,32 @@ async function chooseOpenInventory(page, isMobile, visual) {
   if (!hasHomePresentation) return;
   const hud = decorationHudClip(page);
   await press(page, isMobile, visual, 'Inventário', hud);
-  await visual.bounds('The player collapses the eligible tray', [stageColor], { absent: [sofaColor] });
-  await press(page, isMobile, visual, 'Inventário', hud);
+  // The house seen through the window has a coral roof. Check for the
+  // actual sofa at both scales, including the inventory, in the same frame.
+  const view = portrait ? withMechanicsArt(visual) : visual;
+  const collapsed = await view.bounds('The player collapses the eligible tray', [stageColor], {
+    absent: [portrait ? '@sofa' : sofaColor],
+  });
+  const reopen = await scan(visual, ['Inventário'], hud, { frame: collapsed.png });
+  await tapOrClick(page, isMobile, reopen('Inventário'));
   await visual.bounds('The player opens the tray before changing display mode', [sofaColor],
     hasSofaArt ? { clip: () => sofaGripClip(page) } : {});
 }
 
-test('Settings toggles browser fullscreen and reflects both states', async ({ page, visual, isMobile }, info) => {
+// Only native fullscreen takes dimensions from the host window. Keep the
+// ordinary device emulation independent of the fullscreen surface.
+const fullscreenTest = test.extend({
+  launchOptions: async ({ launchOptions }, use, workerInfo) => {
+    const { isMobile, viewport } = workerInfo.project.use;
+    if (!portrait || !isMobile) return use(launchOptions);
+    await use({
+      ...launchOptions,
+      args: [...launchOptions.args, `--window-size=${viewport.width},${viewport.height}`],
+    });
+  },
+});
+
+fullscreenTest('Settings toggles browser fullscreen and reflects both states', async ({ page, visual, isMobile }, info) => {
   const errors = await openSavedHome(page, isMobile, visual);
   await chooseOpenInventory(page, isMobile, visual);
   await openHomeSettings(page, isMobile, visual);
@@ -222,7 +252,7 @@ test('Settings toggles browser fullscreen and reflects both states', async ({ pa
   expect(errors).toEqual([]);
 });
 
-test('Browser exits fullscreen during a drag and cancels placement', async ({ page, visual, isMobile }, info) => {
+fullscreenTest('Browser exits fullscreen during a drag and cancels placement', async ({ page, visual, isMobile }, info) => {
   const errors = await openSavedHome(page, isMobile, visual);
   await chooseOpenInventory(page, isMobile, visual);
   const client = await visual.session();
@@ -309,9 +339,9 @@ test('unsupported and rejected fullscreen leave Settings and Continue usable', a
     await tapOrClick(page, isMobile, controls('Fechar'));
   };
   const playFromHome = async () => {
-    await press(page, true, visual, 'Vizinhança', decorationHudClip(page));
+    await press(page, true, visual, 'Vizinhança', neighborhoodClip(page));
     await press(page, true, visual, 'Casa', stageHeaderClip(page, 90));
-    await scan(visual, ['Vizinhança'], decorationHudClip(page));
+    await scan(visual, ['Vizinhança'], neighborhoodClip(page));
   };
   await openSettings();
   await press(page, isMobile, visual, 'Tela cheia', await settingsPanelClip(page));
@@ -324,19 +354,23 @@ test('unsupported and rejected fullscreen leave Settings and Continue usable', a
   await page.evaluate(() => sessionStorage.setItem('cozy-test-unsupported', '1'));
   if (isMobile) await page.setViewportSize({ width: 740, height: 320 });
   await page.reload();
+  if (isMobile) await resumePortrait(page, { width: 320, height: 740 });
   await openSettings();
   await closeWithFeedback('indisponível', 'fullscreen-unsupported');
   expect(await fullscreen(page)).toBe(false);
   if (isMobile) await playFromHome();
   else {
     await press(page, false, visual, 'Continuar');
-    await scan(visual, ['Vizinhança'], decorationHudClip(page));
+    await scan(visual, ['Vizinhança'], neighborhoodClip(page));
   }
   expect(JSON.parse(await readSaveSlot(page))).toEqual(startingSave);
   expect(errors).toEqual([]);
 });
 
 async function expectCanvas(page, expected) {
+  const [left, top, w, h] = expected;
+  const box = gameArea({ width: w, height: h });
+  expected = [left + box.x, top, box.width, box.height];
   await expect.poll(() => page.locator('canvas').evaluate(canvas => {
     const r = canvas.getBoundingClientRect();
     return [r.x, r.y, r.width, r.height, canvas.width, canvas.height];
@@ -347,9 +381,15 @@ async function expectCanvas(page, expected) {
 
 async function atEachViewport(page, visual, check, orderedSizes) {
   for (const [width, height] of orderedSizes) {
-    await visual.step(width + ' × ' + height, async () => {
+    const presentation = !portrait ? '' : width > height
+      ? ' (block landscape input, resume in portrait)' : ' (portrait)';
+    await visual.step(width + ' × ' + height + presentation, async () => {
       await page.setViewportSize({ width, height });
       await expectCanvas(page, [0, 0, width, height]);
+      if (portrait && width > height) {
+        await resumePortrait(page, { width: height, height: width });
+        await expectCanvas(page, [0, 0, height, width]);
+      }
       await check();
     });
   }
@@ -362,7 +402,7 @@ async function expectMatrixState(page, errors) {
 
 async function openNeighborhood(page, visual) {
   const errors = await openSavedHome(page, true, visual);
-  await press(page, true, visual, 'Vizinhança', decorationHudClip(page));
+  await press(page, true, visual, 'Vizinhança', neighborhoodClip(page));
   return errors;
 }
 
@@ -383,7 +423,7 @@ function activityPlayClip(page) {
   };
 }
 
-test('main menu exposes its essential controls at all six viewports', async ({ page, visual, isMobile }) => {
+test('main menu exposes its essential controls ' + matrix, async ({ page, visual, isMobile }) => {
   test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
   const errors = await load(page, startingSave);
   const menuLabels = ['Novo jogo', 'Continuar', 'Configurações'];
@@ -410,7 +450,7 @@ for (const group of groups) {
     if (group.navigate) {
       await tapOrClick(page, true, settings('Fechar'));
       await continueSavedGame(page, visual);
-      await scan(visual, ['Vizinhança'], decorationHudClip(page));
+      await scan(visual, ['Vizinhança'], neighborhoodClip(page));
     }
     await expectMatrixState(page, errors);
   });
@@ -431,7 +471,7 @@ for (const group of groups) {
   });
 }
 
-test('Neighborhood exposes its essential controls at all six viewports', async ({ page, visual, isMobile }) => {
+test('Neighborhood exposes its essential controls ' + matrix, async ({ page, visual, isMobile }) => {
   test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
   const errors = await openNeighborhood(page, visual);
   let neighborhood;
@@ -439,7 +479,7 @@ test('Neighborhood exposes its essential controls at all six viewports', async (
     neighborhood = await scanHub(page, visual, ['Casa', 'espetáculo', 'do lago']);
   }, sizes);
   await tapOrClick(page, true, neighborhood('Casa'));
-  await scan(visual, ['Vizinhança'], decorationHudClip(page));
+  await scan(visual, ['Vizinhança'], neighborhoodClip(page));
   await expectMatrixState(page, errors);
 });
 
@@ -447,7 +487,7 @@ for (const { name, encounter, colors } of [
   { name: 'poster puzzle', encounter: 'espetáculo', colors: hasPuzzleArt ? puzzleColors : [puzzleBoardColors[0]] },
   { name: 'hidden-object search', encounter: 'do lago', colors: searchColors },
 ]) {
-  test(name + ' introduction exposes Play at all six viewports', async ({ page, visual, isMobile }) => {
+  test(name + ' introduction exposes Play ' + matrix, async ({ page, visual, isMobile }) => {
     test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
     const errors = await openIntroduction(page, visual, encounter);
     // The final setup line exposes the existing Play action at every viewport.
@@ -461,7 +501,7 @@ for (const { name, encounter, colors } of [
     await expectMatrixState(page, errors);
   });
 
-  test(name + ' gameplay exposes Back at all six viewports', async ({ page, visual, isMobile }) => {
+  test(name + ' gameplay exposes Back ' + matrix, async ({ page, visual, isMobile }) => {
     test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
     const errors = await openIntroduction(page, visual, encounter);
     await advanceSetup(page, visual, true);
@@ -478,14 +518,15 @@ for (const { name, encounter, colors } of [
   });
 }
 
-test('reset dialog exposes its essential controls at all six viewports', async ({ page, visual, isMobile }) => {
+test('reset dialog exposes its essential controls ' + matrix, async ({ page, visual, isMobile }) => {
   test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
   await page.setViewportSize({ width: 390, height: 844 });
   const errors = await load(page, startingSave);
   await press(page, true, visual, 'Novo jogo');
-  // The starting viewport confirms the dialog is open and counts as its first observation.
+  // Begin with a real resize. A CSS-pixel CDP capture can leave Chromium
+  // reporting DPR 1 until device emulation applies the next viewport.
   await atEachViewport(page, visual, () => scan(visual, ['Cancelar', 'Começar novo jogo'], resetDialogClip(page)),
-    [sizes[1], sizes[0], ...sizes.slice(2)]);
+    portrait ? sizes : [sizes[1], sizes[0], ...sizes.slice(2)]);
   await expectMatrixState(page, errors);
 });
 
@@ -517,28 +558,40 @@ test('canvas follows browser chrome and safe insets through dialog and activitie
     window.visualViewport.dispatchEvent(new Event('resize'));
   });
   await expectCanvas(page, [44, 14, 753, 317]);
+  if (portrait) {
+    // While landscape is blocked, preserve the dialog and all inset edges.
+    await expectRotationPrompt(page);
+    await page.evaluate(() => {
+      window.cozyTestVisible = { offsetLeft: 10, offsetTop: 5, width: 397, height: 680 };
+      window.visualViewport.dispatchEvent(new Event('resize'));
+    });
+    await page.setViewportSize({ width: 436, height: 740 });
+    await expect(page.locator("#cozy-rotate")).toBeHidden();
+    await expectCanvas(page, [44, 14, 356, 671]);
+  }
+  const safe = portrait ? { x: 44, y: 14, width: 356, height: 671 } : { x: 44, y: 14, width: 753, height: 317 };
   const controls = await scan(visual, ['Cancelar', 'Começar novo jogo'],
-    { x: 44, y: 14, width: 753, height: 317 }, {
-      fullFrame: true, onMatch: png => info.attach('landscape-safe-area-dialog', { body: png, contentType: 'image/png' }),
+    safe, {
+      fullFrame: true, onMatch: png => info.attach(portrait ? 'portrait-safe-area-dialog' : 'landscape-safe-area-dialog', { body: png, contentType: 'image/png' }),
     });
   await tapOrClick(page, true, controls('Cancelar'));
   const menu = await menuControls(page, visual, ['Novo jogo', 'Continuar']);
   await tapOrClick(page, true, menu('Continuar'));
 
-  // The icon-and-label header is wider. Keep the entire search inside the
-  // already validated safe viewport instead of relying on its old button X.
-  const safeHud = hasAzulejo ? { x: 44, y: 20, width: 753, height: 45 }
+  // Read the text just inside the first button without its location pin.
+  // Coordinates are relative to the already verified safe area.
+  const safeHud = portrait ? { x: safe.x + 24, y: safe.y + 15, width: 76, height: 34 } : hasAzulejo ? { x: 44, y: 20, width: 753, height: 45 }
     : hasHomePresentation ? { x: 506, y: 20, width: 82, height: 42 }
       : { x: 48, y: 20, width: 92, height: 42 };
   await press(page, true, visual, 'Vizinhança', safeHud);
   await press(page, true, visual, 'espetáculo');
   await advanceSetup(page, visual, true);
   await press(page, true, visual, 'Jogar');
-  const landscape = await visual.bounds('Both puzzle boards fit inside the safe area', puzzleColors, {
+  const safePuzzle = await visual.bounds('Both puzzle boards fit inside the safe area', puzzleColors, {
     matchesFrame: boxes => boxes.every(box => box.left >= 44 && box.top >= 14
-      && box.left + box.width <= 797 && box.top + box.height <= 331),
+      && box.left + box.width <= safe.x + safe.width && box.top + box.height <= safe.y + safe.height),
   });
-  await info.attach('landscape-safe-area-puzzle', { body: landscape.png, contentType: 'image/png' });
+  await info.attach(portrait ? 'portrait-safe-area-puzzle' : 'landscape-safe-area-puzzle', { body: safePuzzle.png, contentType: 'image/png' });
 
   await page.evaluate(() => {
     for (const edge of ['left', 'right', 'top', 'bottom']) {
@@ -555,11 +608,11 @@ test('canvas follows browser chrome and safe insets through dialog and activitie
   await press(page, true, visual, 'criatura');
   await advanceSetup(page, visual, true);
   await press(page, true, visual, 'Jogar');
-  const portrait = await visual.bounds('The search scene fits in portrait', searchColors, {
+  const searchPortrait = await visual.bounds('The search scene fits in portrait', searchColors, {
     matchesFrame: boxes => boxes.every(box => box.left >= 0 && box.top >= 0
       && box.left + box.width <= 390 && box.top + box.height <= 844),
   });
-  await info.attach('portrait-search', { body: portrait.png, contentType: 'image/png' });
+  await info.attach('portrait-search', { body: searchPortrait.png, contentType: 'image/png' });
   expect(JSON.parse(await readSaveSlot(page))).toEqual(startingSave);
   expect(errors).toEqual([]);
 });
