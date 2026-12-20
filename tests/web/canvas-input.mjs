@@ -121,7 +121,7 @@ function azulejoActionInteriors(png, viewport) {
     }
     const iconSpace = Math.round((viewport.width < 350 ? 12 : 15) * uiScale) * scale;
     areas.push({ x: x - pad / scale, y: y - pad / scale, scale, iconSpace: pad + iconSpace,
-      compact: sampleHeight / (scale * uiScale) < 44,
+      primary: kind === 1, compact: sampleHeight / (scale * uiScale) < 44,
       width: interior.width, height: interior.height, png: PNG.sync.write(interior) });
   }
   return areas;
@@ -201,6 +201,13 @@ export async function canvasLabels(page, { capture, observe, recordOcr }, labels
     const png = region && (fullFrame || frame) ? cropScreenshot(whole, region) : whole;
     frame = undefined;
     const waitingForLine = isPortraitGame(page) && actions.some(a => ['Avançar', 'Concluir', 'Jogar'].includes(a));
+    if (waitingForLine) {
+      // Check the primary button first. In the middle of a reveal the
+      // speaker's sentence is incomplete and cannot yet be asserted.
+      const controls = azulejoActionInteriors(png, playfield(page));
+      const button = controls.find(area => area.primary && area.width > 160);
+      if (button && scan(button.png, ['Mostrar fala'], '11').get('Mostrar fala').length) return labels;
+    }
     const observedLabels = waitingForLine ? [...labels, 'Mostrar fala'] : labels;
     matches = scan(png, observedLabels, '11');
     // Reobserve an unfinished typewriter line instead of trying to read it

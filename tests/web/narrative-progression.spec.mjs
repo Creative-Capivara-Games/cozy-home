@@ -1,4 +1,4 @@
-import { playfield, resumePortrait } from './portrait-fixture.mjs';
+import { playfield, portrait, resumePortrait } from './portrait-fixture.mjs';
 import { expect } from '@playwright/test';
 import { getArtifactResource } from './artifact-probe.mjs';
 import { test } from './canvas-frames.mjs';
@@ -77,10 +77,18 @@ function activityBackClip(page) {
 }
 
 async function completeRehearsal(page, visual, isMobile) {
-  await action(page, visual, isMobile, 'Avançar', ['Davi', 'figurinos', 'Avançar']);
-  await action(page, visual, isMobile, 'Avançar', ['Tita', 'Fantasia', 'Avançar']);
-  await action(page, visual, isMobile, 'Avançar', ['Roberto', 'refrão', 'Avançar']);
-  await action(page, visual, isMobile, 'Concluir', ['Davi', 'começo', 'Concluir']);
+  // The full speech panel, including speaker and action, occupies the bottom
+  // of the illustrated stage. Exclude the unrelated poster and header above.
+  const area = playfield(page);
+  const scale = area.width / 360;
+  const height = Math.ceil(260 * scale);
+  const inset = Math.floor(26 * scale);
+  const clip = portrait ? { x: area.x + inset, y: area.height - Math.ceil(20 * scale) - height,
+    width: area.width - 2 * inset, height } : undefined;
+  await action(page, visual, isMobile, 'Avançar', ['Davi', 'figurinos', 'Avançar'], clip);
+  await action(page, visual, isMobile, 'Avançar', ['Tita', 'Fantasia', 'Avançar'], clip);
+  await action(page, visual, isMobile, 'Avançar', ['Roberto', 'refrão', 'Avançar'], clip);
+  await action(page, visual, isMobile, 'Concluir', ['Davi', 'começo', 'Concluir'], clip);
 }
 
 test('a legacy v1 save unlocks Davi’s two stories and migrates only on explicit dialogue completion',
