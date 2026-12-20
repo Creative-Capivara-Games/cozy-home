@@ -1125,3 +1125,52 @@ mechanicsTest('a completed search can replay its resolution from a reloaded save
   expect([await readSaveSlot(page), await readSaveSlot(page, 'backup')]).toEqual(slots);
   expect(errors).toEqual([]);
 });
+
+mechanicsTest('occupied shelf keeps its local plant position and upgrades only on movement',
+  async ({ page, visual, isMobile }, info) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const errors = [];
+    const seed = {
+      schema_version: 3, revision: 8, owned_item_ids: starterItems, completed_activity_ids: [],
+      completed_dialogue_episode_ids: [], personalization: {},
+      placements: [recordPlacement('plant', 'shelf', 0.25, 0.5, 0)],
+    };
+    await resumeFixture(page, visual, isMobile, seed, errors);
+    const atShelf = (x, y) => ([shelf, plant]) => {
+      const pivot = roomPoint(page, x, y);
+      const pot = roomPoint(page, x - 11.5, y + 4);
+      return Math.abs(shelf.left + shelf.width / 2 - pivot.x) < 3 &&
+        Math.abs(shelf.top - pivot.y) < 3 &&
+        Math.abs(plant.left + plant.width / 2 - pot.x) < 3 &&
+        Math.abs(plant.top + plant.height - pot.y) < 3;
+    };
+    const probes = [renderedColors.shelf, renderedColors.plant];
+    await visual.bounds('Original shelf and plant load together', probes, { matchesFrame: atShelf(184, 62) });
+    expect(await readSaveSlot(page)).toBe(JSON.stringify(seed));
+    const supports = readFileSync(new URL('../../content/ui/shell.pt_BR.po', import.meta.url), 'utf8')
+      .includes('msgid "DECOR_STORE_ALL"');
+    if (!supports) {
+      await tapOrClick(page, isMobile, roomPoint(page, 199, 66));
+      await visual.bounds('Baseline shelf is a fixed fixture', probes, { matchesFrame: atShelf(184, 62) });
+      expect(await readState(page)).toEqual(seed);
+    } else {
+      await tapOrClick(page, isMobile, roomPoint(page, 199, 66));
+      const clip = { x: 0, y: 665, width: 390, height: 96 };
+      await visual.labels(['Guardar no inventário'], [], 'por', { clip });
+      expect(await readState(page)).toEqual(seed);
+      await tapOrClick(page, isMobile, roomPoint(page, 160, 78));
+      const { png } = await visual.bounds('Both shelf and plant moved', probes, { matchesFrame: atShelf(160, 78) });
+      await recordFrame(info, 'shelf-moved-with-plant', png);
+      const moved = await readState(page);
+      expect(moved).toEqual({ ...seed, schema_version: 4, revision: 9, furniture: {
+        fixed_shelf: { surface_id: 'wall', x: expect.closeTo(160 / 240, 2), y: expect.closeTo(78 / 127, 2) },
+      } });
+      expect(await readSaveSlot(page, 'backup')).toBe(JSON.stringify(seed));
+      await page.reload();
+      resetExpectedCamera(page);
+      await action(page, visual, isMobile, 'Continuar');
+      await visual.bounds('Reload preserves group registration', probes, { matchesFrame: atShelf(160, 78) });
+      expect(await readState(page)).toEqual(moved);
+    }
+    expect(errors).toEqual([]);
+  });
