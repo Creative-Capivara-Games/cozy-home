@@ -1,9 +1,9 @@
-[gd_scene load_steps=4 format=3]
-
-[ext_resource type="Script" path="res://scenes/ui/responsive_columns.gd" id="Columns"]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scenes/activities/neighborhood.gd" id="View"]
 [ext_resource type="PackedScene" path="res://scenes/activities/encounter_card.tscn" id="Card"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/house.svg" id="House"]
+[ext_resource type="Texture2D" path="res://assets/art/v02/village.svg" id="Village"]
 
 [node name="Neighborhood" type="VBoxContainer"]
 layout_mode = 1
@@ -12,7 +12,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 script = ExtResource("View")
 encounter_card = ExtResource("Card")
 
@@ -20,12 +20,15 @@ encounter_card = ExtResource("Card")
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="ToHome" type="LinkButton" parent="Town"]
+[node name="ToHome" type="Button" parent="Town"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(114, 50)
-theme_override_font_sizes/font_size = 17
+custom_minimum_size = Vector2(104, 50)
+theme_type_variation = &"QuietButton"
+theme_override_font_sizes/font_size = 16
+theme_override_constants/icon_max_width = 17
 text = "SHELL_BACK_HOME"
+icon = ExtResource("House")
 focus_mode = 2
 mouse_default_cursor_shape = 2
 
@@ -33,7 +36,8 @@ mouse_default_cursor_shape = 2
 layout_mode = 2
 theme_type_variation = &"Heading"
 size_flags_horizontal = 3
-text = "SHELL_NEIGHBORHOOD"
+text = "MAP_VILLAGE"
+horizontal_alignment = 2
 
 [node name="HubStatus" type="Label" parent="."]
 unique_name_in_owner = true
@@ -42,16 +46,38 @@ layout_mode = 2
 theme_type_variation = &"Note"
 autowrap_mode = 3
 
-[node name="Cards" type="ScrollContainer" parent="."]
+[node name="Street" type="ScrollContainer" parent="."]
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 follow_focus = true
 
-[node name="Encounters" type="BoxContainer" parent="Cards"]
+[node name="Map" type="TextureRect" parent="Street"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 10
-script = ExtResource("Columns")
-vertical_when_narrow = true
+mouse_filter = 1
+texture = ExtResource("Village")
+expand_mode = 1
+
+[node name="Encounters" type="Control" parent="Street/Map"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 1
+
+[node name="Future" type="Label" parent="Street/Map"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.2
+anchor_right = 0.8
+anchor_top = 0.92
+anchor_bottom = 0.95
+text = "MAP_FUTURE"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_outline_color = Color(1, 0.98, 0.86, 1)
+theme_override_constants/outline_size = 5

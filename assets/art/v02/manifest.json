@@ -1,0 +1,418 @@
+{
+  "version": 1,
+  "origin": "Original editable SVG paths authored in this workspace for Cozy Home v0.2",
+  "tool": "OpenAI Codex (GPT-6), direct SVG source, no external image model",
+  "seed": null,
+  "license": "Project draft. Terms, commercial rights and owner approval pending.",
+  "references": [
+    "docs/V02_DIRECTION.md",
+    "docs/gameplay/ch06-ch07-preview-manifest.json",
+    "content/first_slice.tres",
+    ".agents/skills/cozy-art-production/SKILL.md"
+  ],
+  "recipe": "Use the role and logical frame below. Compose with 38 units per metre for furniture, warm #593c38 outlines, flat fills and upper-left light. Keep white masks under ink. Match cast traits in V02_DIRECTION. Export at the recorded density. The committed SVG is the exact source of truth.",
+  "assets": [
+    {
+      "file": "book.svg",
+      "role": "search target",
+      "pixels": [
+        288,
+        160
+      ],
+      "logical": [
+        72,
+        40
+      ],
+      "density": 4,
+      "sha256": "1aaf3137cc576041cacfabe80a9f7cc2a55fff55d6aa2bdfe31f949fc73b2ef9",
+      "status": "draft"
+    },
+    {
+      "file": "davi.svg",
+      "role": "portrait",
+      "speaker": "davi",
+      "name": "Davi",
+      "pixels": [
+        300,
+        300
+      ],
+      "logical": [
+        100,
+        100
+      ],
+      "density": 3,
+      "sha256": "f1dbaed09d02ad68e14f7eb1c6cde03b842b8f62605b5243ab4d13f4a71d4b81",
+      "status": "draft"
+    },
+    {
+      "file": "davi_poster.svg",
+      "role": "puzzle source",
+      "pixels": [
+        750,
+        500
+      ],
+      "logical": [
+        150,
+        100
+      ],
+      "density": 5,
+      "sha256": "3f191634ed16ffa5419aebe9b8aaeca50b6b10d28245cbb7a05561be412d0c24",
+      "status": "draft"
+    },
+    {
+      "file": "dona_bia.svg",
+      "role": "portrait",
+      "speaker": "dona_bia",
+      "name": "Dona Bia",
+      "pixels": [
+        300,
+        300
+      ],
+      "logical": [
+        100,
+        100
+      ],
+      "density": 3,
+      "sha256": "f3c2c34ccb93950342a67a452a151272d835fc8838148c17b992de6d50ebf74c",
+      "status": "draft"
+    },
+    {
+      "file": "dona_chica.svg",
+      "role": "portrait",
+      "speaker": "dona_chica",
+      "name": "Dona Chica",
+      "pixels": [
+        300,
+        300
+      ],
+      "logical": [
+        100,
+        100
+      ],
+      "density": 3,
+      "sha256": "a17bbfc233913078ea4aaeec71b79ff772d309d1aa65a63e9637af4cdeb286c9",
+      "status": "draft"
+    },
+    {
+      "file": "dona_nataliana.svg",
+      "role": "portrait",
+      "speaker": "dona_nataliana",
+      "name": "Dona Natalina",
+      "pixels": [
+        300,
+        300
+      ],
+      "logical": [
+        100,
+        100
+      ],
+      "density": 3,
+      "sha256": "52c968542f83c2097c703401250aaca1ff29a91ec7c94033087e15a83bf50182",
+      "status": "draft"
+    },
+    {
+      "file": "fixed_shelf.svg",
+      "role": "furnishing",
+      "item": "fixed_shelf",
+      "pivot": [
+        23,
+        0
+      ],
+      "pixels": [
+        184,
+        48
+      ],
+      "logical": [
+        46,
+        12
+      ],
+      "density": 4,
+      "sha256": "0cfde3f7315605a7a81779db07ed6a61faea75d88b87ce737da6eccec6906ac9",
+      "status": "draft"
+    },
+    {
+      "file": "floor.svg",
+      "role": "floorboards",
+      "pixels": [
+        960,
+        720
+      ],
+      "logical": [
+        240,
+        180
+      ],
+      "density": 4,
+      "sha256": "e0cf1e6016d90bf79c8583b472730c4aea9f85219e1a4b58fe6d217b3c45c0de",
+      "status": "draft"
+    },
+    {
+      "file": "floor_lamp.svg",
+      "role": "furnishing",
+      "item": "floor_lamp",
+      "pivot": [
+        11,
+        54
+      ],
+      "pixels": [
+        88,
+        216
+      ],
+      "logical": [
+        22,
+        54
+      ],
+      "density": 4,
+      "sha256": "e88046b60a88ec904414e72ecd9904fd0cc924e1a38e23ddabf266cb15b7cd7e",
+      "status": "draft"
+    },
+    {
+      "file": "framed_show_poster_r2.svg",
+      "role": "furnishing",
+      "item": "framed_show_poster",
+      "pivot": [
+        14.5,
+        0
+      ],
+      "pixels": [
+        116,
+        148
+      ],
+      "logical": [
+        29,
+        37
+      ],
+      "density": 4,
+      "sha256": "06d49df5a15f3daa43674cc61bbb7f3ff40e006f30b2eb9d47cf034fadb6c5bb",
+      "status": "draft"
+    },
+    {
+      "file": "lantern.svg",
+      "role": "search target",
+      "pixels": [
+        188,
+        300
+      ],
+      "logical": [
+        47,
+        75
+      ],
+      "density": 4,
+      "sha256": "a0465d77af6f2597c0245961245fbf50ed1d4cfea82b0ef0264b7a79777d3bda",
+      "status": "draft"
+    },
+    {
+      "file": "living_room.svg",
+      "role": "furnished menu backdrop",
+      "pixels": [
+        720,
+        540
+      ],
+      "logical": [
+        240,
+        180
+      ],
+      "density": 3,
+      "sha256": "f8454f1617802b15d29ec327300c7a999798b6bfb777df3c9615c92ca4000d6c",
+      "status": "draft"
+    },
+    {
+      "file": "magnifier.svg",
+      "role": "search target",
+      "pixels": [
+        220,
+        156
+      ],
+      "logical": [
+        55,
+        39
+      ],
+      "density": 4,
+      "sha256": "bffae0b4a6616224cb733bb11da13061c5b8e0a10bc5f143eb8634578eb80332",
+      "status": "draft"
+    },
+    {
+      "file": "nataliana_room.svg",
+      "role": "clean search backdrop",
+      "pixels": [
+        840,
+        560
+      ],
+      "logical": [
+        210,
+        140
+      ],
+      "density": 4,
+      "sha256": "d2bf87f33eb0cf3e64681a9b8c98a0990bd9294ef269e904f73eae02c6c84f2d",
+      "status": "draft"
+    },
+    {
+      "file": "paper.svg",
+      "role": "paper texture",
+      "pixels": [
+        120,
+        120
+      ],
+      "logical": [
+        120,
+        120
+      ],
+      "density": 1,
+      "sha256": "6fb1c88599c66fb4b369bf50a329a3f85f0758e5680b5c0b06df88c47a6c2162",
+      "status": "draft"
+    },
+    {
+      "file": "plant.svg",
+      "role": "furnishing",
+      "item": "plant",
+      "pivot": [
+        11,
+        32
+      ],
+      "pixels": [
+        88,
+        128
+      ],
+      "logical": [
+        22,
+        32
+      ],
+      "density": 4,
+      "sha256": "ce4846063712c49acda7c741a8378d8c0ee964dfbb81e751c22575132633478c",
+      "status": "draft"
+    },
+    {
+      "file": "roberto.svg",
+      "role": "portrait",
+      "speaker": "roberto",
+      "name": "Roberto",
+      "pixels": [
+        300,
+        300
+      ],
+      "logical": [
+        100,
+        100
+      ],
+      "density": 3,
+      "sha256": "50963f913c00ec5c02f9b3c07c54f9e580e200b43d8d07c8291aac022c4091b6",
+      "status": "draft"
+    },
+    {
+      "file": "sofa.svg",
+      "role": "furnishing",
+      "item": "sofa",
+      "pivot": [
+        34,
+        34
+      ],
+      "pixels": [
+        272,
+        136
+      ],
+      "logical": [
+        68,
+        34
+      ],
+      "density": 4,
+      "sha256": "ef990d9eeb8948079c32e60e6c9fcbdedef8c0d3c0ce9a85ff0dfb093564b73d",
+      "status": "draft"
+    },
+    {
+      "file": "sofa_mask.svg",
+      "role": "sofa paint mask",
+      "pixels": [
+        272,
+        136
+      ],
+      "logical": [
+        68,
+        34
+      ],
+      "density": 4,
+      "sha256": "8b38b64eed3ab28dd8dc550f9b4dd06d6eccd269383409a409d9706a3e078002",
+      "status": "draft"
+    },
+    {
+      "file": "tita.svg",
+      "role": "portrait",
+      "speaker": "tita",
+      "name": "Tita",
+      "pixels": [
+        300,
+        300
+      ],
+      "logical": [
+        100,
+        100
+      ],
+      "density": 3,
+      "sha256": "245505930d9a07a98e1148d317d548b591011c8b381183865c1f1ca30c17d73c",
+      "status": "draft"
+    },
+    {
+      "file": "village.svg",
+      "role": "scrolling neighborhood",
+      "pixels": [
+        720,
+        1688
+      ],
+      "logical": [
+        360,
+        844
+      ],
+      "density": 2,
+      "sha256": "42602e57c7beeefb9c237fa75f1b458e73a4dd9837d40498ef47b7d72b804b19",
+      "status": "draft"
+    },
+    {
+      "file": "vintage_figure.svg",
+      "role": "furnishing",
+      "item": "vintage_figure",
+      "pivot": [
+        8,
+        18
+      ],
+      "pixels": [
+        64,
+        72
+      ],
+      "logical": [
+        16,
+        18
+      ],
+      "density": 4,
+      "sha256": "bc5506c8b3e6e90d9736358807c77a21bd72728003f9bf7aaaa067c9e4ef09ff",
+      "status": "draft"
+    },
+    {
+      "file": "wall.svg",
+      "role": "window and wall details",
+      "pixels": [
+        960,
+        720
+      ],
+      "logical": [
+        240,
+        180
+      ],
+      "density": 4,
+      "sha256": "15315304fa1b37bd31eb9db2af2073fa1e9a5e32e5439c9fc227b9c8c2a5b8b3",
+      "status": "draft"
+    },
+    {
+      "file": "wall_mask.svg",
+      "role": "wall paint mask",
+      "pixels": [
+        960,
+        720
+      ],
+      "logical": [
+        240,
+        180
+      ],
+      "density": 4,
+      "sha256": "75420ba11abd15eb997cdcf6417bc0d28cfc45154467c42c248e47167df481d4",
+      "status": "draft"
+    }
+  ]
+}

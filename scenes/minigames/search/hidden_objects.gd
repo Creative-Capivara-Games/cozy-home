@@ -4,19 +4,29 @@ const MOUSE := -1
 const INACTIVE := -2
 const TAP_SLOP := 12.0
 const IMAGE_BOUNDS := Rect2(0, 0, 1, 1)
+const FOUND_COLOR := Color("#23656e")
+const FOUND_HALO := Color("#fff9f0")
+const CHECK_ICON := preload("res://assets/ui/icons/check.svg")
+const UiMotion := preload("res://scenes/ui/ui_motion.gd")
 
 @onready var _image: Control = %Image
-@onready var _checklist: VBoxContainer = %Checklist
+@onready var _checklist: HFlowContainer = %Checklist
 @onready var _progress: Label = %Progress
 
 var _config: SearchConfig
 var _targets: Array[SearchTarget] = []
 var _found: Array[StringName] = []
 var _labels: Dictionary[StringName, Label] = {}
+var _checks: Dictionary[StringName, TextureRect] = {}
 var _scene_rect := Rect2()
 var _pointer := INACTIVE
 var _start := Vector2.ZERO
 var _moved := false
+var _recent_target: SearchTarget
+var _halo_strength := 0.0
+var _halo_tween: Tween
+var _web_canvas: JavaScriptObject
+var _web_cancel: JavaScriptObject
 
 
 func configure(definition: ActivityDefinition) -> Error:
@@ -49,19 +59,26 @@ func configure(definition: ActivityDefinition) -> Error:
 		_config = config
 		_targets = targets
 	return result
-var _web_canvas: JavaScriptObject
-var _web_cancel: JavaScriptObject
 
 
 func _ready() -> void:
 	if _config == null:
 		return
 	for target in _targets:
+		var row := HBoxContainer.new()
+		var check := TextureRect.new()
+		check.custom_minimum_size = Vector2(15, 15)
+		check.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		check.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		check.texture = CHECK_ICON
+		check.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var label := Label.new()
 		label.theme_type_variation = &"Body"
-		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_checklist.add_child(label)
+		_checklist.add_child(row)
+		row.add_child(check)
+		row.add_child(label)
 		_labels[target.target_id] = label
+		_checks[target.target_id] = check
 	_image.draw.connect(_draw_scene)
 	_image.resized.connect(_layout_scene)
 	get_viewport().size_changed.connect(cancel_interaction)
@@ -99,10 +116,15 @@ func _draw_scene() -> void:
 	_image.draw_rect(_scene_rect.grow(2.0), Color("#69483c"))
 	_image.draw_texture_rect(_config.background, _scene_rect, false)
 	for target in _targets:
+		if target.texture != null:
+			_image.draw_texture_rect(target.texture, _display_region(target), false)
 		if _found.has(target.target_id):
 			var area := _display_region(target)
 			_image.draw_rect(area.grow(1.0), Color("#69483c"), false, 4.0)
 			_image.draw_rect(area.grow(1.0), Color("#eaf1a9"), false, 2.0)
+	if _recent_target != null and _halo_strength > 0.0:
+		_image.draw_rect(_display_region(_recent_target).grow(4.0),
+				Color(FOUND_HALO, _halo_strength), false, 2.0)
 
 
 func _input(event: InputEvent) -> void:
@@ -139,6 +161,7 @@ func _pointer_button(id: int, point: Vector2, pressed: bool, cancelled: bool) ->
 					finish()
 				else:
 					GameAudio.play_cue("puzzle_snap")
+					_show_found_halo(target)
 
 
 func _target_at(point: Vector2) -> SearchTarget:
@@ -165,12 +188,38 @@ func _move_pointer(id: int, point: Vector2) -> void:
 func cancel_interaction() -> void:
 	_pointer = INACTIVE
 	_moved = false
+	if _halo_tween != null:
+		_halo_tween.kill()
+		_halo_tween = null
+		_recent_target = null
+		_halo_strength = 0.0
+		_image.queue_redraw()
+
+
+func _show_found_halo(target: SearchTarget) -> void:
+	if UiMotion.is_reduced():
+		return
+	_recent_target = target
+	_halo_strength = 1.0
+	_halo_tween = create_tween()
+	_halo_tween.tween_method(_set_halo_strength, 1.0, 0.0, 0.14)
+
+
+func _set_halo_strength(strength: float) -> void:
+	_halo_strength = strength
+	_image.queue_redraw()
 
 
 func _update_checklist() -> void:
 	for target in _targets:
-		var key := "SEARCH_TARGET_FOUND" if _found.has(target.target_id) else "SEARCH_TARGET_PENDING"
-		_labels[target.target_id].text = tr(key) % tr(target.name_key)
+		var found := _found.has(target.target_id)
+		var label := _labels[target.target_id]
+		var name_text := tr(target.name_key)
+		var key := "SEARCH_TARGET_FOUND" if found else "SEARCH_TARGET_PENDING"
+		label.text = name_text
+		label.accessibility_name = tr(key) % name_text
+		# Keep the marker's space reserved so a match never moves the image or another target.
+		_checks[target.target_id].self_modulate = FOUND_COLOR if found else Color.TRANSPARENT
 	_progress.text = tr("SEARCH_PROGRESS") % [_found.size(), _targets.size()]
 
 

@@ -33,15 +33,14 @@ func load_state(repair_backup: bool = true) -> Error:
 	var primary := _parse(slots["current"])
 	var backup := _parse(slots["backup"])
 	# Check both slots before accepting either. A newer backup or a rolled
-	# back v1 primary with valid v2 progress in the backup must not be lost.
+	# back primary with valid higher-schema progress must not be lost.
 	if _is_newer(primary) or _is_newer(backup):
 		status = Status.NEWER
 		return ERR_FILE_UNRECOGNIZED
 	var current := SaveState.decode(primary, _catalog)
 	var recovered := SaveState.decode(backup, _catalog)
 	if current != null and recovered != null \
-			and primary.get("schema_version") == SaveState.LEGACY_SCHEMA_VERSION \
-			and backup.get("schema_version") == SaveState.SCHEMA_VERSION:
+			and primary["schema_version"] < backup["schema_version"]:
 		status = Status.NEWER
 		return ERR_FILE_UNRECOGNIZED
 	if current != null:

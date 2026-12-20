@@ -1,0 +1,213 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="720" height="1688" viewBox="0 0 360 844">
+ <defs>
+  <g id="cloud" fill="#fff9df">
+<path d="M0 17C0 11 5 7 12 9C15 -3 31 -2 34 7C42 4 48 9 48 14C54 13 56 16 56 17Z"/>
+</g>
+  <g id="tree" stroke="#355e4d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+   <ellipse cx="1" cy="0" rx="22" ry="6" stroke="none" fill="#85b275"/>
+   <path d="M-5 1L-2 -31H2L5 1Q0 4 -5 1Z" fill="#be7844" stroke="#734b41"/>
+   <path d="M-5 -14C-18 -10 -27 -21 -21 -32C-25 -40 -17 -50 -12 -50C-8 -62 9 -63 14 -48C24 -46 26 -36 22 -30C28 -21 17 -10 8 -14C3 -10 -3 -11 -5 -14Z" fill="#59a269"/>
+   <path d="M-19 -33C-25 -42 -14 -49 -11 -49C-6 -61 9 -61 13 -46Q17 -36 8 -35C7 -29 -1 -26 -5 -31Q-15 -25 -19 -33Z" stroke="none" fill="#8bc965"/>
+   <path d="M-12 -44l4 -2M-4 -50l4 -1M-12 -39l-2 2" stroke="#e4ed88" stroke-width="3"/>
+   <path d="M1 -11v-12m0 6l7 -7" fill="none" stroke="#734b41"/>
+  </g>
+  <g id="ipe" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+   <ellipse cx="0" cy="0" rx="23" ry="6" fill="#91b473"/>
+   <path d="M-6 1L-3 -21L-16 -36L-12 -37L0 -28L10 -49L15 -45L3 -20L4 1Z" fill="#af7149" stroke="#704733"/>
+   <path d="M-22 -29Q-34 -27 -29 -42Q-34 -54 -21 -55Q-18 -69 -7 -65Q6 -79 16 -62Q31 -62 27 -51Q40 -41 27 -33Q24 -22 13 -26Q6 -18 -1 -26Q-18 -20 -22 -29Z" fill="#f99a41" stroke="#955136"/>
+   <path d="M-24 -40Q-35 -50 -20 -54Q-18 -67 -7 -63Q6 -77 16 -60Q28 -61 25 -49Q21 -36 14 -40Q8 -29 -4 -36Q-21 -30 -24 -40Z" fill="#ffcf4b"/>
+   <path d="M-16 -51l3 2m1 -7l-2 3m9 -7l3 2m10 8l-4 4m-13 3l-3 -1" stroke="#fff4a2" stroke-width="3"/>
+  </g>
+  <g id="bush" stroke-linecap="round">
+   <path d="M0 0Q-8 -10 1 -14Q2 -24 13 -20Q23 -29 30 -17Q41 -18 41 -8Q49 -8 46 0Q25 5 0 0Z" fill="#469267" stroke="#32634e" stroke-width="1.6"/>
+   <path d="M3 -14Q6 -20 13 -18Q23 -28 29 -15Q23 -10 17 -11Q7 -6 3 -14" fill="#81c267"/>
+   <path d="M9 -12v1m12 -5v2m12 2v1" stroke="#ffe783" stroke-width="4"/>
+   <path d="M16 -8v1m13 1v1" stroke="#ffb888" stroke-width="4"/>
+  </g>
+  <g id="grass" stroke="#729e59" stroke-linecap="round" stroke-width="1.6" fill="none">
+   <path d="M0 0l-2 -3m6 2l1 -5m4 5l3 -2"/>
+  </g>
+  <g id="blooms">
+   <path d="M1 8l-2 -6m6 7l4 -5M4 7V0" stroke="#579458" stroke-width="1.5"/>
+   <circle cx="0" cy="2" r="2" fill="#fff9da"/>
+<circle cx="4" cy="0" r="2.6" fill="#ffb442"/>
+<circle cx="10" cy="4" r="2.2" fill="#fffae4"/>
+  </g>
+  <g id="window" stroke="#674838" stroke-width="1.8" stroke-linejoin="round">
+   <rect width="21" height="25" rx="2" fill="#5ea3a4"/>
+   <path d="M3 11L9 3M3 18L15 3" stroke="#c4eee4" stroke-width="2.6"/>
+   <path d="M11 1V24M0 12H21" stroke="#fff0ca" stroke-width="2"/>
+   <rect x="-2" y="24" width="25" height="4" rx="1" fill="#d58655"/>
+  </g>
+  <g id="door" stroke="#674838" stroke-width="1.8" stroke-linejoin="round">
+   <path d="M0 40V9Q1 0 11 0Q21 0 22 9V40Z" fill="#b7663b"/>
+   <path d="M5 39V12M11 39V10M17 39V12" stroke="#e79952"/>
+   <path d="M4 14V10A7 7 0 0 1 18 10V14Z" fill="#97d7cb"/>
+   <circle cx="17" cy="23" r="2.4" fill="#ffdf76" stroke-width="1.3"/>
+   <rect x="-4" y="38" width="30" height="5" rx="1.5" fill="#efcf95"/>
+  </g>
+  <g id="pot" stroke="#774d3e" stroke-width="1.4" stroke-linejoin="round">
+   <path d="M0 -8Q-15 -15 -9 -20Q-6 -23 -2 -14Q-5 -28 2 -24Q7 -23 3 -13Q9 -22 11 -16Q13 -12 0 -8Z" fill="#66a65d"/>
+   <path d="M-7 -11L-5 0H5L7 -11Z" fill="#ce6851"/>
+   <rect x="-8" y="-13" width="16" height="4" rx="2" fill="#f79865"/>
+  </g>
+  <g id="fence" stroke="#aa7d55" stroke-width="1.3" fill="#ffe6ac" stroke-linejoin="round">
+   <rect y="-13" width="54" height="5"/>
+   <path d="M1 0V-17L4 -21L7 -17V0ZM12 0V-17L15 -21L18 -17V0ZM23 0V-17L26 -21L29 -17V0ZM34 0V-17L37 -21L40 -17V0ZM45 0V-17L48 -21L51 -17V0Z"/>
+  </g>
+ </defs>
+ <!-- Distant hills and the avenue -->
+ <rect width="360" height="844" fill="#a2dede"/>
+ <use xlink:href="#cloud" x="9" y="7"/>
+<use xlink:href="#cloud" x="230" y="4"/>
+ <circle cx="299" cy="28" r="18" fill="#fff3b0"/>
+ <path d="M0 52Q27 8 68 41Q110 1 166 40Q235 17 258 37Q318 2 360 36V87H0Z" fill="#78bb9e"/>
+ <path d="M0 66Q100 22 140 43Q185 12 224 52Q256 39 277 43Q315 30 360 56V110H0Z" fill="#7abb78"/>
+ <path d="M85 15q5 -2 8 4q2 -6 8 -6M115 23q4 0 5 3q2 -5 6 -4" fill="none" stroke="#42756c" stroke-width="1.6" stroke-linecap="round"/>
+ <path d="M0 48Q63 68 130 52T260 57Q300 70 360 43V844H0Z" fill="#badb88"/>
+ <path d="M0 150Q30 199 88 158Q140 125 228 158Q302 194 360 157V233Q271 208 201 224Q130 249 0 211ZM0 380Q41 342 152 358Q200 377 222 356Q304 320 360 355V418Q292 379 191 420Q97 456 0 428ZM0 580Q40 541 136 555Q248 577 360 544V609Q300 645 205 611Q105 587 0 645ZM0 815Q40 758 100 760Q176 751 237 778Q300 794 360 740V844H0Z" fill="#a9cf79"/>
+ <path d="M127 46C148 113 214 118 147 201C91 277 242 259 210 335C174 411 96 425 155 496S249 548 180 634S161 742 218 844" fill="none" stroke="#daa96a" stroke-width="43"/>
+ <path d="M127 46C148 113 214 118 147 201C91 277 242 259 210 335C174 411 96 425 155 496S249 548 180 634S161 742 218 844" fill="none" stroke="#ffdc98" stroke-width="39"/>
+ <path d="M62 150Q95 205 165 172M295 289Q261 322 205 304M75 436Q109 467 140 452M303 585Q232 626 197 593M62 722Q126 763 166 728" fill="none" stroke="#ffdc98" stroke-width="23"/>
+ <path d="M142 73l9 1m16 20l12 1M170 164l-6 6m-19 42l-5 7m13 36l5 4m23 8l9 5m27 35l-5 6m-8 41l-7 4m-5 13l-6 4m-25 21l-4 6m-26 52l4 5m29 37l5 7m40 58l3 5m-11 35l-3 5m-30 34l-5 6m-19 29l-4 6m6 47l4 6m42 65l4 7" fill="none" stroke="#e9b978" stroke-width="3.3" stroke-linecap="round"/>
+ <use xlink:href="#ipe" x="12" y="85"/>
+<use xlink:href="#tree" x="48" y="88"/>
+<use xlink:href="#tree" x="356" y="80"/>
+<use xlink:href="#grass" x="102" y="68"/>
+ <use xlink:href="#bush" x="301" y="60"/>
+<use xlink:href="#blooms" x="136" y="178"/>
+<use xlink:href="#grass" x="36" y="185"/>
+ <use xlink:href="#blooms" x="166" y="238"/>
+<use xlink:href="#ipe" x="321" y="243"/>
+<use xlink:href="#tree" x="350" y="238"/>
+ <use xlink:href="#bush" x="-20" y="232"/>
+<use xlink:href="#blooms" x="58" y="213"/>
+ <!-- Davi's house: drums, bunting and the rooftop antenna -->
+ <g transform="translate(10 63)" stroke="#69453c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+  <ellipse cx="69" cy="91" rx="68" ry="13" fill="#81a766" stroke="none"/>
+  <path d="M94 26V0M85 0L108 4M88 7L105 10" fill="none"/>
+  <rect x="19" y="44" width="103" height="48" rx="3" fill="#ffda78"/>
+  <path d="M20 53H121V60H20Z" fill="#e4a451" stroke="none"/>
+  <path d="M11 54L33 20H106L131 54Z" fill="#d96242"/>
+  <path d="M30 20H110M12 52H130" stroke="#974532" stroke-width="5"/>
+  <path d="M30 19H110M12 51H130M26 38H116M35 30H110" stroke="#ff9952" stroke-width="2.5"/>
+  <path d="M45 22L32 48M98 22L110 48M80 22L85 48" stroke="#a94c34" stroke-width="1.4"/>
+  <path d="M43 92V42L67 19L91 42V92Z" fill="#fff0c5"/>
+  <path d="M36 44L67 14L98 44L93 48L67 24L41 48Z" fill="#267579"/>
+  <circle cx="67" cy="37" r="5" fill="#ffb538"/>
+  <use xlink:href="#door" x="56" y="53"/>
+  <use xlink:href="#window" x="96" y="60"/>
+<use xlink:href="#window" x="19" y="60"/>
+  <path d="M8 46Q65 63 133 44" fill="none" stroke-width="1.4"/>
+  <path d="M25 51l4 7l5 -5m19 1l5 8l4 -8m39 -3l6 7l4 -9" fill="#59a89e" stroke-width="1"/>
+  <path d="M36 53l4 8l6 -7m25 0l5 8l4 -9m36 -5l6 7l4 -9" fill="#ed7053" stroke-width="1"/>
+  <use xlink:href="#pot" x="92" y="95"/>
+ </g>
+ <use xlink:href="#bush" x="-10" y="162"/>
+<use xlink:href="#blooms" x="117" y="157"/>
+ <!-- Natalina's cottage and pond -->
+ <g transform="translate(210 208)" stroke="#69453c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse cx="70" cy="89" rx="71" ry="15" fill="#89b370" stroke="none"/>
+  <path d="M92 36V10H108V42" fill="#dd9467"/>
+<rect x="89" y="7" width="22" height="7" rx="1" fill="#fbba7e"/>
+  <path d="M19 90V49L63 16L119 48V90Z" fill="#ffe1ac"/>
+  <path d="M26 56L61 28L80 49H124L110 28L61 14Z" fill="#d99868" stroke="none"/>
+  <path d="M7 57L53 10Q82 22 104 21L133 51L81 53L52 22L15 60Z" fill="#328483"/>
+  <path d="M58 18L87 48M74 22L99 48M89 24L113 47M102 25L123 47" stroke="#69bdac" stroke-width="3"/>
+  <path d="M11 56L53 14L87 52H130" stroke="#ffbb72" stroke-width="3" fill="none"/>
+  <path d="M23 88H118" stroke="#d17b45" stroke-width="5"/>
+  <use xlink:href="#window" x="87" y="57"/>
+<use xlink:href="#door" x="42" y="52"/>
+  <path d="M50 39A6 6 0 0 0 59 41A7 7 0 1 1 50 32Z" fill="#ffbf45" stroke-width="1.3"/>
+  <path d="M73 49v11" fill="none"/>
+<rect x="69" y="60" width="8" height="10" rx="2" fill="#ffc346"/>
+  <use xlink:href="#pot" x="23" y="93"/>
+ </g>
+ <use xlink:href="#bush" x="322" y="302"/>
+ <path d="M360 321Q334 303 310 319Q296 332 270 329Q222 323 230 353Q248 380 306 359Q352 349 360 367" fill="#88d6c8" stroke="#5c9d86" stroke-width="2"/>
+ <path d="M260 338q11 4 24 0M313 343h28M296 352h12M340 327h14M243 347h10" stroke="#e4ffea" stroke-width="3" stroke-linecap="round" fill="none"/>
+ <ellipse cx="326" cy="347" rx="11" ry="5" fill="#50a66c"/>
+<path d="M325 346Q319 344 319 338L323 340L326 335L328 340L333 338Q332 345 325 346" fill="#ffb7a7"/>
+ <use xlink:href="#grass" x="247" y="310"/>
+<use xlink:href="#blooms" x="234" y="307"/>
+ <use xlink:href="#tree" x="11" y="380"/>
+<use xlink:href="#ipe" x="116" y="383"/>
+<use xlink:href="#tree" x="156" y="389"/>
+ <!-- Bia's pink villa -->
+ <g transform="translate(10 352)" stroke="#69453c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse cx="70" cy="91" rx="67" ry="12" fill="#84ac65" stroke="none"/>
+  <path d="M19 91V33H123V91Z" fill="#fff1cc"/>
+  <path d="M17 39L25 11H114L126 39Z" fill="#dd7063"/>
+  <path d="M26 14H112M18 33H123M32 22H116" stroke="#ffab79" stroke-width="2.6"/>
+  <rect x="47" y="21" width="44" height="70" rx="1" fill="#ffaf8f"/>
+  <path d="M41 23L69 2L98 23Z" fill="#fff1cc"/>
+  <path d="M66 17v-4h6v4Z" fill="#70b9b2"/>
+  <path d="M38 23L69 1L100 23" stroke="#b7574b" stroke-width="5" fill="none"/>
+  <rect x="54" y="29" width="30" height="15" rx="2" fill="#70b9b2"/>
+  <path d="M69 30V43" stroke="#fff6d6"/>
+  <use xlink:href="#door" x="58" y="52"/>
+  <use xlink:href="#window" x="22" y="55"/>
+<use xlink:href="#window" x="95" y="55"/>
+  <path d="M13 50L20 40H121L128 50Z" fill="#e86c5b"/>
+  <path d="M26 42L23 48M42 42L39 48M57 42L56 48M73 42V48M88 42L89 48M102 42L104 48M115 42L118 48" stroke="#fff0cf" stroke-width="7"/>
+  <use xlink:href="#pot" x="43" y="94"/>
+<use xlink:href="#pot" x="97" y="94"/>
+ </g>
+ <use xlink:href="#fence" x="-13" y="448"/>
+<use xlink:href="#bush" x="112" y="446"/>
+ <use xlink:href="#blooms" x="55" y="451"/>
+<use xlink:href="#grass" x="142" y="478"/>
+ <use xlink:href="#tree" x="299" y="534"/>
+<use xlink:href="#ipe" x="347" y="517"/>
+ <!-- Chica's kitchen porch -->
+ <g transform="translate(210 496)" stroke="#69453c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse cx="73" cy="90" rx="74" ry="13" fill="#7dab68" stroke="none"/>
+  <path d="M41 24Q20 13 36 8C58 2 21 0 26 -12" stroke="#fff7d3" stroke-width="5" fill="none"/>
+  <rect x="28" y="17" width="17" height="32" fill="#d68854"/>
+  <rect x="26" y="14" width="21" height="6" rx="1" fill="#b55e43"/>
+  <path d="M16 92V50H122V92Z" fill="#f9b463"/>
+  <path d="M7 53L26 30L88 27L132 53Z" fill="#b65441"/>
+  <path d="M17 46L107 42M25 37L96 35" stroke="#f58650" stroke-width="3"/>
+  <path d="M60 92V40L94 13L125 39V92Z" fill="#fff0c9"/>
+  <path d="M50 41L94 6L134 39L129 44L94 16L56 46Z" fill="#d96546"/>
+  <path d="M75 38Q95 49 114 38" stroke="#cf8d50" fill="none"/>
+  <circle cx="94" cy="31" r="6" fill="#5c9d97"/>
+  <use xlink:href="#door" x="84" y="52"/>
+<use xlink:href="#window" x="29" y="58"/>
+  <use xlink:href="#pot" x="72" y="95"/>
+<use xlink:href="#pot" x="122" y="95"/>
+ </g>
+ <use xlink:href="#fence" x="211" y="592"/>
+<use xlink:href="#bush" x="314" y="598"/>
+ <use xlink:href="#grass" x="284" y="616"/>
+<use xlink:href="#blooms" x="243" y="615"/>
+ <use xlink:href="#tree" x="29" y="672"/>
+<use xlink:href="#ipe" x="118" y="685"/>
+ <!-- The player's home -->
+ <g transform="translate(10 640)" stroke="#69453c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse cx="66" cy="92" rx="70" ry="11" fill="#7fab69" stroke="none"/>
+  <path d="M19 92V38L65 7L117 41V92Z" fill="#fff1ce"/>
+  <path d="M8 43L63 2L97 5L134 46L92 47L63 15L13 51Z" fill="#297b7d"/>
+  <path d="M70 8L102 42M81 9L112 42M92 9L123 42" stroke="#61b2a6" stroke-width="3"/>
+  <path d="M12 47L63 7L97 44H131" stroke="#ffa451" stroke-width="3" fill="none"/>
+  <path d="M62 40Q42 26 56 26L63 30Q74 20 75 31Z" fill="#f16e55" stroke-width="1.5"/>
+  <use xlink:href="#door" x="50" y="52"/>
+  <use xlink:href="#window" x="87" y="56"/>
+  <use xlink:href="#pot" x="30" y="95"/>
+<use xlink:href="#pot" x="118" y="95"/>
+ </g>
+ <use xlink:href="#bush" x="-18" y="744"/>
+<use xlink:href="#blooms" x="48" y="750"/>
+<use xlink:href="#grass" x="126" y="755"/>
+ <use xlink:href="#ipe" x="341" y="780"/>
+<use xlink:href="#tree" x="290" y="807"/>
+<use xlink:href="#tree" x="8" y="830"/>
+ <use xlink:href="#bush" x="34" y="822"/>
+<use xlink:href="#tree" x="100" y="833"/>
+<use xlink:href="#bush" x="129" y="833"/>
+<use xlink:href="#bush" x="224" y="827"/>
+ <use xlink:href="#bush" x="317" y="823"/>
+<use xlink:href="#grass" x="67" y="795"/>
+<use xlink:href="#blooms" x="109" y="782"/>
+ <use xlink:href="#fence" x="172" y="828"/>
+</svg>

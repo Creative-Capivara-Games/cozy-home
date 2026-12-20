@@ -13,7 +13,7 @@ AudioManager="*res://scripts/audio/game_audio.gd"
 [display]
 
 window/size/viewport_width=360
-window/size/viewport_height=360
+window/size/viewport_height=640
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 

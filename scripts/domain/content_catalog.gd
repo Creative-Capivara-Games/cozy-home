@@ -9,6 +9,7 @@ enum EpisodeStatus { LOCKED, AVAILABLE, COMPLETED }
 @export var npcs: Array[NpcDefinition] = []
 @export var story_arcs: Array[StoryArcDefinition] = []
 @export var episodes: Array[EpisodeDefinition] = []
+@export var residences: Array[ResidenceDefinition] = []
 
 
 func find_item(id: StringName) -> ItemDefinition:
@@ -254,7 +255,37 @@ func validate_narrative() -> Array[String]:
 	for id: StringName in episode_ids:
 		if not reachable.has(id):
 			errors.append("Unreachable episode (prerequisite cycle or dependency): %s" % id)
+	_validate_residences(errors)
 	return errors
+
+
+func _validate_residences(errors: Array[String]) -> void:
+	var residents: Dictionary[StringName, bool] = {}
+	var visits: Dictionary[StringName, bool] = {}
+	var homes := 0
+	for house in residences:
+		if house == null or not house.house_rect.has_area() or not Rect2(0, 0, 1, 1).encloses(house.house_rect):
+			errors.append("Invalid map location")
+			continue
+		if house.resident_ids.is_empty():
+			homes += 1
+		if house.resident_ids.is_empty() != house.episode_ids.is_empty():
+			errors.append("Only the player home has no visits")
+		for resident in house.resident_ids:
+			if find_npc(resident) == null or not _register_id(resident, residents):
+				errors.append("Unknown or duplicate resident: %s" % resident)
+		var local: Dictionary[StringName, bool] = {}
+		for id in house.episode_ids:
+			var episode := find_episode(id)
+			if episode == null or not _register_id(id, local) or not house.resident_ids.any(
+					func(resident: StringName) -> bool: return episode.participant_npc_ids.has(resident)):
+				errors.append("Unknown, duplicate or unrelated visit: %s" % id)
+			visits[id] = true
+	if homes != 1:
+		errors.append("The street needs one player home")
+	for episode in episodes:
+		if episode != null and not visits.has(episode.episode_id):
+			errors.append("Unmapped episode: %s" % episode.episode_id)
 
 
 func _register_id(id: StringName, seen: Dictionary[StringName, bool]) -> bool:

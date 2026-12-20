@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ContentCatalog" load_steps=52 format=3]
+[gd_resource type="Resource" script_class="ContentCatalog" load_steps=64 format=3]
 
 [ext_resource type="Script" path="res://scripts/domain/content_catalog.gd" id="Catalog"]
 [ext_resource type="Script" path="res://scripts/domain/item_definition.gd" id="Item"]
@@ -26,13 +26,22 @@
 [ext_resource type="Resource" path="res://content/narrative/episodes/episode_natalina_lake.tres" id="episode_natalina_lake"]
 [ext_resource type="Resource" path="res://content/narrative/episodes/episode_davi_rehearsal.tres" id="episode_davi_rehearsal"]
 [ext_resource type="Resource" path="res://content/narrative/episodes/episode_davi_broadcast.tres" id="episode_davi_broadcast"]
-[ext_resource type="Texture2D" path="res://assets/art/ch06/decoration/fixed_shelf.png" id="art_fixed_shelf"]
-[ext_resource type="Texture2D" path="res://assets/art/ch06/visual_fits/sofa.png" id="fit_sofa"]
-[ext_resource type="Texture2D" path="res://assets/art/ch06/visual_fits/plant.png" id="fit_plant"]
-[ext_resource type="Texture2D" path="res://assets/art/ch06/visual_fits/floor_lamp.png" id="fit_floor_lamp"]
-[ext_resource type="Texture2D" path="res://assets/art/ch06/room/living_room.png" id="art_room"]
-[ext_resource type="Texture2D" path="res://assets/art/ch06/decoration/framed_show_poster_r2.png" id="art_poster_r2"]
-[ext_resource type="Texture2D" path="res://assets/art/ch06/decoration/vintage_figure_fit.png" id="art_figure_fit"]
+[ext_resource type="Texture2D" path="res://assets/art/v02/fixed_shelf.svg" id="art_fixed_shelf"]
+[ext_resource type="Texture2D" path="res://assets/art/v02/sofa.svg" id="fit_sofa"]
+[ext_resource type="Texture2D" path="res://assets/art/v02/plant.svg" id="fit_plant"]
+[ext_resource type="Texture2D" path="res://assets/art/v02/floor_lamp.svg" id="fit_floor_lamp"]
+[ext_resource type="Texture2D" path="res://assets/art/v02/wall.svg" id="art_room"]
+[ext_resource type="Texture2D" path="res://assets/art/v02/framed_show_poster_r2.svg" id="art_poster_r2"]
+[ext_resource type="Texture2D" path="res://assets/art/v02/vintage_figure.svg" id="art_figure_fit"]
+
+[ext_resource type="Resource" path="res://content/narrative/npcs/dona_chica.tres" id="dona_chica"]
+[ext_resource type="Resource" path="res://content/narrative/arcs/arc_chica_stories.tres" id="arc_chica_stories"]
+[ext_resource type="Resource" path="res://content/narrative/episodes/episode_chica_visit.tres" id="episode_chica_visit"]
+[ext_resource type="Script" path="res://scripts/domain/residence_definition.gd" id="Residence"]
+
+[ext_resource type="Texture2D" path="res://assets/art/v02/floor.svg" id="floor_layer"]
+[ext_resource type="Texture2D" path="res://assets/art/v02/wall_mask.svg" id="wall_mask_layer"]
+[ext_resource type="Texture2D" path="res://assets/art/v02/sofa_mask.svg" id="sofa_mask_layer"]
 
 [sub_resource type="Resource" id="sofa_geometry"]
 script = ExtResource("Geometry")
@@ -47,6 +56,7 @@ item_id = &"sofa"
 name_key = &"ITEM_SOFA"
 geometry = SubResource("sofa_geometry")
 texture = ExtResource("fit_sofa")
+paint_mask = ExtResource("sofa_mask_layer")
 allowed_surface_types = Array[StringName]([&"floor"])
 
 [sub_resource type="Resource" id="fixed_shelf_geometry"]
@@ -62,7 +72,6 @@ item_id = &"fixed_shelf"
 name_key = &"ITEM_FIXED_SHELF"
 geometry = SubResource("fixed_shelf_geometry")
 texture = ExtResource("art_fixed_shelf")
-texture_row_boundaries = PackedVector2Array(6, 16, 13, 19)
 allowed_surface_types = Array[StringName]([])
 
 [sub_resource type="Resource" id="plant_geometry"]
@@ -159,7 +168,7 @@ pivot_position = Vector2(184, 62)
 [sub_resource type="Resource" id="landmark_window"]
 script = ExtResource("Landmark")
 landmark_id = &"window"
-region = Rect2(19, 18, 46, 43)
+region = Rect2(19, 45, 46, 43)
 
 [sub_resource type="Resource" id="landmark_fixed_shelf"]
 script = ExtResource("Landmark")
@@ -172,7 +181,9 @@ room_id = &"living_room"
 name_key = &"ROOM_LIVING_ROOM"
 bounds = Rect2(0, 0, 240, 180)
 horizon_y = 127.0
-art_density = 2
+art_density = 4
+wall_mask = ExtResource("wall_mask_layer")
+floor_art = ExtResource("floor_layer")
 background = ExtResource("art_room")
 starter_item_ids = Array[StringName]([&"sofa", &"fixed_shelf", &"plant", &"floor_lamp"])
 fixed_item_ids = Array[StringName]([&"fixed_shelf"])
@@ -180,11 +191,42 @@ fixed_fixtures = Array[ExtResource("Fixture")]([SubResource("fixture_fixed_shelf
 landmarks = Array[ExtResource("Landmark")]([SubResource("landmark_window"), SubResource("landmark_fixed_shelf")])
 surfaces = Array[ExtResource("Surface")]([SubResource("region_floor"), SubResource("region_wall"), SubResource("region_shelf")])
 
+[sub_resource type="Resource" id="house_davi"]
+script = ExtResource("Residence")
+resident_ids = Array[StringName]([&"davi", &"roberto", &"tita"])
+episode_ids = Array[StringName]([&"episode_davi_poster", &"episode_davi_rehearsal", &"episode_davi_broadcast"])
+house_rect = Rect2(0.0277778, 0.0746445, 0.3888889, 0.1244076)
+
+[sub_resource type="Resource" id="house_dona_nataliana"]
+script = ExtResource("Residence")
+resident_ids = Array[StringName]([&"dona_nataliana"])
+episode_ids = Array[StringName]([&"episode_natalina_lake"])
+house_rect = Rect2(0.5833333, 0.2464455, 0.3888889, 0.1244076)
+
+[sub_resource type="Resource" id="house_dona_bia"]
+script = ExtResource("Residence")
+resident_ids = Array[StringName]([&"dona_bia"])
+episode_ids = Array[StringName]([&"episode_davi_broadcast"])
+house_rect = Rect2(0.0277778, 0.4170616, 0.3888889, 0.1244076)
+
+[sub_resource type="Resource" id="house_dona_chica"]
+script = ExtResource("Residence")
+resident_ids = Array[StringName]([&"dona_chica"])
+episode_ids = Array[StringName]([&"episode_chica_visit"])
+house_rect = Rect2(0.5833333, 0.5876777, 0.3888889, 0.1244076)
+
+[sub_resource type="Resource" id="house_player"]
+script = ExtResource("Residence")
+resident_ids = Array[StringName]([])
+episode_ids = Array[StringName]([])
+house_rect = Rect2(0.0277778, 0.7582938, 0.3888889, 0.1244076)
+
 [resource]
 script = ExtResource("Catalog")
 room = SubResource("living_room")
 items = Array[ExtResource("Item")]([SubResource("sofa"), SubResource("fixed_shelf"), SubResource("plant"), SubResource("floor_lamp"), SubResource("framed_show_poster"), SubResource("vintage_figure")])
 activities = Array[ExtResource("Activity")]([ExtResource("Davi"), ExtResource("Nataliana")])
-npcs = Array[ExtResource("NPC")]([ExtResource("davi"), ExtResource("dona_nataliana"), ExtResource("roberto"), ExtResource("tita"), ExtResource("dona_bia")])
-story_arcs = Array[ExtResource("Arc")]([ExtResource("arc_davi_show"), ExtResource("arc_natalina_lake"), ExtResource("arc_davi_broadcast")])
-episodes = Array[ExtResource("Episode")]([ExtResource("episode_davi_poster"), ExtResource("episode_natalina_lake"), ExtResource("episode_davi_rehearsal"), ExtResource("episode_davi_broadcast")])
+npcs = Array[ExtResource("NPC")]([ExtResource("davi"), ExtResource("dona_nataliana"), ExtResource("roberto"), ExtResource("tita"), ExtResource("dona_bia"), ExtResource("dona_chica")])
+story_arcs = Array[ExtResource("Arc")]([ExtResource("arc_davi_show"), ExtResource("arc_natalina_lake"), ExtResource("arc_davi_broadcast"), ExtResource("arc_chica_stories")])
+episodes = Array[ExtResource("Episode")]([ExtResource("episode_davi_poster"), ExtResource("episode_natalina_lake"), ExtResource("episode_davi_rehearsal"), ExtResource("episode_davi_broadcast"), ExtResource("episode_chica_visit")])
+residences = Array[ExtResource("Residence")]([SubResource("house_davi"), SubResource("house_dona_nataliana"), SubResource("house_dona_bia"), SubResource("house_dona_chica"), SubResource("house_player")])

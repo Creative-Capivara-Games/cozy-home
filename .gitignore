@@ -10,3 +10,7 @@ test-results/
 .firebaserc
 firebase-debug.log
 gha-creds-*.json
+
+# Godot regenerates these sidecars on a clean editor import.
+*.gd.uid
+*.import

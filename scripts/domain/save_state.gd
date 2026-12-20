@@ -1,7 +1,7 @@
 class_name SaveState
 extends RefCounted
 
-const SCHEMA_VERSION := 2
+const SCHEMA_VERSION := 3
 const LEGACY_SCHEMA_VERSION := 1
 const MAX_SAFE_INTEGER := 9007199254740991
 
@@ -10,6 +10,7 @@ var owned_item_ids: Array[StringName] = []
 var completed_activity_ids: Array[StringName] = []
 var completed_dialogue_episode_ids: Array[StringName] = []
 var placements: Array[Dictionary] = []
+var personalization: Dictionary = {}
 
 
 static func initial(catalog: ContentCatalog) -> SaveState:
@@ -27,7 +28,7 @@ static func decode(data: Dictionary, catalog: ContentCatalog) -> SaveState:
 	var saved_version: Variant = data.get("schema_version")
 	var saved_revision: Variant = data.get("revision")
 	if not is_integer(saved_version, 1) \
-			or (saved_version != LEGACY_SCHEMA_VERSION and saved_version != SCHEMA_VERSION) \
+			or saved_version > SCHEMA_VERSION \
 			or not is_integer(saved_revision, 1):
 		return null
 	var saved_items: Variant = data.get("owned_item_ids")
@@ -68,6 +69,24 @@ static func decode(data: Dictionary, catalog: ContentCatalog) -> SaveState:
 				!= state.completed_activity_ids.has(activity.activity_id):
 			return null
 
+	# v1/v2 acquire the default palette in memory. No eager migration write.
+	if saved_version >= 3:
+		var stored: Variant = data.get("personalization")
+		if not stored is Dictionary:
+			return null
+		for room_id: Variant in stored:
+			var overrides: Variant = stored[room_id]
+			if not (room_id is String or room_id is StringName) or room_id != PaintPalette.ROOM_ID \
+					or room_id != catalog.room.room_id or not overrides is Dictionary:
+				return null
+			for target: Variant in overrides:
+				var color_id: Variant = overrides[target]
+				if not (target is String or target is StringName) \
+						or not (color_id is String or color_id is StringName) \
+						or not PaintPalette.accepts(catalog, state.owned_item_ids, target, color_id):
+					return null
+		state.personalization = stored.duplicate(true)
+
 	var placed: Array[StringName] = []
 	for entry: Variant in saved_placements:
 		if not entry is Dictionary or not _valid_placement(entry, catalog, state.owned_item_ids):
@@ -105,4 +124,5 @@ func encode() -> Dictionary:
 		"completed_activity_ids": completed_activity_ids.duplicate(),
 		"completed_dialogue_episode_ids": completed_dialogue_episode_ids.duplicate(),
 		"placements": placements.duplicate(true),
+		"personalization": personalization.duplicate(true),
 	}

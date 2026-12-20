@@ -7,12 +7,14 @@ signal scrolled
 const TAP_SLOP := 8.0
 const NO_TOUCH := -1
 const LANDSCAPE_WIDTH := 70.0
+const GRIP_HANDLE := Color("#23656E")
 
 @onready var _scroll: ScrollContainer = $InventoryScroll
 @onready var _slots: BoxContainer = $InventoryScroll/Slots
 @onready var _empty: Control = $Empty
 @onready var _empty_label: Label = $Empty/Message
 
+var sofa_color := Color.WHITE
 var _grips: Dictionary[Control, ItemDefinition] = {}
 var _selected: ItemDefinition
 var _landscape := false
@@ -84,6 +86,21 @@ func show_items(items: Array[ItemDefinition]) -> void:
 	_resize_tray()
 
 
+func reveal_item(item_id: StringName) -> bool:
+	for grip in _grips:
+		if _grips[grip].item_id == item_id:
+			_reveal_row(grip.get_parent() as Control)
+			return true
+	return false
+
+
+func _reveal_row(row: Control) -> void:
+	# Give the freshly populated tray a layout before scrolling to the reward.
+	await get_tree().process_frame
+	if is_visible_in_tree() and is_instance_valid(row) and row.get_parent() == _slots:
+		_scroll.ensure_control_visible(row)
+
+
 func set_selected(item: ItemDefinition) -> void:
 	if _selected == item:
 		return
@@ -91,6 +108,7 @@ func set_selected(item: ItemDefinition) -> void:
 	for grip in _grips:
 		var button := grip.get_parent().get_child(1) as Button
 		button.set_pressed_no_signal(_grips[grip] == item)
+		grip.queue_redraw()
 
 
 func covers(point: Vector2) -> bool:
@@ -175,14 +193,15 @@ func _add_item(item: ItemDefinition) -> void:
 	_slots.add_child(row)
 	var grip := PanelContainer.new()
 	grip.theme_type_variation = &"Inlay"
-	grip.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	grip.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	grip.mouse_default_cursor_shape = CURSOR_DRAG
 	row.add_child(grip)
 	grip.draw.connect(_draw_grip.bind(grip, item))
 	_grips[grip] = item
 	var button := Button.new()
+	button.theme_type_variation = &"QuietButton"
 	button.text = item.name_key
-	button.autowrap_mode = TextServer.AUTOWRAP_WORD
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.size_flags_horizontal = SIZE_EXPAND_FILL
 	button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	button.toggle_mode = true
@@ -217,10 +236,12 @@ func _select(item: ItemDefinition) -> void:
 func _draw_grip(grip: Control, item: ItemDefinition) -> void:
 	var extent := item.visual_rect_at(Vector2.ZERO).size
 	var fitted := extent * minf(32.0 / extent.x, 34.0 / extent.y)
-	DecorationRoom.paint_item(grip, item, Rect2((grip.size - fitted) * 0.5 - Vector2(0, 4), fitted))
+	DecorationRoom.paint_item(grip, item, Rect2((grip.size - fitted) * 0.5 - Vector2(0, 4), fitted), 1.0, sofa_color)
+	if item == _selected:
+		grip.draw_rect(Rect2(Vector2(3, 3), grip.size - Vector2(6, 6)), GRIP_HANDLE, false, 2)
 	for x in [-4.0, 0.0, 4.0]:
 		for y in [-6.0, -3.0]:
-			grip.draw_rect(Rect2(grip.size.x * 0.5 + x, grip.size.y + y, 2, 2), Color("#69483c"))
+			grip.draw_rect(Rect2(grip.size.x * 0.5 + x, grip.size.y + y, 2, 2), GRIP_HANDLE)
 
 
 func _name_at(point: Vector2) -> ItemDefinition:
