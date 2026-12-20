@@ -6,6 +6,8 @@ signal preview_changed(target: StringName, color: Color)
 signal confirmed(target: StringName, color_id: StringName)
 signal dismissed
 
+const CHECK_ICON := preload("res://assets/ui/icons/check.svg")
+
 var _snapshot: Dictionary
 var _target: StringName
 var _picked: StringName
@@ -36,6 +38,7 @@ func _ready() -> void:
 		button.accessibility_name = tr("PAINT_" + String(id).to_upper())
 		button.tooltip_text = button.accessibility_name
 		button.toggle_mode = true
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		var chip := StyleBoxFlat.new()
 		chip.bg_color = PaintPalette.COLORS[i]
 		chip.set_corner_radius_all(14)
@@ -91,7 +94,7 @@ func _preview(id: StringName) -> void:
 	for i in _swatches.size():
 		var active := PaintPalette.IDS[i] == id
 		_swatches[i].set_pressed_no_signal(active)
-		_swatches[i].text = "✓" if active else ""
+		_swatches[i].icon = CHECK_ICON if active else null
 	preview_changed.emit(_target, PaintPalette.COLORS[PaintPalette.IDS.find(id)])
 
 

@@ -3,7 +3,7 @@
   "origin": "Original editable SVG paths authored in this workspace for Cozy Home v0.2",
   "tool": "OpenAI Codex (GPT-6), direct SVG source, no external image model",
   "seed": null,
-  "license": "Project draft. Terms, commercial rights and owner approval pending.",
+  "license": "Terms and commercial rights review pending. Approval status records visual review only.",
   "references": [
     "docs/V02_DIRECTION.md",
     "docs/gameplay/ch06-ch07-preview-manifest.json",
@@ -26,6 +26,42 @@
       "density": 4,
       "sha256": "1aaf3137cc576041cacfabe80a9f7cc2a55fff55d6aa2bdfe31f949fc73b2ef9",
       "status": "draft"
+    },
+    {
+      "file": "cabinet.svg",
+      "role": "furnishing",
+      "item": "cabinet",
+      "pixels": [
+        200,
+        144
+      ],
+      "logical": [
+        50,
+        36
+      ],
+      "pivot": [
+        25,
+        36
+      ],
+      "density": 4,
+      "sha256": "677bb9d4098f3b9248fba0b31005b710ca3a42e5707ae30cb9374d45116f5f08",
+      "status": "draft"
+    },
+    {
+      "file": "ceiling.svg",
+      "role": "ceiling and pendant",
+      "density": 4,
+      "source": "art/room/portrait.svg",
+      "logical": [
+        240,
+        220
+      ],
+      "pixels": [
+        960,
+        880
+      ],
+      "sha256": "bd0a1464fcfd3654794de9e3420ec278bcbe69b6b74ad04ea7ecf5275fb9a5e4",
+      "status": "approved"
     },
     {
       "file": "davi.svg",
@@ -135,15 +171,16 @@
       "role": "floorboards",
       "pixels": [
         960,
-        720
+        1092
       ],
       "logical": [
         240,
-        180
+        273
       ],
       "density": 4,
-      "sha256": "e0cf1e6016d90bf79c8583b472730c4aea9f85219e1a4b58fe6d217b3c45c0de",
-      "status": "draft"
+      "sha256": "de592dce98ca6bd43f9523bf1d4fcf989a2b360bcede75197f79d8aad055418c",
+      "status": "approved",
+      "source": "art/room/portrait.svg"
     },
     {
       "file": "floor_lamp.svg",
@@ -212,8 +249,9 @@
         180
       ],
       "density": 3,
-      "sha256": "f8454f1617802b15d29ec327300c7a999798b6bfb777df3c9615c92ca4000d6c",
-      "status": "draft"
+      "sha256": "54c0b61fd0e964fbf010def9b67673d18ef68b116c446ee432799b9556074f48",
+      "status": "draft",
+      "source": "art/room/portrait.svg"
     },
     {
       "file": "magnifier.svg",
@@ -396,8 +434,9 @@
         180
       ],
       "density": 4,
-      "sha256": "15315304fa1b37bd31eb9db2af2073fa1e9a5e32e5439c9fc227b9c8c2a5b8b3",
-      "status": "draft"
+      "sha256": "8b2ca6b54ec5ad17358c1f567bfc7e2ef21d82b9b86b22ab9f26982a91d893c1",
+      "status": "approved",
+      "source": "art/room/portrait.svg"
     },
     {
       "file": "wall_mask.svg",
@@ -411,8 +450,29 @@
         180
       ],
       "density": 4,
-      "sha256": "75420ba11abd15eb997cdcf6417bc0d28cfc45154467c42c248e47167df481d4",
-      "status": "draft"
+      "sha256": "29b6c4fb58db8c74429c921df1c250539f2ed8e439f0dbe768475b6bd69b92d7",
+      "status": "approved",
+      "source": "art/room/portrait.svg"
     }
-  ]
+  ],
+  "roomMaster": {
+    "file": "art/room/portrait.svg",
+    "sha256": "13d79423c06a8fab0f2a1370171f151aaa17483d081cdfb420ba8c7f59005dd3",
+    "logical": [
+      240,
+      620
+    ],
+    "origin": [
+      0,
+      -220
+    ],
+    "density": 4,
+    "status": "approved",
+    "recipe": "Use the single furnished master at 38 units/m. Vanishing point (120,80), daylight from the left, floral enamel pendant and woven rug. Export registered groups with node art/room/derive.mjs --write. Preserve the empty runtime architecture. Extract ceiling and floor fills as editable RoomDefinition colors. Composite transparent detail sheets over the solid rectangles. Contact shadows follow the floor supports.",
+    "visualApproval": {
+      "runtime": "9879f94f90d288e0a68f1d1e8a7887a72d4f21ad",
+      "evidence": "docs/gameplay/room-art-handoff.md",
+      "scope": "Owner approval of the furnished portrait composition and its four in-game architecture layers. Separate menu and item reviews remain open."
+    }
+  }
 }

@@ -1,12 +1,12 @@
 # V0.2 · Vila do Ipê
 
-This is the current visual and product direction. It supersedes earlier pixel-art, horizontal layout and card-list proposals. Older experiments remain reproducible. Art and device acceptance are pending.
+This is the current visual and product direction. It supersedes earlier pixel-art, horizontal layout and card-list proposals. Older experiments remain reproducible. The owner approved the [portrait room composition](gameplay/room-art-handoff.md#checkpoints) at 9879f94. Physical-phone acceptance remains pending.
 
 ## Compose once, then separate the parts
 
 A sunny Brazilian neighborhood in the late 1990s or early 2000s. Use illustrated static scenes, an everyday mystery, short visits and rewards that carry a story. The player decorates their own home. No timed events, currency or advertising in this slice. Keep the original music and seven cues. Use the local Lucide icons with their license.
 
-The current SVG sources are in `assets/art/v02`. Start with the living-room composition and the six cast portraits. Use brown ink #593c38, dark plum #442c35 for faces, warm cream, muted leaf greens, terracotta, ochre and blue-green. Primary actions use #23656e. Keep small strokes rounded and near 1 logical unit on room objects. Use upper-left sunlight, quiet backgrounds and distinctly readable silhouettes. Do not bake labels into art. Color IDs live in PaintPalette. Neutral white alpha masks go underneath transparent line and detail layers.
+For the room start with [the portrait master](../art/room/portrait.svg) and [its extraction guide](gameplay/room-art-handoff.md). The remaining SVG sources and exported sheets are in `assets/art/v02`. Start with the living-room composition and the six cast portraits. Use brown ink #593c38, dark plum #442c35 for faces, warm cream, muted leaf greens, terracotta, ochre and blue-green. Primary actions use #23656e. Keep small strokes rounded and near 1 logical unit on room objects. Use upper-left sunlight, quiet backgrounds and distinctly readable silhouettes. Do not bake labels into art. Color IDs live in PaintPalette. Neutral white alpha masks go underneath transparent line and detail layers.
 
 Design in portrait. The Web canvas fills tall safe areas and centers a portrait field on wide screens. Coarse-pointer landscape displays a localized prompt while cancelling gestures. Inspect 320×568, 390×844 and desktop 1280×720. Keep touch targets at least 44 CSS pixels across on supported phones. Optical checks include the open tray and the zoomed view.
 
@@ -18,6 +18,7 @@ Use a frontal projection at **38 logical units per metre**. A change in floor de
 | --- | --- | --- |
 | Window | 46 × 43 at (19,45) | 1.21 × 1.13 m, sill 1.03 m, lintel 2.16 m |
 | Sofa | 68 × 34, seat y=18 locally | 1.79 × 0.89 m, seat 0.42 m |
+| Floor cabinet | 50 × 36, pivot (25,36), feet (4,32,42,4) | 1.32 × 0.95 m, usable top 1.16 m wide |
 | Shelf | 46 × 12 at y=62 | 1.21 m wide, top 1.71 m |
 | Floor lamp | 22 × 54 | 1.42 m high |
 | Potted plant | 22 × 32 | 0.84 m high, pot base fits the ledge |
@@ -43,17 +44,19 @@ Davi and Natalina are available in either order. The rehearsal needs the poster.
 
 Save v3 stores optional overrides under personalization → living_room → wall or sofa. Missing overrides use cream and coral. Reset removes an override. Reads of v1 and v2 migrate in memory only. Keep IndexedDB CAS, backup and revision checks. Back out of the editor without writing. A sofa shown only for preview does not create a placement.
 
+The shelf and cabinet move as units with their decorations. The first successful move or storage of a support opts into v4. Opening older saves, changing paint or moving a loose object alone does not opt in. The room art introduces no save fields.
+
 Use $cozy-art-production and $cozy-art-review. Run the review script before the runtime suite. Keep a single batch review. Compare the rendered phone screenshots with the scale study and desktop before publication. A final human check includes the two endings, touch, writing, audio, motion preferences and five-player pilot in PRODUCT_VALIDATION.md.
 
 ## Reusing this direction
 
 Use [production](../.agents/skills/cozy-art-production/SKILL.md) for new objects, [review](../.agents/skills/cozy-art-review/SKILL.md) for illustrations and [story](../.agents/skills/cozy-story/SKILL.md) for voices and visits. Refer to [the manifest](../assets/art/v02/manifest.json) for exact source hashes, logical and exported dimensions, pivots, recipe and draft status. Batch metadata applies to every entry. Record any different generator, terms, prompt, seed and reference on that entry. Keep the editable source for reproducibility. A prompt alone cannot ensure the same drawing.
 
-From a clean checkout run `node .agents/skills/cozy-art-review/scripts/review.mjs`. Open `build/scale.svg` and `build/cast.svg` together. The scale study assembles the separate game layers and overlays two comparison figures. The script checks registration, geometry and file identity. Judge the drawing, expression, reach, contrast and interactions in the rendered build. To inspect a changed digest use `sha256sum assets/art/v02/<file>.svg` and review the source diff before recording it.
+From a clean checkout run `node .agents/skills/cozy-art-review/scripts/review.mjs`. Open `build/scale.svg`, `build/finishes.svg` and `build/cast.svg` together. The scale study assembles the separate game layers and overlays two comparison figures. The script checks registration, geometry and file identity. Judge the drawing, expression, reach, contrast and interactions in the rendered build. To inspect a changed digest use `sha256sum assets/art/v02/<file>.svg` and review the source diff before recording it.
 
 ## Scope and integration
 
-* The current slice has one living room, a fixed shelf, three movable starter items, two activity rewards, six speaking residents and five visits. The map has four resident homes and the player's home. The village and illustrated puzzles use separate compositions. All new illustrations are drafts.
+* The room candidate has one living room, a shelf initially on the wall, a cabinet initially in inventory, three other movable starter items, two activity rewards, six speaking residents and five visits. The map has four resident homes and the player's home. The village and illustrated puzzles use separate compositions. See the manifest for individual visual approvals.
 * Next, review the characters and their clothing together. Keep the bedroom, kitchen and bathroom, about ten residents, about ten polished activities and additional streets as expansion targets. Consider portal and advertising support only after product validation and an explicit distribution decision. No production ad SDK or analytics in this build.
 * Run the [five-player pilot](PRODUCT_VALIDATION.md) after technical and phone review. Observe unassisted decoration, time to first reward, placement and voluntary return. Keep a single feedback round before expanding.
 * The starting UI was taken from [#82](https://github.com/Creative-Capivara-Games/cozy-home/pull/82) at `65105aa4922142f83197c1b12a003da22311b415`, including #80. Retain motion preferences, dialogue reveal, icons and both reward exits. The illustrated backdrop supersedes the earlier pixel-art tile.

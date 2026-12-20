@@ -5,7 +5,11 @@ extends Resource
 @export var name_key: StringName
 @export var background: Texture2D
 @export var wall_mask: Texture2D
+@export var ceiling_art: Texture2D
 @export var floor_art: Texture2D
+## Full-plane fills behind the transparent detail textures. No save overrides.
+@export_color_no_alpha var ceiling_color := Color("#c6d5ba")
+@export_color_no_alpha var floor_color := Color("#eaaa70")
 @export var bounds: Rect2
 @export var horizon_y := 115.0
 @export_range(1, 4) var art_density := 2
@@ -44,3 +48,10 @@ func landmark_rect(id: StringName) -> Rect2:
 		if landmark != null and landmark.landmark_id == id:
 			return landmark.region
 	return Rect2()
+
+
+func movable_fixture(id: StringName) -> RoomFixture:
+	for fixture in fixed_fixtures:
+		if fixture != null and fixture.item_id == id and not fixture.mount_surface_id.is_empty():
+			return fixture
+	return null

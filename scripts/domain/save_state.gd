@@ -1,11 +1,14 @@
 class_name SaveState
 extends RefCounted
 
-const SCHEMA_VERSION := 3
+const SCHEMA_VERSION := 4
+const BASE_VERSION := 3
 const LEGACY_SCHEMA_VERSION := 1
 const MAX_SAFE_INTEGER := 9007199254740991
 
 var revision := 1
+var version := BASE_VERSION
+var furniture: Dictionary = {}
 var owned_item_ids: Array[StringName] = []
 var completed_activity_ids: Array[StringName] = []
 var completed_dialogue_episode_ids: Array[StringName] = []
@@ -96,6 +99,19 @@ static func decode(data: Dictionary, catalog: ContentCatalog) -> SaveState:
 			return null
 		placed.append(item_id)
 		state.placements.append(entry.duplicate(true))
+	if saved_version == SCHEMA_VERSION:
+		var layout: Variant = data.get("furniture")
+		if not layout is Dictionary:
+			return null
+		for owner: Variant in layout:
+			if not state.owned_item_ids.has(owner):
+				return null
+		state.version = SCHEMA_VERSION
+		state.furniture = layout.duplicate(true)
+	elif data.has("furniture"):
+		return null
+	if FurnitureLayout.project(catalog, state.furniture, state.placements) == null:
+		return null
 	return state
 
 
@@ -117,8 +133,8 @@ static func _normalized(value: Variant) -> bool:
 
 
 func encode() -> Dictionary:
-	return {
-		"schema_version": SCHEMA_VERSION,
+	var result := {
+		"schema_version": version,
 		"revision": revision,
 		"owned_item_ids": owned_item_ids.duplicate(),
 		"completed_activity_ids": completed_activity_ids.duplicate(),
@@ -126,3 +142,6 @@ func encode() -> Dictionary:
 		"placements": placements.duplicate(true),
 		"personalization": personalization.duplicate(true),
 	}
+	if version == SCHEMA_VERSION:
+		result["furniture"] = furniture.duplicate(true)
+	return result

@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 
+import { checkRoom, finishes } from '../../../../art/room/derive.mjs';
+
+checkRoom();
 const dir = 'assets/art/v02/';
 const read = file => readFileSync(file, 'utf8');
 const manifest = JSON.parse(read(dir + 'manifest.json'));
@@ -55,17 +58,18 @@ function paint(key, color) {
   assert.deepEqual(entry(key).logical, entry(key + '_mask').logical, key);
   return mask.replaceAll('fill="white"', 'fill="' + color + '"') + layer(key);
 }
-assert.match(layer('floor'), /x="0" y="127" width="240" height="53"/);
+const plane = (key, h, color) =>
+  '<rect width="240" height="' + h + '" fill="' + color + '"/>' + layer(key);
 assert.match(layer('wall_mask'), /x="0" y="0" width="240" height="127"/);
 assert.match(layer('wall'), /translate\(0 27\)">\s*<rect x="19" y="18" width="46" height="43"/, 'Window sill must be at y=88');
 mkdirSync('build', { recursive: true });
 const at = (x, y, body) => '<g transform="translate(' + x + ' ' + y + ')">' + body + '</g>';
 const room = [
-  paint('wall', '#ffedcb'), layer('floor'), at(161, 62, layer('fixed_shelf')),
+  paint('wall', '#ffedcb'), at(0, 127, plane('floor', 273, finishes.floor)), at(161, 62, layer('fixed_shelf')),
   at(175, 46, layer('vintage_figure')), at(107, 45, layer('framed_show_poster_r2')),
-  at(39, 114, layer('plant')), at(155, 92, layer('floor_lamp')), at(81, 118, paint('sofa', '#ed806d')),
+  at(183, 116, layer('cabinet')), at(39, 114, layer('plant')), at(155, 92, layer('floor_lamp')), at(81, 118, paint('sofa', '#ed806d')),
 ].join('');
-const labels=[['01','Sofá','1,79 × 0,89 m'],['02','Assento','0,42 m do piso'],['03','Janela','1,21 × 1,13 m'],['04','Peitoril','1,03 m do piso'],['05','Luminária','1,42 m de altura'],['06','Prateleira','1,71 m do piso'],['07','Vaso com planta','0,84 m de altura'],['08','Quadro','0,76 × 0,97 m'],['09','Miniatura','0,42 × 0,47 m']];
+const labels=[['01','Sofá','1,79 × 0,89 m'],['02','Assento','0,42 m do piso'],['03','Janela','1,21 × 1,13 m'],['04','Peitoril','1,03 m do piso'],['05','Luminária','1,42 m de altura'],['06','Prateleira','1,71 m do piso'],['07','Vaso com planta','0,84 m de altura'],['08','Quadro','0,76 × 0,97 m'],['09','Miniatura','0,42 × 0,47 m'],['10','Armário','1,32 × 0,95 m']];
 const drawing=`<svg width="1380" height="1010" xmlns="http://www.w3.org/2000/svg" font-family="DejaVu Sans">
 <rect width="1380" height="1010" fill="#fff9eb"/><text x="58" y="58" font-size="17" fill="#23656e" font-weight="bold" letter-spacing="3">VILA DO IPÊ   /   ESTUDO DE ESCALA</text>
 <text font-size="39" font-weight="bold" x="54" y="116" fill="#423432">A sala e seus moradores</text>
@@ -77,7 +81,7 @@ const drawing=`<svg width="1380" height="1010" xmlns="http://www.w3.org/2000/svg
 </g>
 <g stroke="#23656e" stroke-width=".6" fill="none" stroke-dasharray="1.2 1"><path d="M19 88H72 M22 127H77 M82 64H62 M105 102H127 M86 136H143 M85 152H146"/></g>
 <g fill="#23656e" font-size="4.2" font-weight="bold"><text x="70" y="59">1,70 m</text><text x="107" y="98">1,30 m</text></g>
-${[[88,154],[137,137],[17,44],[22,88],[169,99],[209,61],[39,115],[139,46],[195,45]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="4" fill="#23656e"/><text x="${x}" y="${y+1.4}" fill="white" font-size="3.6" font-weight="bold" text-anchor="middle">0${i+1}</text>`).join('')}
+${[[88,154],[137,137],[17,44],[22,88],[169,99],[209,61],[39,115],[139,46],[195,45],[228,116]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="4" fill="#23656e"/><text x="${x}" y="${y+1.4}" fill="white" font-size="3.6" font-weight="bold" text-anchor="middle">${String(i+1).padStart(2,'0')}</text>`).join('')}
 </g>
 ${labels.map(([no,k,v],i)=>`<g transform="translate(1055 ${191+80*i})"><text font-size="18" fill="#23656e" font-weight="bold">${no}   ${k}</text><text y="30" font-size="19" fill="#59403d">${v}</text></g>`).join('')}
 <text x="55" y="938" fill="#423432" font-size="19">Escala frontal de referência de 38 unidades por metro. Alturas medidas a partir do piso de cada objeto.</text>
@@ -95,3 +99,21 @@ writeFileSync('build/cast.svg', [
 ].join('\n'));
 console.log(manifest.assets.length, 'SVGs checked,', cast.length, 'portraits,',
   manifest.assets.filter(a => a.status !== 'approved').length, 'without approval. See build/scale.svg and build/cast.svg.');
+
+// Reassemble the same registered planes with isolated material changes.
+// Keep the trim, rug, window and light fixed in every column.
+const variants = [
+  [finishes.ceiling, '#ffedcb', finishes.floor, '#ed806d'],
+  ['#fff5db', '#ffedcb', '#f5cf99', '#ffedcb'],
+  ['#537677', '#55aaa2', '#986046', '#55aaa2'],
+];
+const proofs = variants.map(([ceiling, wall, floor, sofa], index) => `<svg x="${index * 244}" width="240" height="620" overflow="hidden">` + [
+  plane('ceiling', 220, ceiling),
+  at(0, 220, paint('wall', wall)),
+  at(0, 347, plane('floor', 273, floor)),
+  at(161, 282, layer('fixed_shelf')), at(167, 336, layer('cabinet')),
+  at(171, 306, layer('plant')), at(47, 330, layer('floor_lamp')), at(74, 346, paint('sofa', sofa)),
+].join('') + '</svg>');
+writeFileSync('build/finishes.svg',
+  '<svg xmlns="http://www.w3.org/2000/svg" width="1092" height="780" viewBox="0 50 728 520">' +
+  proofs.join('') + '</svg>\n');

@@ -1,0 +1,21 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://experiments/home/portrait_study.gd" id="Study"]
+[ext_resource type="PackedScene" path="res://scenes/home/home.tscn" id="Home"]
+[ext_resource type="Theme" path="res://scenes/ui/cozy_shell.tres" id="Theme"]
+
+[ext_resource type="Resource" path="res://content/first_slice.tres" id="Catalog"]
+
+[node name="PortraitStudy" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("Theme")
+script = ExtResource("Study")
+content = ExtResource("Catalog")
+
+[node name="Home" parent="." instance=ExtResource("Home")]
+layout_mode = 1

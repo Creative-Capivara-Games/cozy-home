@@ -28,6 +28,11 @@ var _saving := false
 var _room_zoom := RoomCamera.MIN_ZOOM
 var _compact_header := false
 var paint_available := false
+var action_label := "":
+	set(value):
+		if action_label != value:
+			action_label = value
+			_position_overlays()
 
 
 func _ready() -> void:
@@ -84,6 +89,10 @@ func fit_layout(fit: Rect2, inventory_top: float, floor_top: float) -> void:
 
 
 func set_status(message: String) -> void:
+	# A hidden PanelContainer defers sizing its child until the next frame.
+	# Give wrapping text its real width before it can cover the room on a fast tap.
+	var padding := _feedback.get_theme_stylebox("panel").get_minimum_size()
+	status.size.x = maxf(1.0, _feedback.size.x - padding.x)
 	status.text = message
 	_update_feedback()
 
@@ -96,7 +105,7 @@ func _update_feedback() -> void:
 	match status.text:
 		"DECOR_SAVING":
 			_feedback.show()
-		"DECOR_INVALID", "DECOR_SAVED", "DECOR_RETURNED":
+		"DECOR_INVALID", "DECOR_FURNITURE_BLOCKED", "DECOR_SAVED", "DECOR_RETURNED":
 			_feedback.show()
 			_feedback_timer.start(3.5)
 		"DECOR_SAVE_FAILED", "SHELL_SAVE_CHANGED":
@@ -150,6 +159,9 @@ func _position_overlays() -> void:
 	edit.size = edit.get_combined_minimum_size()
 	edit.position = Vector2(MARGIN, size.y - edit.size.y - MARGIN)
 	var return_text := "DECOR_RETURN_SHORT" if compact else "DECOR_RETURN_ITEM"
+	if not action_label.is_empty():
+		return_text = action_label
+	return_item.tooltip_text = return_text
 	if return_item.text != return_text:
 		return_item.text = return_text
 	return_item.size = return_item.get_combined_minimum_size()

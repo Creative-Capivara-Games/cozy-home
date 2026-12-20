@@ -13,6 +13,7 @@ var sample_sofa := false
 var wall_color := Color.WHITE
 var sofa_color := Color.WHITE
 var catalog: ContentCatalog
+var _source_room: RoomDefinition
 var placements: Array[Dictionary] = []
 var unresolved_placements: Array[Dictionary] = []
 var camera := RoomCamera.new()
@@ -55,7 +56,8 @@ func _sync_camera() -> void:
 
 
 func show_snapshot(content: ContentCatalog, snapshot: Dictionary) -> void:
-	catalog = content
+	_source_room = content.room
+	catalog = FurnitureLayout.project(content, snapshot.get("furniture", {}), snapshot.get("placements", []))
 	wall_color = PaintPalette.color_for(snapshot, &"wall")
 	sofa_color = PaintPalette.color_for(snapshot, &"sofa")
 	_sync_camera()
@@ -159,6 +161,16 @@ func find_item(point: Vector2, tolerance := 0.0) -> ItemDefinition:
 			if distance <= tolerance and distance < nearest_distance:
 				nearest = item
 				nearest_distance = distance
+	# A direct grip on the shelf must win over the touch halo of a decoration.
+	for fixture in catalog.room.fixed_fixtures:
+		if fixture.mount_surface_id.is_empty():
+			continue
+		var owner := catalog.find_item(fixture.item_id)
+		var hit := owner.selection_rect_at(fixture.pivot_position)
+		if hit.has_point(point):
+			return owner
+		if tolerance > 0 and hit.grow(tolerance).has_point(point) and nearest == null:
+			nearest = owner
 	return nearest
 
 
@@ -200,7 +212,10 @@ func _draw() -> void:
 		if catalog.room.wall_mask:
 			draw_texture_rect(catalog.room.wall_mask, bounds, false, wall_color)
 		draw_texture_rect(background, bounds, false)
-		if catalog.room.floor_art:
+		if catalog.room.ceiling_art:
+			_draw_architecture(catalog.room)
+			_draw_floor_contacts()
+		elif catalog.room.floor_art:
 			draw_texture_rect(catalog.room.floor_art, bounds, false)
 	else:
 		var stage := Rect2(bounds.position - frame.position / scale_factor, size / scale_factor)
@@ -209,11 +224,15 @@ func _draw() -> void:
 		var item := catalog.find_item(id)
 		var anchor: Vector2 = catalog.room.fixed_anchor(id)
 		if item != null and anchor.is_finite():
-			paint_item(self, item, item.visual_rect_at(anchor))
+			paint_item(self, item, item.visual_rect_at(anchor), SOURCE_OPACITY if drag_source == item else 1.0)
+			if selected == item and preview == null:
+				_draw_selection_corners(item.visual_rect_at(anchor).grow(1.0))
+	var moving := catalog.room.movable_fixture(drag_source.item_id) if drag_source != null else null
 	for entry in placements:
 		var item := catalog.find_item(entry["item_id"])
 		var area := item.visual_rect_at(_saved_anchor(entry))
-		paint_item(self, item, area, SOURCE_OPACITY if drag_source == item else 1.0, sofa_color)
+		var carried: bool = moving != null and moving.display_surface_id == entry.surface_id
+		paint_item(self, item, area, SOURCE_OPACITY if drag_source == item or carried else 1.0, sofa_color)
 		if selected == item and preview == null:
 			_draw_selection_corners(area.grow(1.0))
 	if sample_sofa:
@@ -241,7 +260,50 @@ func _draw_selection_corners(area: Rect2) -> void:
 		draw_polyline(line, VALID_CUE, 1.0)
 
 
+# Use the wall's camera transform for all three planes. The front edge of
+# the playable floor is inside the illustration, never a texture boundary.
+func _draw_architecture(room: RoomDefinition) -> void:
+	var upper := room.ceiling_art.get_size() / room.art_density
+	var lower := room.floor_art.get_size() / room.art_density
+	var ceiling_origin := room.bounds.position - Vector2(0, upper.y)
+	var floor_origin := Vector2(room.bounds.position.x, room.horizon_y)
+	var ceiling := Rect2(ceiling_origin, upper)
+	var floorboards := Rect2(floor_origin, lower)
+	draw_rect(ceiling, room.ceiling_color)
+	draw_texture_rect(room.ceiling_art, ceiling, false)
+	draw_rect(floorboards, room.floor_color)
+	draw_texture_rect(room.floor_art, floorboards, false)
+
+
+# Ground the feet in the window light. Paint under all sprites so that an
+# adjacent object never receives another item's floor shadow.
+func _draw_floor_contacts() -> void:
+	for fixture in catalog.room.fixed_fixtures:
+		if fixture.mount_surface_id == &"floor":
+			_draw_contact(catalog.find_item(fixture.item_id), fixture.pivot_position)
+	for entry in placements:
+		if entry.surface_id == &"floor":
+			_draw_contact(catalog.find_item(entry.item_id), _saved_anchor(entry))
+	if sample_sofa and placement_of(catalog.find_item(&"sofa")).is_empty():
+		_draw_contact(catalog.find_item(&"sofa"), Vector2(120, 144))
+
+
+func _draw_contact(item: ItemDefinition, anchor: Vector2) -> void:
+	var feet := item.support_rect_at(anchor)
+	var center := Vector2(feet.get_center().x + 2.0, feet.end.y)
+	var radii := Vector2(feet.size.x * 0.5 + 4.0, minf(3.0, feet.size.y * 0.5 + 0.6))
+	var oval := PackedVector2Array()
+	for i in 32:
+		oval.append(center + Vector2.from_angle(TAU * i / 32.0) * radii)
+	draw_colored_polygon(oval, Color(Color("#71392e"), 0.26 * (SOURCE_OPACITY if item == drag_source else 1.0)))
+
+
 func _draw_placement_guides() -> void:
+	var fixture := _source_room.movable_fixture(selected.item_id)
+	if fixture != null:
+		var mount := _source_room.find_surface(fixture.mount_surface_id)
+		draw_rect(mount.contact_region(), Color("#faf2b9"), false, 1.0)
+		return
 	for surface in catalog.room.surfaces:
 		var anchors := PlacementResolver.legal_anchors(catalog.room, selected, surface)
 		if anchors.has_area():
@@ -254,6 +316,13 @@ func _draw_candidate() -> void:
 	if ghost_valid:
 		cue = SNAP_CUE if preview.snapped else VALID_CUE
 	paint_item(self, selected, area, 1.0 if ghost_valid else 0.65, sofa_color)
+	var fixture := catalog.room.movable_fixture(selected.item_id)
+	if fixture != null:
+		for entry in placements:
+			if entry.surface_id == fixture.display_surface_id:
+				var child := catalog.find_item(entry.item_id)
+				var at := _saved_anchor(entry) + ghost - fixture.pivot_position
+				paint_item(self, child, child.visual_rect_at(at), 1.0 if ghost_valid else 0.65)
 	draw_rect(area.grow(1.0), cue, false, 1.5)
 	var mark := area.position + Vector2(area.size.x - 1.0, 1.0)
 	draw_circle(mark, 5.0, cue)
