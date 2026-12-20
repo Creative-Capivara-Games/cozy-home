@@ -44,3 +44,10 @@ func landmark_rect(id: StringName) -> Rect2:
 		if landmark != null and landmark.landmark_id == id:
 			return landmark.region
 	return Rect2()
+
+
+func movable_fixture(id: StringName) -> RoomFixture:
+	for fixture in fixed_fixtures:
+		if fixture != null and fixture.item_id == id and not fixture.mount_surface_id.is_empty():
+			return fixture
+	return null

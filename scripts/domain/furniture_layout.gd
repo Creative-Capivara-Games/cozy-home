@@ -19,6 +19,7 @@ static func preview_move(catalog: ContentCatalog, placements: Array, item_id: St
 		var top := room.find_surface(fixture.display_surface_id)
 		if (fixture.mount_surface_id != mount_id or top == null or top == mount
 				or not mount.region.has_point(anchor)
+				or (mount.surface_type == &"wall" and not mount.region.encloses(item.visual_rect_at(anchor)))
 				or not mount.contact_region().encloses(item.support_rect_at(anchor))):
 			return null
 		var candidate := _translated(room, fixture, top, anchor)
@@ -88,3 +89,52 @@ static func _group_fits(catalog: ContentCatalog, room: RoomDefinition, fixture: 
 			if area.intersects(obstacle):
 				return false
 	return true
+
+
+## Missing override = authored position. Stored = no collision, landmark or
+## usable surface. A mounted piece keeps the original top's coordinate system.
+static func project(content: ContentCatalog, furniture: Dictionary, placements: Array) -> ContentCatalog:
+	if furniture.is_empty():
+		return content
+	var result := content.duplicate(false) as ContentCatalog
+	for key: Variant in furniture:
+		if not (key is String or key is StringName) or not furniture[key] is Dictionary:
+			return null
+		var fixture := result.room.movable_fixture(key)
+		if fixture == null:
+			return null
+		var pose: Dictionary = furniture[key]
+		if pose.has("stored"):
+			if pose.size() != 1 or not pose.stored is bool or not pose.stored:
+				return null
+			for entry: Dictionary in placements:
+				if entry.surface_id == fixture.display_surface_id:
+					return null
+			result.room = _without(result.room, fixture)
+		else:
+			var mount := result.room.find_surface(fixture.mount_surface_id)
+			if (mount == null or pose.size() != 3 or pose.get("surface_id") != mount.surface_id
+					or not _fraction(pose.get("x")) or not _fraction(pose.get("y"))):
+				return null
+			result.room = preview_move(result, placements, key, mount.surface_id,
+					mount.anchor_at(Vector2(pose.x, pose.y)))
+			if result.room == null:
+				return null
+	return result
+
+
+static func _fraction(value: Variant) -> bool:
+	return (value is int or value is float) and is_finite(value) and value >= 0 and value < 1
+
+
+static func _without(room: RoomDefinition, fixture: RoomFixture) -> RoomDefinition:
+	var result := room.duplicate(false) as RoomDefinition
+	result.fixed_item_ids = room.fixed_item_ids.duplicate()
+	result.fixed_item_ids.erase(fixture.item_id)
+	result.fixed_fixtures = room.fixed_fixtures.duplicate()
+	result.fixed_fixtures.erase(fixture)
+	result.surfaces = room.surfaces.duplicate()
+	result.surfaces.erase(room.find_surface(fixture.display_surface_id))
+	result.landmarks = room.landmarks.filter(func(mark: RoomLandmark) -> bool:
+		return mark.landmark_id != fixture.item_id)
+	return result

@@ -5,6 +5,8 @@ var _catalog: ContentCatalog
 var _repository: SaveRepository
 var _state: SaveState
 var _busy := false
+var _undo_from: SaveState
+var _undo_to: SaveState
 
 
 func _init(catalog: ContentCatalog, repository: SaveRepository) -> void:
@@ -66,6 +68,8 @@ func _start_new_game(confirmed_token: String) -> Error:
 	var state := SaveState.initial(_catalog)
 	if _repository.loaded_state != null:
 		state.revision = _repository.loaded_state.revision + 1
+		# A reset retains the schema of the prior backup (rollback protection).
+		state.version = _repository.loaded_state.version
 	var result := await _repository.save(state)
 	if result == OK:
 		_state = state
@@ -204,7 +208,12 @@ func place_item(item_id: StringName, surface_id: StringName, coordinates: Vector
 		return ERR_BUSY
 	if _state == null:
 		return ERR_UNCONFIGURED
-	var room := _catalog.room
+	if _catalog.room.movable_fixture(item_id) != null:
+		return await _move_fixture(item_id, surface_id, coordinates)
+	var projected := FurnitureLayout.project(_catalog, _state.furniture, _state.placements)
+	if projected == null:
+		return ERR_INVALID_DATA
+	var room := projected.room
 	var item := _catalog.find_item(item_id)
 	var surface := room.find_surface(surface_id)
 	# SaveState.decode keeps legacy placements readable and does not apply
@@ -233,11 +242,72 @@ func place_item(item_id: StringName, surface_id: StringName, coordinates: Vector
 	return await _commit_mutation(next)
 
 
-func return_item(item_id: StringName) -> Error:
+func _move_fixture(id: StringName, mount_id: StringName, coords: Vector2) -> Error:
+	var fixture := _catalog.room.movable_fixture(id)
+	if (not _state.owned_item_ids.has(id) or fixture.mount_surface_id != mount_id
+			or not coords.is_finite() or coords.x < 0 or coords.x >= 1 or coords.y < 0 or coords.y >= 1):
+		return ERR_INVALID_PARAMETER
+	var mount := _catalog.room.find_surface(mount_id)
+	var current := FurnitureLayout.project(_catalog, _state.furniture, _state.placements)
+	var pivot := current.room.fixed_anchor(id)
+	if pivot.is_finite() and pivot.is_equal_approx(mount.anchor_at(coords)):
+		return OK
+	var data := _state.encode()
+	var furniture: Dictionary = data.get("furniture", {})
+	furniture[id] = {"surface_id": mount_id, "x": coords.x, "y": coords.y}
+	return await _commit_furniture(data, furniture)
+
+
+func _commit_furniture(data: Dictionary, furniture: Dictionary) -> Error:
+	data.schema_version = SaveState.SCHEMA_VERSION
+	data.furniture = furniture
+	data.revision += 1
+	var next := SaveState.decode(data, _catalog)
+	if next == null:
+		return ERR_INVALID_PARAMETER
+	var previous := _state
+	var result := await _commit_mutation(next)
+	if result == OK:
+		_undo_from = next
+		_undo_to = previous
+	return result
+
+
+func can_undo_furniture() -> bool:
+	return not _busy and _state != null and _state == _undo_from
+
+
+func undo_furniture() -> Error:
+	if not can_undo_furniture():
+		return ERR_BUSY
+	var data := _undo_to.encode()
+	data.revision = _state.revision + 1
+	data.schema_version = SaveState.SCHEMA_VERSION
+	data.furniture = _undo_to.furniture.duplicate(true)
+	var next := SaveState.decode(data, _catalog)
+	if next == null:
+		return ERR_INVALID_DATA
+	return await _commit_mutation(next)
+
+
+func return_item(item_id: StringName, include_contents := false) -> Error:
 	if _busy:
 		return ERR_BUSY
 	if _state == null:
 		return ERR_UNCONFIGURED
+	var fixture := _catalog.room.movable_fixture(item_id)
+	if fixture != null:
+		if not _state.owned_item_ids.has(item_id) or _state.furniture.get(item_id, {}).get("stored", false):
+			return ERR_INVALID_PARAMETER
+		var saved := _state.encode()
+		var furniture: Dictionary = saved.get("furniture", {})
+		var retained: Array = saved.placements.filter(func(entry: Dictionary) -> bool:
+			return entry.surface_id != fixture.display_surface_id)
+		if not include_contents and retained.size() != saved.placements.size():
+			return ERR_INVALID_PARAMETER
+		saved.placements = retained
+		furniture[item_id] = {"stored": true}
+		return await _commit_furniture(saved, furniture)
 	if (_catalog.find_item(item_id) == null or not _state.owned_item_ids.has(item_id)
 			or _catalog.room.fixed_item_ids.has(item_id)):
 		return ERR_INVALID_PARAMETER

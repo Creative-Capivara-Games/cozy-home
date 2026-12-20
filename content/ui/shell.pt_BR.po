@@ -504,3 +504,15 @@ msgstr "“Conta pra ele, Bia.” “Você conta melhor.” Ah, Davi, sou eu mes
 
 msgid "DIALOGUE_BROADCAST_REPLY"
 msgstr "Eu ouvi da janela. E, se esse tenor vier cantar no seu show, empresto a toalha de renda da nonna."
+
+msgid "DECOR_MOUNT"
+msgstr "Toque na parede."
+
+msgid "DECOR_STORE_ALL"
+msgstr "Guardar tudo"
+
+msgid "DECOR_CONFIRM_STORE"
+msgstr "Guardar também %s?"
+
+msgid "DECOR_UNDO"
+msgstr "Desfazer"

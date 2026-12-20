@@ -55,7 +55,7 @@ func _sync_camera() -> void:
 
 
 func show_snapshot(content: ContentCatalog, snapshot: Dictionary) -> void:
-	catalog = content
+	catalog = FurnitureLayout.project(content, snapshot.get("furniture", {}), snapshot.get("placements", []))
 	wall_color = PaintPalette.color_for(snapshot, &"wall")
 	sofa_color = PaintPalette.color_for(snapshot, &"sofa")
 	_sync_camera()
@@ -159,6 +159,16 @@ func find_item(point: Vector2, tolerance := 0.0) -> ItemDefinition:
 			if distance <= tolerance and distance < nearest_distance:
 				nearest = item
 				nearest_distance = distance
+	# A direct grip on the shelf must win over the touch halo of a decoration.
+	for fixture in catalog.room.fixed_fixtures:
+		if fixture.mount_surface_id.is_empty():
+			continue
+		var owner := catalog.find_item(fixture.item_id)
+		var hit := owner.selection_rect_at(fixture.pivot_position)
+		if hit.has_point(point):
+			return owner
+		if tolerance > 0 and hit.grow(tolerance).has_point(point) and nearest == null:
+			nearest = owner
 	return nearest
 
 
@@ -209,11 +219,15 @@ func _draw() -> void:
 		var item := catalog.find_item(id)
 		var anchor: Vector2 = catalog.room.fixed_anchor(id)
 		if item != null and anchor.is_finite():
-			paint_item(self, item, item.visual_rect_at(anchor))
+			paint_item(self, item, item.visual_rect_at(anchor), SOURCE_OPACITY if drag_source == item else 1.0)
+			if selected == item and preview == null:
+				_draw_selection_corners(item.visual_rect_at(anchor).grow(1.0))
+	var moving := catalog.room.movable_fixture(drag_source.item_id) if drag_source != null else null
 	for entry in placements:
 		var item := catalog.find_item(entry["item_id"])
 		var area := item.visual_rect_at(_saved_anchor(entry))
-		paint_item(self, item, area, SOURCE_OPACITY if drag_source == item else 1.0, sofa_color)
+		var carried: bool = moving != null and moving.display_surface_id == entry.surface_id
+		paint_item(self, item, area, SOURCE_OPACITY if drag_source == item or carried else 1.0, sofa_color)
 		if selected == item and preview == null:
 			_draw_selection_corners(area.grow(1.0))
 	if sample_sofa:
@@ -254,6 +268,13 @@ func _draw_candidate() -> void:
 	if ghost_valid:
 		cue = SNAP_CUE if preview.snapped else VALID_CUE
 	paint_item(self, selected, area, 1.0 if ghost_valid else 0.65, sofa_color)
+	var fixture := catalog.room.movable_fixture(selected.item_id)
+	if fixture != null:
+		for entry in placements:
+			if entry.surface_id == fixture.display_surface_id:
+				var child := catalog.find_item(entry.item_id)
+				var at := _saved_anchor(entry) + ghost - fixture.pivot_position
+				paint_item(self, child, child.visual_rect_at(at), 1.0 if ghost_valid else 0.65)
 	draw_rect(area.grow(1.0), cue, false, 1.5)
 	var mark := area.position + Vector2(area.size.x - 1.0, 1.0)
 	draw_circle(mark, 5.0, cue)

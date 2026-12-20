@@ -28,6 +28,11 @@ var _saving := false
 var _room_zoom := RoomCamera.MIN_ZOOM
 var _compact_header := false
 var paint_available := false
+var action_label := "":
+	set(value):
+		if action_label != value:
+			action_label = value
+			_position_overlays()
 
 
 func _ready() -> void:
@@ -150,6 +155,9 @@ func _position_overlays() -> void:
 	edit.size = edit.get_combined_minimum_size()
 	edit.position = Vector2(MARGIN, size.y - edit.size.y - MARGIN)
 	var return_text := "DECOR_RETURN_SHORT" if compact else "DECOR_RETURN_ITEM"
+	if not action_label.is_empty():
+		return_text = action_label
+	return_item.tooltip_text = return_text
 	if return_item.text != return_text:
 		return_item.text = return_text
 	return_item.size = return_item.get_combined_minimum_size()
