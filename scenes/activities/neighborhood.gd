@@ -3,6 +3,9 @@ extends VBoxContainer
 
 signal episode_requested(episode_id: StringName)
 
+const VISIT_ICON := preload("res://assets/ui/icons/arrow-right.svg")
+const REPLAY_ICON := preload("res://assets/ui/icons/rotate-ccw.svg")
+
 @export var encounter_card: PackedScene
 @onready var _cards: BoxContainer = %Encounters
 @onready var _status: Label = %HubStatus
@@ -98,26 +101,23 @@ func populate(catalog: ContentCatalog, snapshot: Dictionary = {}) -> void:
 func _add_character(npc: NpcDefinition, visits: Array[EpisodeDefinition]) -> void:
 	var card := encounter_card.instantiate()
 	var container: VBoxContainer = card.get_node("Encounter")
-	var name_label: Label = container.get_node("Name")
+	var header: HBoxContainer = container.get_node("Header")
+	var name_label: Label = header.get_node("Name")
 	name_label.text = npc.name_key
+	var portrait: TextureRect = header.get_node("Portrait")
+	portrait.texture = npc.portrait
+	portrait.visible = npc.portrait != null
 	var root_button: Button = container.get_node("Activity")
 	var root_status: Label = container.get_node("Availability")
 	root_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_bind_episode(visits[0], root_button, root_status)
 	_root_ids.append(visits[0].episode_id)
 	if visits.size() > 1:
-		# Compact header leaves both initial visits in reach on small phones.
-		var header := HBoxContainer.new()
-		header.name = "Header"
-		header.add_theme_constant_override("separation", 6)
-		container.add_child(header)
-		container.move_child(header, 0)
-		name_label.reparent(header, false)
-		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		name_label.autowrap_mode = TextServer.AUTOWRAP_WORD
 		var more := Button.new()
 		more.name = "MoreStories"
 		more.custom_minimum_size.y = 50
+		more.theme_type_variation = &"QuietButton"
+		more.add_theme_font_size_override("font_size", 14)
 		more.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		header.add_child(more)
 		var extras := VBoxContainer.new()
@@ -132,6 +132,8 @@ func _add_character(npc: NpcDefinition, visits: Array[EpisodeDefinition]) -> voi
 			var button := Button.new()
 			button.name = "Episode_" + String(episode.episode_id)
 			button.custom_minimum_size.y = 50
+			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			button.add_theme_constant_override("icon_max_width", 17)
 			extras.add_child(button)
 			var label := Label.new()
 			label.name = "Status_" + String(episode.episode_id)
@@ -191,16 +193,21 @@ func _refresh_controls() -> void:
 		var label := _labels[id]
 		button.disabled = _busy or _snapshot.is_empty() or state == ContentCatalog.EpisodeStatus.LOCKED
 		button.mouse_default_cursor_shape = Control.CURSOR_ARROW if button.disabled else Control.CURSOR_POINTING_HAND
+		button.theme_type_variation = &"PrimaryButton" if state == ContentCatalog.EpisodeStatus.AVAILABLE else &"QuietButton"
 		button.text = tr("SHELL_EPISODE_REPLAY") % tr(episode.title_key) if state == ContentCatalog.EpisodeStatus.COMPLETED else tr(episode.title_key)
 		# Enabled root and explicit Replay title show state without a second row.
 		label.visible = not _root_ids.has(id) or state == ContentCatalog.EpisodeStatus.LOCKED
 		match state:
 			ContentCatalog.EpisodeStatus.COMPLETED:
+				button.icon = REPLAY_ICON
 				label.text = &"SHELL_EPISODE_COMPLETED_STATUS"
 			ContentCatalog.EpisodeStatus.AVAILABLE:
+				button.icon = VISIT_ICON
 				label.text = &"SHELL_EPISODE_AVAILABLE"
 			_:
+				button.icon = null
 				label.text = _locked_hint(episode)
+		button.accessibility_description = tr(label.text)
 	for npc_id: StringName in _more_buttons:
 		_update_disclosure(npc_id)
 	%ToHome.disabled = _busy
@@ -232,6 +239,8 @@ func _update_disclosure(npc_id: StringName) -> void:
 		button.text = &"SHELL_LESS_STORIES"
 	elif count == 1:
 		button.text = &"SHELL_MORE_STORIES_ONE"
+	elif count == 0:
+		button.text = &"SHELL_MORE_STORIES_LABEL"
 	else:
 		button.text = tr("SHELL_MORE_STORIES") % count
 	button.disabled = _busy

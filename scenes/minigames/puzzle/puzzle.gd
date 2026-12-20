@@ -4,6 +4,10 @@ const GAP := 12.0
 const MOUSE := -1
 const INACTIVE := -2
 const DRAG_THRESHOLD := 8.0
+const BOARD_MAT := Color("#ddebf5")
+const TRAY_MAT := Color("#ffdfc8")
+const SNAP_HIGHLIGHT := Color("#fff9f0")
+const UiMotion := preload("res://scenes/ui/ui_motion.gd")
 
 @onready var _board: Control = %Board
 @onready var _progress: Label = %Progress
@@ -20,6 +24,11 @@ var _position := Vector2.ZERO
 var _offset := Vector2.ZERO
 var _dragging := false
 var _pressed_piece := false
+var _snapped_piece := -1
+var _snap_strength := 0.0
+var _snap_tween: Tween
+var _web_canvas: JavaScriptObject
+var _web_cancel: JavaScriptObject
 
 
 func configure(definition: ActivityDefinition) -> Error:
@@ -34,8 +43,6 @@ func configure(definition: ActivityDefinition) -> Error:
 		_config = config
 		_placed.resize(config.pieces.x * config.pieces.y)
 	return result
-var _web_canvas: JavaScriptObject
-var _web_cancel: JavaScriptObject
 
 
 func _ready() -> void:
@@ -90,11 +97,14 @@ func _tray_slot(index: int) -> Rect2:
 func _draw_board() -> void:
 	if _piece_size.x <= 0.0 or _piece_size.y <= 0.0:
 		return
+	# Distinguish the assembly surface from the holder while keeping all piece bounds fixed.
+	_board.draw_rect(_solution.grow(5), BOARD_MAT)
 	_board.draw_rect(_solution.grow(2), Color("#70515e"))
-	_board.draw_rect(_solution, Color("#edd7ae"))
+	_board.draw_rect(_solution, BOARD_MAT)
 	_board.draw_texture_rect(_config.image, _solution, false, Color(1, 1, 1, 0.25))
+	_board.draw_rect(_tray.grow(5), TRAY_MAT)
 	_board.draw_rect(_tray.grow(2), Color("#765246"))
-	_board.draw_rect(_tray, Color("#f2dfbe"))
+	_board.draw_rect(_tray, TRAY_MAT)
 	for index in _placed.size():
 		var slot := _slot(_solution, index)
 		_board.draw_rect(slot, Color("#b48c66"), false, 1.0)
@@ -108,6 +118,9 @@ func _draw_board() -> void:
 			area = Rect2(_position - _offset, _piece_size)
 			_draw_piece(_selected, area)
 		_board.draw_rect(area, Color("#75432e"), false, 2.0)
+	if _snapped_piece >= 0 and _snap_strength > 0.0:
+		_board.draw_rect(_slot(_solution, _snapped_piece).grow(-2),
+				Color(SNAP_HIGHLIGHT, _snap_strength), false, 3.0)
 
 
 func _draw_piece(index: int, destination: Rect2) -> void:
@@ -154,13 +167,15 @@ func _pointer_button(id: int, point: Vector2, pressed: bool, cancelled: bool) ->
 			var center := local - _offset + _piece_size * 0.5 if _dragging else local
 			var target := _slot(_solution, _selected)
 			if target.grow(minf(_piece_size.x, _piece_size.y) * 0.18).has_point(center):
-				_placed[_selected] = 1
-			cancel_interaction()
-			_update_progress()
-			if _placed.count(1) == _placed.size():
-				finish()
-			else:
-				GameAudio.play_cue("puzzle_snap")
+				var placed_piece := _selected
+				_placed[placed_piece] = 1
+				cancel_interaction()
+				_update_progress()
+				if _placed.count(1) == _placed.size():
+					finish()
+				else:
+					GameAudio.play_cue("puzzle_snap")
+					_show_snap(placed_piece)
 		else:
 			_pointer = INACTIVE
 			_pressed_piece = false
@@ -182,8 +197,27 @@ func cancel_interaction() -> void:
 	_selected = -1
 	_pressed_piece = false
 	_dragging = false
+	if _snap_tween != null:
+		_snap_tween.kill()
+		_snap_tween = null
+	_snapped_piece = -1
+	_snap_strength = 0.0
 	if is_instance_valid(_board):
 		_board.queue_redraw()
+
+
+func _show_snap(index: int) -> void:
+	if UiMotion.is_reduced():
+		return
+	_snapped_piece = index
+	_snap_strength = 1.0
+	_snap_tween = create_tween()
+	_snap_tween.tween_method(_set_snap_strength, 1.0, 0.0, 0.12)
+
+
+func _set_snap_strength(strength: float) -> void:
+	_snap_strength = strength
+	_board.queue_redraw()
 
 
 func _update_progress() -> void:

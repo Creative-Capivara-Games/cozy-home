@@ -2,6 +2,9 @@ class_name DecorationHud
 extends Control
 
 const MARGIN := 8.0
+const ZOOM_TARGET := 48.0
+const PORTRAIT_TRAY_CLEARANCE := 92.0
+const BUTTON_STATES := [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]
 
 @onready var navigation: Button = $Header/ToNeighborhood
 @onready var settings: Button = $Header/SettingsButton
@@ -22,6 +25,7 @@ var _fit := Rect2()
 var _floor_top := INF
 var _saving := false
 var _room_zoom := RoomCamera.MIN_ZOOM
+var _compact_header := false
 
 
 func _ready() -> void:
@@ -32,7 +36,18 @@ func _ready() -> void:
 	_zoom.minimum_size_changed.connect(_position_overlays)
 	resized.connect(_position_overlays)
 	_feedback_timer.timeout.connect(set_status.bind(""))
+	_name_zoom_controls()
 	_position_overlays()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_name_zoom_controls()
+
+
+func _name_zoom_controls() -> void:
+	zoom_in.accessibility_name = tr(zoom_in.tooltip_text)
+	zoom_out.accessibility_name = tr(zoom_out.tooltip_text)
 
 
 func show_room_view(enabled: bool) -> void:
@@ -109,13 +124,19 @@ func covers(point: Vector2) -> bool:
 func _position_overlays() -> void:
 	var landscape := size.x > size.y
 	var compact := landscape and size.x < 700.0
+	_update_header_density(not landscape and size.x < 412.0)
 	_header.size = _header.get_combined_minimum_size()
 	_header.position = Vector2(size.x - _header.size.x - MARGIN if landscape else MARGIN, MARGIN)
+	var portrait_zoom_below := not landscape and _fit.has_area() \
+			and _fit.end.y + MARGIN + ZOOM_TARGET <= size.y - PORTRAIT_TRAY_CLEARANCE
 	var zoom_y := 76.0 if landscape else header_end() + 6.0
-	var zoom_stack_height := zoom_in.get_combined_minimum_size().y \
-			+ zoom_out.get_combined_minimum_size().y + 6.0
-	_zoom.vertical = landscape or not _fit.has_area() or zoom_y + zoom_stack_height <= _fit.position.y
-	var zoom_height := 50.0 if _zoom.vertical else clampf(_fit.position.y - zoom_y, 44.0, 50.0)
+	if portrait_zoom_below:
+		zoom_y = _fit.end.y + MARGIN
+	var zoom_stack_height := ZOOM_TARGET * 2.0 + 6.0
+	_zoom.vertical = landscape or (not portrait_zoom_below and _fit.has_area()
+			and zoom_y + zoom_stack_height <= _fit.position.y)
+	var zoom_height := ZOOM_TARGET if _zoom.vertical or portrait_zoom_below else \
+			clampf(_fit.position.y - zoom_y, 44.0, ZOOM_TARGET)
 	zoom_in.custom_minimum_size.y = zoom_height
 	zoom_out.custom_minimum_size.y = zoom_height
 	_zoom.size = _zoom.get_combined_minimum_size()
@@ -128,9 +149,27 @@ func _position_overlays() -> void:
 	return_item.size = return_item.get_combined_minimum_size()
 	var bottom := size.y if landscape else minf(_inventory_top, size.y)
 	return_item.position = Vector2(MARGIN, bottom - return_item.size.y - MARGIN)
-	# In portrait the feedback and zoom share a row below the header.
-	var feedback_right := _zoom.position.x if not landscape and _zoom.visible else size.x
+	# A short portrait viewport keeps the zoom and feedback in the upper gutter.
+	var feedback_right := _zoom.position.x if not landscape and not portrait_zoom_below \
+			and _zoom.visible else size.x
 	_feedback.size = Vector2(minf(202.0 if landscape else 304.0, feedback_right - MARGIN * 2.0), 0.0)
 	var centered_x := (feedback_right - _feedback.size.x) * 0.5
 	var feedback_y := minf(_floor_top, size.y) - MARGIN - _feedback.size.y if landscape else header_end() + 4.0
 	_feedback.position = Vector2(centered_x, maxf(header_end() + 4.0, feedback_y))
+
+
+func _update_header_density(compact: bool) -> void:
+	if _compact_header == compact:
+		return
+	_compact_header = compact
+	for button: Button in _header.get_children():
+		button.add_theme_constant_override("icon_max_width", 13 if compact else 14)
+		button.add_theme_constant_override("h_separation", 2 if compact else 4)
+		for state: StringName in BUTTON_STATES:
+			if compact:
+				var style := button.get_theme_stylebox(state).duplicate() as StyleBox
+				style.set_content_margin(SIDE_LEFT, 3)
+				style.set_content_margin(SIDE_RIGHT, 3)
+				button.add_theme_stylebox_override(state, style)
+			else:
+				button.remove_theme_stylebox_override(state)

@@ -6,10 +6,11 @@ const WEB_BRIDGE := "res://scripts/services/web_viewport.js"
 const WEB_BINDING := "globalThis.cozyHomeViewportBridge"
 
 @onready var _fullscreen: Button = %Fullscreen
-@onready var _actions: BoxContainer = %Actions
 @onready var _feedback: Label = %FullscreenFeedback
 @onready var _music_volume: HSlider = %MusicVolume
 @onready var _sfx_volume: HSlider = %EffectsVolume
+@onready var _music_value: Label = %MusicValue
+@onready var _sfx_value: Label = %EffectsValue
 @onready var _music_mute: CheckButton = %MusicMute
 @onready var _sfx_mute: CheckButton = %EffectsMute
 @onready var _audio_feedback: Label = %AudioFeedback
@@ -21,8 +22,10 @@ var _bridge_callback: JavaScriptObject
 
 func _ready() -> void:
 	_fullscreen.pressed.connect(_toggle_fullscreen)
-	resized.connect(_layout_actions)
-	_layout_actions()
+	_music_volume.accessibility_name = tr("SHELL_AUDIO_MUSIC")
+	_sfx_volume.accessibility_name = tr("SHELL_AUDIO_EFFECTS")
+	_music_mute.accessibility_name = tr("SHELL_AUDIO_MUTE_MUSIC")
+	_sfx_mute.accessibility_name = tr("SHELL_AUDIO_MUTE_EFFECTS")
 	_audio = GameAudio.active()
 	if _audio != null:
 		_music_volume.value_changed.connect(_audio.set_music_volume)
@@ -80,28 +83,32 @@ func _sync_fullscreen(supported: bool, fullscreen: bool, failed: bool) -> void:
 	_feedback.visible = failed or not supported
 
 
-func _layout_actions() -> void:
-	_actions.vertical = size.x <= size.y
-
-
 func _sync_audio() -> void:
 	if _audio == null:
-		_music_volume.editable = false
-		_sfx_volume.editable = false
-		_music_mute.disabled = true
-		_sfx_mute.disabled = true
+		_set_audio_controls_available(false)
 		_audio_feedback.text = "SHELL_AUDIO_UNAVAILABLE"
 		_audio_feedback.show()
 		return
 	var state := _audio.snapshot()
 	var configured: bool = state["configured"]
-	_music_volume.editable = configured
-	_sfx_volume.editable = configured
-	_music_mute.disabled = not configured
-	_sfx_mute.disabled = not configured
+	_set_audio_controls_available(configured)
 	_music_volume.set_value_no_signal(state["music_volume"])
 	_sfx_volume.set_value_no_signal(state["sfx_volume"])
+	_music_value.text = "%d%%" % roundi(_music_volume.value * 100.0)
+	_sfx_value.text = "%d%%" % roundi(_sfx_volume.value * 100.0)
 	_music_mute.set_pressed_no_signal(state["music_muted"])
 	_sfx_mute.set_pressed_no_signal(state["sfx_muted"])
 	_audio_feedback.text = "SHELL_AUDIO_PREFERENCES_UNAVAILABLE" if configured else "SHELL_AUDIO_UNAVAILABLE"
 	_audio_feedback.visible = not configured or not state["persistence_available"]
+
+
+func _set_audio_controls_available(available: bool) -> void:
+	_music_volume.editable = available
+	_sfx_volume.editable = available
+	_music_mute.disabled = not available
+	_sfx_mute.disabled = not available
+	_music_value.visible = available
+	_sfx_value.visible = available
+	var cursor := CURSOR_POINTING_HAND if available else CURSOR_ARROW
+	_music_mute.mouse_default_cursor_shape = cursor
+	_sfx_mute.mouse_default_cursor_shape = cursor

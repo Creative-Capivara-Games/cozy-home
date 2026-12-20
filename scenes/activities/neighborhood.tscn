@@ -1,9 +1,10 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/responsive_columns.gd" id="Columns"]
 
 [ext_resource type="Script" path="res://scenes/activities/neighborhood.gd" id="View"]
 [ext_resource type="PackedScene" path="res://scenes/activities/encounter_card.tscn" id="Card"]
+[ext_resource type="Texture2D" path="res://assets/ui/icons/house.svg" id="House"]
 
 [node name="Neighborhood" type="VBoxContainer"]
 layout_mode = 1
@@ -20,12 +21,15 @@ encounter_card = ExtResource("Card")
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="ToHome" type="LinkButton" parent="Town"]
+[node name="ToHome" type="Button" parent="Town"]
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(114, 50)
-theme_override_font_sizes/font_size = 17
+theme_type_variation = &"QuietButton"
+theme_override_font_sizes/font_size = 16
+theme_override_constants/icon_max_width = 17
 text = "SHELL_BACK_HOME"
+icon = ExtResource("House")
 focus_mode = 2
 mouse_default_cursor_shape = 2
 

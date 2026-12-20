@@ -190,6 +190,9 @@ msgstr "Salvando o progresso…"
 msgid "SHELL_ACTIVITY_REWARD"
 msgstr "Você ganhou: %s"
 
+msgid "SHELL_ACTIVITY_DECORATE"
+msgstr "Decorar em casa"
+
 msgid "SHELL_ACTIVITY_ALREADY_REWARDED"
 msgstr "Você já ganhou a lembrança desta atividade."
 
@@ -355,6 +358,9 @@ msgstr "Mais histórias\n%d disponíveis"
 msgid "SHELL_MORE_STORIES_ONE"
 msgstr "Mais histórias\n1 disponível"
 
+msgid "SHELL_MORE_STORIES_LABEL"
+msgstr "Mais histórias"
+
 msgid "SHELL_LESS_STORIES"
 msgstr "Menos histórias"
 
@@ -399,3 +405,9 @@ msgstr "O áudio foi ajustado para esta sessão. As preferências não puderam s
 
 msgid "SHELL_AUDIO_MUTE_LABEL"
 msgstr "Mudo"
+
+msgid "DIALOGUE_REVEAL"
+msgstr "Mostrar fala"
+
+msgid "SHELL_ACTIVITY_REWARD_HEADING"
+msgstr "Uma nova lembrança"
