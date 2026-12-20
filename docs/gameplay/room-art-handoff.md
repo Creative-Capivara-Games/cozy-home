@@ -65,6 +65,21 @@ git apply -R .tools/room-coverage.patch
 git diff --exit-code HEAD -- tests
 ```
 
+## Physical phone review
+
+**Pending.** Use an authorized HTTPS preview of the room candidate after integration. The test-only #87 build cannot show the new room. Record the preview URL, commit, run ID, attempt and content checksum from `build-info.json`. Compare with the tested artifact. Record the device, OS, browser and display mode. Use a disposable profile. Moving or storing a support upgrades its save to v4 and older builds cannot reopen it.
+
+| Check | Expected result | Observation |
+| --- | --- | --- |
+| Open Home at 1×. Toggle Inventário, then Ver sala and Editar sala. | The window and shelf stay in view. Browser chrome and safe areas leave all actions reachable. The boards continue into the rug without a break. | Pending |
+| Place a sofa near the front limit and try dropping it well onto the rug. | The last legal placement is reachable. A distant invalid drop leaves the sofa at its saved point. | Pending |
+| Place Armário, transfer the plant from the shelf, then move the cabinet. | The plant follows the top. The floor shadow follows the feet. Reload restores the same arrangement. | Pending |
+| Store the occupied cabinet. Cancel first, then use Guardar tudo and Desfazer. | Cancel preserves the group. Confirmation returns both pieces once. Undo restores the occupied cabinet. | Pending |
+| Pinch, pan, switch to Ver sala and return. Rotate during a drag. | The controls stay fixed, overview fits, editing restores zoom and the interrupted drag does not commit. | Pending |
+| In Personalizar, preview and cancel a wall color, then apply and reload. | Only the confirmed color persists. Window, trim, ceiling, floor and furniture keep their colors. | Pending |
+
+For any failure, record the step, expected and observed behavior, screenshot and reproducibility. Keep the physical assessment separate from the automated results and the approved illustration.
+
 ## Checkpoints
 
 1. Recovered prior work and reviewed 52486cd. The previous ceiling and foreground came from independent study files. Next author and inspect a full-height furnished reference before exporting any layer. No change to the published game.
@@ -81,6 +96,7 @@ git diff --exit-code HEAD -- tests
     Locally the combined candidate passed 26 SVG checks, 1,160 Godot checks, Web export, four artifact tests, 35 desktop cases (15 mobile-only skips, 7.2 min) then 50 mobile cases (12.2 min). The native tests are unchanged from 901fd4f. Only browser checks changed after export. Both projects used one worker, the 60-second case limit and 15-minute job limit. Reverified the same manifest SHA-256 `87bc3a12070bc74c789c08fd514be61259d2b21976f7d79f0b17fed622c28a96` before and after the runs. This was a local artifact with run/attempt 1/1, not a Hosting release. Reversed the exact test patch and verified that the art branch contains no test changes.
 
     **Next decision.** Review the furnished phone captures, lower controls, swatches and [master](../../art/room/portrait.svg) with the owner. The rug is scenery. Keep the default camera at 1× and the original placement rectangle. Floor and ceiling colors are authorable in Godot. Persisting them as player preferences would require a separate decision. No merge, preview or Firebase publication was authorized. Keep #86 and #87 in draft. After separate approval of #87 and its main-branch delivery, refresh the runtime baseline, coordinate the existing #86 with this art branch and validate the exact integrated head again. Physical-phone acceptance, artwork approval and rights review remain open.
-11. **Resume here · owner approved the room visuals.** The owner approved the furnished portrait composition shown at runtime 9879f94, with evidence recorded through 36d3475. The manifest records this approval for the master, ceiling, wall mask, wall detail and continuous floor. The separate menu crop and individual furnishing assets retain their previous review status. No artwork, gameplay, placement or save data changed.
+11. **Owner approved the room visuals.** The owner approved the furnished portrait composition shown at runtime 9879f94, with evidence recorded through 36d3475. The manifest records this approval for the master, ceiling, wall mask, wall detail and continuous floor. The separate menu crop and individual furnishing assets retain their previous review status. No artwork, gameplay, placement or save data changed.
 
     **Next step.** Retain the approved composition and the passing evidence in checkpoint 10. Physical-phone acceptance and commercial rights review are still open. Keep #86 and #87 in draft. Obtain explicit authorization before merging #87 into main, which can trigger a Hosting release. No merge or Firebase publication is authorized by the visual approval.
+12. **Resume here · integration preflight.** At main bcf2d57, the #87 head d330c42 changes five test files only. Its patch applies cleanly to art/room-master at 2b119fe. The #86 head 7d6f41c is an ancestor of this room branch. The local 9879f94 export and all nine Web file hashes were verified again. The [physical phone checklist](#physical-phone-review) is ready. Before integrating, recheck remote heads, owner authorization and the automatic main Hosting workflow. Track the tests-only release separately from the room preview.
