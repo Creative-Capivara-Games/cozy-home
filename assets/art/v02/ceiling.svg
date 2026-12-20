@@ -1,7 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="880" viewBox="0 0 240 220">
 <g transform="translate(0 220)">
 <g id="ceiling" stroke-linejoin="round" stroke-linecap="round">
-<rect x="0" y="-220" width="240" height="220" fill="#c6d5ba"/>
 <path d="M0 -220H240V0H0Z" fill="#7ea799" opacity=".29"/>
 <path d="M10 0L-292.5 -220" stroke="#83a08d" stroke-width="0.75" fill="none"/><path d="M11 0L-291.5 -220" stroke="#dce2bd" stroke-width="0.85" fill="none"/>
 <path d="M32 0L-210 -220" stroke="#83a08d" stroke-width="0.75" fill="none"/><path d="M33 0L-209 -220" stroke="#dce2bd" stroke-width="0.85" fill="none"/>

@@ -7,6 +7,9 @@ extends Resource
 @export var wall_mask: Texture2D
 @export var ceiling_art: Texture2D
 @export var floor_art: Texture2D
+## Full-plane fills behind the transparent detail textures. No save overrides.
+@export_color_no_alpha var ceiling_color := Color("#c6d5ba")
+@export_color_no_alpha var floor_color := Color("#eaaa70")
 @export var bounds: Rect2
 @export var horizon_y := 115.0
 @export_range(1, 4) var art_density := 2

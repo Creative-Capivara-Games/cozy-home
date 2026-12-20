@@ -60,7 +60,7 @@
         960,
         880
       ],
-      "sha256": "644dc9366df4ea74255c35cec695c7e038a175e29fe99a26961f918f910a88a4",
+      "sha256": "bd0a1464fcfd3654794de9e3420ec278bcbe69b6b74ad04ea7ecf5275fb9a5e4",
       "status": "draft"
     },
     {
@@ -178,7 +178,7 @@
         273
       ],
       "density": 4,
-      "sha256": "cf17db9b94b926c7afc7e787b2fcccaa768a664bf239275b629d806736f2ee67",
+      "sha256": "de592dce98ca6bd43f9523bf1d4fcf989a2b360bcede75197f79d8aad055418c",
       "status": "draft",
       "source": "art/room/portrait.svg"
     },
@@ -249,7 +249,7 @@
         180
       ],
       "density": 3,
-      "sha256": "5c5b1868181a01643928cecb837cdc99118bffe3732f20664cb4b58137893a27",
+      "sha256": "54c0b61fd0e964fbf010def9b67673d18ef68b116c446ee432799b9556074f48",
       "status": "draft",
       "source": "art/room/portrait.svg"
     },
@@ -457,7 +457,7 @@
   ],
   "roomMaster": {
     "file": "art/room/portrait.svg",
-    "sha256": "dddecb4abb4774897d32a6ac64a70318e9870b9b78b0d46d64ec5c3d202fa531",
+    "sha256": "13d79423c06a8fab0f2a1370171f151aaa17483d081cdfb420ba8c7f59005dd3",
     "logical": [
       240,
       620
@@ -468,6 +468,6 @@
     ],
     "density": 4,
     "status": "draft",
-    "recipe": "Use the single furnished master at 38 units/m. Vanishing point (120,80), daylight from the left, floral enamel pendant and woven rug. Export registered groups with node art/room/derive.mjs --write. Preserve the empty runtime architecture."
+    "recipe": "Use the single furnished master at 38 units/m. Vanishing point (120,80), daylight from the left, floral enamel pendant and woven rug. Export registered groups with node art/room/derive.mjs --write. Preserve the empty runtime architecture. Extract ceiling and floor fills as editable RoomDefinition colors. Composite transparent detail sheets over the solid rectangles. Contact shadows follow the floor supports."
   }
 }

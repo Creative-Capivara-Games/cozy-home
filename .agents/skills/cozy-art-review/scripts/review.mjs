@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 
-import { checkRoom } from '../../../../art/room/derive.mjs';
+import { checkRoom, finishes } from '../../../../art/room/derive.mjs';
 
 checkRoom();
 const dir = 'assets/art/v02/';
@@ -58,13 +58,14 @@ function paint(key, color) {
   assert.deepEqual(entry(key).logical, entry(key + '_mask').logical, key);
   return mask.replaceAll('fill="white"', 'fill="' + color + '"') + layer(key);
 }
-assert.match(layer('floor'), /x="0" y="127" width="240" height="273"/);
+const plane = (key, h, color) =>
+  '<rect width="240" height="' + h + '" fill="' + color + '"/>' + layer(key);
 assert.match(layer('wall_mask'), /x="0" y="0" width="240" height="127"/);
 assert.match(layer('wall'), /translate\(0 27\)">\s*<rect x="19" y="18" width="46" height="43"/, 'Window sill must be at y=88');
 mkdirSync('build', { recursive: true });
 const at = (x, y, body) => '<g transform="translate(' + x + ' ' + y + ')">' + body + '</g>';
 const room = [
-  paint('wall', '#ffedcb'), at(0, 127, layer('floor')), at(161, 62, layer('fixed_shelf')),
+  paint('wall', '#ffedcb'), at(0, 127, plane('floor', 273, finishes.floor)), at(161, 62, layer('fixed_shelf')),
   at(175, 46, layer('vintage_figure')), at(107, 45, layer('framed_show_poster_r2')),
   at(183, 116, layer('cabinet')), at(39, 114, layer('plant')), at(155, 92, layer('floor_lamp')), at(81, 118, paint('sofa', '#ed806d')),
 ].join('');
@@ -98,3 +99,21 @@ writeFileSync('build/cast.svg', [
 ].join('\n'));
 console.log(manifest.assets.length, 'SVGs checked,', cast.length, 'portraits,',
   manifest.assets.filter(a => a.status !== 'approved').length, 'without approval. See build/scale.svg and build/cast.svg.');
+
+// Reassemble the same registered planes with isolated material changes.
+// Keep the trim, rug, window and light fixed in every column.
+const variants = [
+  [finishes.ceiling, '#ffedcb', finishes.floor, '#ed806d'],
+  ['#fff5db', '#ffedcb', '#f5cf99', '#ffedcb'],
+  ['#537677', '#55aaa2', '#986046', '#55aaa2'],
+];
+const proofs = variants.map(([ceiling, wall, floor, sofa], index) => `<svg x="${index * 244}" width="240" height="620" overflow="hidden">` + [
+  plane('ceiling', 220, ceiling),
+  at(0, 220, paint('wall', wall)),
+  at(0, 347, plane('floor', 273, floor)),
+  at(161, 282, layer('fixed_shelf')), at(167, 336, layer('cabinet')),
+  at(171, 306, layer('plant')), at(47, 330, layer('floor_lamp')), at(74, 346, paint('sofa', sofa)),
+].join('') + '</svg>');
+writeFileSync('build/finishes.svg',
+  '<svg xmlns="http://www.w3.org/2000/svg" width="1092" height="780" viewBox="0 50 728 520">' +
+  proofs.join('') + '</svg>\n');

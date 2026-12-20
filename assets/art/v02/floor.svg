@@ -1,7 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="1092" viewBox="0 0 240 273">
 <g transform="translate(0 -127)">
 <g id="floor" stroke-linejoin="round" stroke-linecap="round">
-<rect x="0" y="127" width="240" height="273" fill="#eaaa70"/>
 <path d="M1.51 128H17.89" stroke="#995537" stroke-width="0.9" fill="none"/><path d="M1.51 129H17.89" stroke="#f5c081" stroke-width="0.8" fill="none"/><path d="M9.7 131q-9.03 4 -27.57 15m-3 -6l-8.82 5" stroke="#d38d59" stroke-width="0.66" fill="none"/><path d="M3 127L-676.6 400" stroke="#b46a44" stroke-width="1" fill="none"/><path d="M4 127L-675.1 400" stroke="#f6c28a" stroke-width="0.8" fill="none"/>
 <path d="M-15.91 145H6.98" stroke="#995537" stroke-width="0.9" fill="none"/><path d="M-15.91 146H6.98" stroke="#f5c081" stroke-width="0.8" fill="none"/><path d="M-4.46 148q-10.45 4 -31.11 15m-3 -6l-9.96 5" stroke="#d38d59" stroke-width="0.66" fill="none"/><path d="M21 127L-554.04 400" stroke="#b46a44" stroke-width="1" fill="none"/><path d="M22 127L-552.54 400" stroke="#f6c28a" stroke-width="0.8" fill="none"/>
 <path d="M34.83 130H51.98" stroke="#995537" stroke-width="0.9" fill="none"/><path d="M34.83 131H51.98" stroke="#f5c081" stroke-width="0.8" fill="none"/><path d="M43.4 133q-5.66 4 -19.15 15m-3 -6l-6.13 5" stroke="#d38d59" stroke-width="0.66" fill="none"/><path d="M39 127L-431.49 400" stroke="#b46a44" stroke-width="1" fill="none"/><path d="M40 127L-429.99 400" stroke="#f6c28a" stroke-width="0.8" fill="none"/>

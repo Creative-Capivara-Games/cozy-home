@@ -214,6 +214,7 @@ func _draw() -> void:
 		draw_texture_rect(background, bounds, false)
 		if catalog.room.ceiling_art:
 			_draw_architecture(catalog.room)
+			_draw_floor_contacts()
 		elif catalog.room.floor_art:
 			draw_texture_rect(catalog.room.floor_art, bounds, false)
 	else:
@@ -266,8 +267,35 @@ func _draw_architecture(room: RoomDefinition) -> void:
 	var lower := room.floor_art.get_size() / room.art_density
 	var ceiling_origin := room.bounds.position - Vector2(0, upper.y)
 	var floor_origin := Vector2(room.bounds.position.x, room.horizon_y)
-	draw_texture_rect(room.ceiling_art, Rect2(ceiling_origin, upper), false)
-	draw_texture_rect(room.floor_art, Rect2(floor_origin, lower), false)
+	var ceiling := Rect2(ceiling_origin, upper)
+	var floorboards := Rect2(floor_origin, lower)
+	draw_rect(ceiling, room.ceiling_color)
+	draw_texture_rect(room.ceiling_art, ceiling, false)
+	draw_rect(floorboards, room.floor_color)
+	draw_texture_rect(room.floor_art, floorboards, false)
+
+
+# Ground the feet in the window light. Paint under all sprites so that an
+# adjacent object never receives another item's floor shadow.
+func _draw_floor_contacts() -> void:
+	for fixture in catalog.room.fixed_fixtures:
+		if fixture.mount_surface_id == &"floor":
+			_draw_contact(catalog.find_item(fixture.item_id), fixture.pivot_position)
+	for entry in placements:
+		if entry.surface_id == &"floor":
+			_draw_contact(catalog.find_item(entry.item_id), _saved_anchor(entry))
+	if sample_sofa and placement_of(catalog.find_item(&"sofa")).is_empty():
+		_draw_contact(catalog.find_item(&"sofa"), Vector2(120, 144))
+
+
+func _draw_contact(item: ItemDefinition, anchor: Vector2) -> void:
+	var feet := item.support_rect_at(anchor)
+	var center := Vector2(feet.get_center().x + 2.0, feet.end.y)
+	var radii := Vector2(feet.size.x * 0.5 + 4.0, minf(3.0, feet.size.y * 0.5 + 0.6))
+	var oval := PackedVector2Array()
+	for i in 32:
+		oval.append(center + Vector2.from_angle(TAU * i / 32.0) * radii)
+	draw_colored_polygon(oval, Color(Color("#71392e"), 0.26 * (SOURCE_OPACITY if item == drag_source else 1.0)))
 
 
 func _draw_placement_guides() -> void:

@@ -20,15 +20,26 @@ const [base, wall, ceiling, floor, furniture] = groups.map((m,i) => {
 });
 assert.match(base, /fill="#ffedcb"/);
 const mask = base.replace('fill="#ffedcb"', 'fill="white"');
+// These two full-bleed masks are solid rectangles. Godot can draw them
+// directly without importing two more 4x textures.
+function splitPlane(group, y, height) {
+  const rect = group.match(/<rect x="0" y="(-?\d+)" width="240" height="(\d+)" fill="(#[a-f0-9]{6})"\/>/);
+  assert.ok(rect, 'Missing solid base');
+  assert.deepEqual(rect.slice(1, 3).map(Number), [y, height]);
+  return { detail: group.replace(rect[0] + '\n', ''), color: rect[3] };
+}
+const overhead = splitPlane(ceiling, -220, 220);
+const boards = splitPlane(floor, 127, 273);
+export const finishes = { ceiling: overhead.color, floor: boards.color };
 const wrap = (h, y, body, density = 4) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${240*density}" height="${h*density}" viewBox="0 0 240 ${h}">
 ${y ? '<g transform="translate(0 '+(-y)+')">\n'+body+'\n</g>' : body}
 </svg>\n`;
 const layers = new Map([
-  ['ceiling.svg', wrap(220, -220, ceiling)],
+  ['ceiling.svg', wrap(220, -220, overhead.detail)],
   ['wall_mask.svg', wrap(180, 0, mask)],
   ['wall.svg', wrap(180, 0, wall)],
-  ['floor.svg', wrap(273, 127, floor)],
+  ['floor.svg', wrap(273, 127, boards.detail)],
   ['living_room.svg', wrap(180, 0, [base,wall,ceiling,floor,furniture].join('\n'), 3)],
 ]);
 
@@ -43,8 +54,10 @@ export function checkRoom() {
   }
   assert.equal(mask.replace('fill="white"', 'fill="#ffedcb"'), base);
   assert.match(wall, /x="19" y="18" width="46" height="43"/);
-  assert.match(floor, /x="0" y="127" width="240" height="273"/);
-  assert.match(ceiling, /x="0" y="-220" width="240" height="220"/);
+  const room = readFileSync(new URL('../../scripts/domain/room_definition.gd', import.meta.url), 'utf8');
+  for (const [plane, color] of Object.entries(finishes)) {
+    assert.ok(room.includes(plane + '_color := Color("' + color + '")'), plane + ' finish differs from master');
+  }
   console.log('Registered room master and five derivatives verified.');
 }
 

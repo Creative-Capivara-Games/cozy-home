@@ -326,6 +326,11 @@
 </g>
 </g>
 <g id="furnishing-proof">
+<g fill="#71392e" opacity=".26">
+<ellipse cx="52" cy="162" rx="12" ry="2.6"/>
+<ellipse cx="117" cy="152" rx="33" ry="3"/>
+<ellipse cx="201" cy="156" rx="25" ry="2.6"/>
+</g>
 <g transform="translate(39 108)">
 <g stroke="#593c38" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
 <rect x="9.7" y="14" width="2.6" height="35" rx="1" fill="#b87246" stroke="#593c38" stroke-width="1"/>
