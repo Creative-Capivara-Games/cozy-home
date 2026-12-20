@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- Lucide controls
+{{license}}
+-->
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--ink:#593c38;--paper:#fff5d9;--gold:#e9ad58;--teal:#23656e;--sofa:#ed806d;--wall:#ffedcb;--bottom:max(17px,env(safe-area-inset-bottom));--top:max(14px,env(safe-area-inset-top))}
+body{margin:0;height:100dvh;background:#b2c9b4;font:700 15px system-ui,sans-serif;color:var(--ink);overflow:hidden;user-select:none}
+[hidden]{display:none!important}
+button{cursor:pointer;border:none;color:inherit;font:inherit;background:none;display:flex;align-items:center;justify-content:center;gap:6px;padding:0;min-height:44px;min-width:44px;touch-action:manipulation}
+button:focus-visible{outline:3px solid #123e8a;outline-offset:-4px}
+button:active{translate:0 2px}
+button:disabled{opacity:.5;cursor:default}
+#room{position:absolute;width:100%;top:50%;transform:translateY(-50%);overflow:visible;display:block}
+#wall-base rect{fill:var(--wall)}
+.upholstery{fill:var(--sofa)}
+.outline{fill:none;stroke:none;pointer-events:none}
+.selected .outline{stroke:#fff7dc;stroke-width:1.45;stroke-dasharray:4 2;filter:drop-shadow(0 1px 0 #55362a)}
+#hits{position:absolute;inset:0;overflow:hidden}
+#hits button{position:absolute;transform:translate(-50%,-50%);border-radius:10px}
+#hits button:active{background:#fff5c332}
+.enamel,#dock,#tray{background:linear-gradient(#fffae8,#ffeaba);border:2px solid var(--ink);box-shadow:inset 0 0 0 2px #fff9da,inset 0 0 0 3px #d8a264,0 3px 0 #834935,0 6px 0 #5b332630}
+.enamel{border-radius:30px;min-height:48px;min-width:48px;padding:0 15px}
+#settings,#zoom,#back,#undo{position:absolute;top:var(--top)}
+#settings,#zoom{right:14px}
+#settings{padding:0}
+#settings svg{stroke-width:2.3}
+#back,#undo{left:14px}
+#zoom{display:flex;padding:0 2px;align-items:center}
+#zoom span{width:1px;height:22px;background:#be8753}
+#dock{position:absolute;left:4%;right:4%;bottom:var(--bottom);height:82px;display:grid;grid-template-columns:1fr 38% 1fr;grid-template-rows:100%;border-radius:29px;align-items:center}
+#dock button{flex-direction:column;gap:1px;height:100%;font-size:15px;font-weight:800;letter-spacing:-.3px}
+#dock svg{height:39px;width:52px}
+#dock #decorate{position:relative;top:-9px;height:96px;font-size:18px;color:#fff5d9;text-shadow:0 1px 1px #133839;border-radius:33px 33px 23px 23px;background:linear-gradient(#2e777a,#19575d);border:2px solid #50382e;box-shadow:0 3px #674232, inset 0 0 0 3px #ffdc86,inset 0 0 0 5px #573d31,inset 0 0 0 6px #38858b}
+#dock #decorate svg{height:46px;width:58px}
+#tray{position:absolute;bottom:0;left:0;right:0;min-height:186px;border-radius:24px 24px 0 0;border-bottom:none;padding:10px 12px var(--bottom);background:#fff4d7;box-shadow:inset 0 3px #f1b964,inset 0 5px #ac6e40,0 -4px #713b2821}
+.row{display:flex;gap:6px;align-items:center;justify-content:space-between}
+.tabs{display:flex;gap:5px;align-items:center}
+.tabs button,.action{padding:0 12px;border-radius:15px}
+.tabs button[aria-pressed=true]{background:#f5d195;box-shadow:inset 0 0 0 1.5px #b67540}
+.primary{background:var(--teal);color:#fff5d9;border:2px solid #47312b;box-shadow:0 2px #563831,inset 0 0 0 1px #6da19c;border-radius:16px;min-width:28%}
+.primary svg,.action svg{width:19px;height:19px}
+#tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:18px}
+.tile{border:1.6px solid #be8757;border-radius:14px;background:#fffbeb;position:relative;height:73px;box-shadow:0 2px #dfbb84}
+.tile>svg{width:88%;height:81%;overflow:visible}
+.tile.stored{border-style:dashed;background:#eeddb7}
+.tile.stored svg{opacity:.6}
+.tile.stored:after{content:"+";position:absolute;right:-3px;bottom:-3px;color:white;background:var(--teal);border-radius:18px;width:21px;height:21px;line-height:20px}
+#selection{display:flex;align-items:center;gap:8px;min-height:54px}
+#selection strong{font: bold 19px Georgia,serif}
+#selection .mini{width:60px;height:45px;overflow:visible}
+#selection button:last-child{margin-left:auto}
+#choices{display:flex;gap:6px;margin-top:10px}
+#choices button{flex:1;border:1px solid #ac6e40;border-radius:14px;background:#ffe7b3}
+#choices .primary{background:var(--teal)}
+#paint .row{margin-top:6px}
+#palette{display:flex;gap:1px;justify-content:space-between;overflow-x:auto;padding:3px 0;scrollbar-width:none}
+#palette button{flex:0 0 44px;height:46px;position:relative}
+#palette button:before{content:"";width:32px;height:32px;border:2px solid var(--ink);border-radius:50%;background:var(--color)}
+#palette [aria-pressed=true]:before{box-shadow:0 0 0 2px #fff4d7,0 0 0 4px var(--teal)}
+#palette svg{position:absolute;stroke-width:3}
+#palette [aria-pressed=false] svg{display:none}
+#modal{position:absolute;inset:0;background:#43291b55;display:grid;place-items:center}
+.panel{width:86%;border-radius:24px;padding:22px;display:grid;gap:16px}
+.panel h2{margin:0;text-align:center;font: bold 24px Georgia,serif}
+.panel p{font-size:14px;line-height:1.5;margin:0;text-align:center}
+.panel .action{background:#ffe1a9;border:1px solid #ac6e40}
+.panel .primary{justify-self:stretch}
+#map{position:absolute;inset:0;background:url({{village}}) center/cover}
+#map .panel{position:absolute;bottom:var(--bottom);left:7%}
+@media(max-width:359px),(max-height:680px){
+  :root{--bottom:max(12px,env(safe-area-inset-bottom));--top:max(9px,env(safe-area-inset-top))}
+  #dock{height:72px;left:3%;right:3%}
+  #dock button{font-size:14px}
+  #dock #decorate{height:84px;font-size:16px;top:-7px}
+  #dock svg{height:34px}
+  #dock #decorate svg{height:39px}
+  #tray{font-size:14px;min-height:158px;padding:9px 8px max(8px,env(safe-area-inset-bottom))}
+  .tabs button,.action{padding:0 9px}
+  .tile{height:55px}
+  #tiles{margin-top:16px;gap:5px}
+
+  #selection strong{font-size:17px}
+}
+@media(max-width:389px),(max-height:680px){
+  #paint{display:flex;align-items:center;justify-content:space-around;margin-top:4px}
+  #paint .row{margin:0}
+  #paint .tabs{flex-direction:column;gap:2px}
+  #paint .tabs button{width:90px}
+  #tint{display:none}
+  #palette{display:grid;grid-template-columns:repeat(4,44px);gap:1px 2px;padding:0}
+  #palette button{height:44px}
+  #palette button:before{width:30px;height:30px}
+}
+</style>
+<svg viewBox="0 -220 240 620" id="room" aria-label="Sala com janela, sofá e móveis">
+<g id="camera">
+{{architecture}}
+<g fill="#71392e" opacity=".2">
+<ellipse id="sofa-shade" cx="108" cy="159" rx="33" ry="2.5"/>
+<ellipse id="floor_lamp-shade" cx="57.6" cy="163" rx="10" ry="1.6"/>
+</g>
+{{furniture}}
+</g>
+</svg>
+<div id="hits" hidden></div>
+<button class="enamel" id="settings" aria-label="Ajustes">{{sliders-horizontal}}</button>
+<div class="enamel" id="zoom" hidden>
+<button id="out" aria-label="Diminuir zoom">{{minus}}</button><span></span>
+<button id="in" aria-label="Aumentar zoom">{{plus}}</button>
+</div>
+<button class="enamel" id="undo" hidden>{{rotate-ccw}} Desfazer</button>
+<button class="enamel" id="back" hidden>{{arrow-left}} Voltar</button>
+<nav id="dock" aria-label="Ações da sala">
+<button id="village">
+<svg viewBox="0 0 52 42" stroke="#593c38" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+<path d="M5 36H47" fill="none"/>
+<path d="M6 35V20L17 11L29 20V35Z" fill="#efa862"/>
+<path d="M3 22L17 9L31 21L28 24L17 15L6 25Z" fill="#267277"/>
+<path d="M11 35V26H17V35" fill="#fff1c4"/>
+<path d="M37 13V5H42V17" fill="#cb6646"/>
+<path d="M20 35V17L32 8L44 17V35Z" fill="#ffd680"/>
+<path d="M16 18L32 4L48 18L45 21L32 10L19 21Z" fill="#df704a"/>
+<path d="M28 35V27Q32 21 36 27V35" fill="#267277"/>
+<circle cx="32" cy="18" r="2.7" fill="#fff9e5"/>
+<path d="M39 35Q38 30 43 30Q45 25 48 30Q52 32 48 35Z" fill="#87b17d"/>
+</svg>Vila</button>
+<button id="decorate">
+<svg viewBox="0 0 58 48" stroke="#4b332a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+<g transform="rotate(34 29 24)">
+<path d="M24 20Q26 2 29 1Q34 0 34 21Z" fill="#f9b554"/>
+<path d="M29 6L28 14" stroke="#ffecad"/>
+<path d="M21 28Q18 34 23 40Q28 46 39 42Q35 41 36 35L35 28Z" fill="#ffe8bb"/>
+<path d="M21 33Q23 31 26 35Q28 38 31 35Q33 31 36 35Q35 41 39 42Q21 48 21 33Z" fill="#ed806d"/>
+<path d="M22 18H36L37 29H20Z" fill="#ffc864"/>
+<path d="M23 22H35" stroke="#fff4b5"/>
+</g>
+<path d="M12 4Q13 11 19 12Q13 13 12 19Q11 13 5 12Q11 11 12 4M47 24Q48 29 53 30Q48 31 47 36Q46 31 41 30Q46 29 47 24" fill="#ffcf6d" stroke="#ffedac" stroke-width="1.2"/>
+</svg>Decorar</button>
+<button id="view">
+<svg viewBox="0 0 52 42" stroke="#593c38" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+<path d="M5 23Q25 -1 47 23Q27 46 5 23Z" fill="#fff8dc"/>
+<circle cx="26" cy="23" r="9" fill="#5ba9a0"/><circle cx="26" cy="23" r="4" fill="#593c38"/>
+<circle cx="23" cy="20" r="2.3" stroke="none" fill="#fff8dc"/>
+<path d="M26 7V3M14 10L11 6M38 10L41 6"/>
+</svg>Ver sala</button>
+</nav>
+<section id="tray" aria-label="Decorar" hidden>
+<div class="row" id="menu">
+<div class="tabs">
+<button id="items">Móveis</button><button id="colors">Cores</button>
+</div>
+<button class="primary action" id="done">{{check}}Pronto</button>
+</div>
+<div id="tiles"></div>
+<div id="paint" hidden>
+<div class="row"><div class="tabs"><button id="wall">Parede</button><button id="fabric">Sofá</button></div><span id="tint"></span></div>
+<div id="palette"></div>
+</div>
+<div id="context" hidden>
+<div id="selection"><button id="close" aria-label="Voltar aos móveis">{{arrow-left}}</button><svg class="mini" id="mini"></svg><strong id="name"></strong></div>
+<div id="choices"></div>
+</div>
+</section>
+<div id="map" hidden><section class="panel enamel">
+<h2>Vila do Ipê</h2><p>Prévia da entrada na vizinhança.</p><button class="primary" id="return">{{arrow-left}} Voltar à sala</button>
+</section></div>
+<div id="modal" hidden><section class="panel enamel" role="dialog" aria-label="Ajustes">
+<h2>Ajustes</h2><button class="action" id="music" aria-pressed="true">Música ligada</button>
+<button class="action" id="sound" aria-pressed="true">Efeitos ligados</button>
+<p>Simulação sem áudio. As escolhas duram até fechar o mockup.</p>
+<button class="primary" id="ok">{{check}} Pronto</button>
+</section></div>
+<script>
+const $ = id => document.getElementById(id);
+const furniture = {{items}};
+const colors=['#ffedcb','#ffbc97','#ed806d','#efbe58','#97be8c','#55aaa2','#87bde0','#baa6d8'];
+const names=['Creme','Pêssego','Coral','Mel','Sálvia','Lagoa','Céu','Lilás'];
+let state={wall:0,fabric:2,stored:[],support:'cabinet'};
+let mode='INITIAL_MODE', selected='', target='wall', zoom=1;
+const changes=[];
+const active=(id,on)=>$(id).setAttribute('aria-pressed',on);
+const show=(id,on)=>$(id).hidden=!on;
+function go(next) {
+  selected='';
+  if(next==='home') zoom=1;
+  mode=next;
+  render();
+}
+function commit(delta) {
+  changes.push(state);
+  state={...state,...delta};
+  selected='';
+  render();
+}
+function button(parent,html,click,label) {
+  const b=document.createElement('button');
+  b.innerHTML=html;
+  b.onclick=click;
+  if(label) b.setAttribute('aria-label',label);
+  $(parent).append(b);
+  return b;
+}
+function select(key) {
+  if (state.stored.includes(key) && key!=='plant') {
+    commit({stored:state.stored.filter(id=>id!==key)});
+  } else {
+    selected=key;
+    mode='items';
+    render();
+  }
+}
+function thumb(key) {
+  const [,,w,h]=furniture[key];
+  return '<svg viewBox="-1 -1 '+(w+2)+' '+(h+2)+'" aria-hidden="true"><use href="#icon-'+key+'"/></svg>';
+}
+const tiles={}, hits={};
+for(const key of ['sofa','floor_lamp','plant','cabinet','fixed_shelf']) {
+  const label=furniture[key][4];
+  tiles[key]=button('tiles',thumb(key),()=>select(key),label);
+  tiles[key].className='tile';
+  hits[key]=button('hits','',()=>select(key),'Selecionar '+label);
+}
+const swatches=colors.map((color,index)=>{
+  const swatch=button('palette','{{check}}',()=>commit({[target]:index}),names[index]);
+  swatch.style.setProperty('--color',color);
+  return swatch;
+});
+function context() {
+  const key=selected;
+  const [,,w,h,name]=furniture[key];
+  $('name').textContent=name;
+  $('mini').setAttribute('viewBox','-1 -1 '+(w+2)+' '+(h+2));
+  $('mini').innerHTML='<use href="#icon-'+key+'"/>';
+  $('choices').replaceChildren();
+  const placed=!state.stored.includes(key);
+  const occupied=key===state.support && !state.stored.includes('plant');
+  if(occupied) {
+    button('choices','Mover planta',()=>select('plant'));
+    button('choices','Guardar ambos',()=>commit({stored:[...state.stored,key,'plant']})).className='primary';
+    return;
+  }
+  if(placed) button('choices','{{archive}} Guardar',()=>commit({stored:[...state.stored,key]})).className='action';
+  if(key==='plant') {
+    for(const support of ['fixed_shelf','cabinet']) {
+      if(state.stored.includes(support)||(placed && support===state.support)) continue;
+      button('choices',support==='cabinet'?'No armário':'Na prateleira',()=>{
+        commit({support,stored:state.stored.filter(id=>id!=='plant')});
+      }).className='primary';
+    }
+    if(!$('choices').children.length) button('choices','Colocar o armário',()=>commit({stored:state.stored.filter(id=>id!=='cabinet')}));
+  }
+  if(key==='sofa') button('choices','Mudar cor',()=>{target='fabric';go('colors')}).className='primary';
+}
+function render() {
+  const editing=['items','colors'].includes(mode);
+  const picking=mode==='items'&&!selected;
+  show('dock',mode==='home');
+  show('settings',mode==='home');
+  show('modal',mode==='settings');
+  show('map',mode==='map');
+  show('back',mode==='view');
+  show('zoom',editing);
+  show('undo',editing&&changes.length);
+  show('tray',editing);
+  show('hits',mode==='items');
+  show('menu',!selected);
+  show('tiles',picking);
+  show('paint',mode==='colors');
+  show('context',selected);
+  active('items',mode==='items');
+  active('colors',mode==='colors');
+  active('wall',target==='wall');
+  active('fabric',target==='fabric');
+  $('tint').textContent=names[state[target]];
+  $('fabric').disabled=state.stored.includes('sofa');
+  $('out').disabled=zoom===1;
+  $('in').disabled=zoom>=1.5;
+  $('camera').setAttribute('transform','translate(130 135) scale('+zoom+') translate(-130 -135)');
+  document.body.style.setProperty('--wall',colors[state.wall]);
+  document.body.style.setProperty('--sofa',colors[state.fabric]);
+  const [px,py]=state.support==='cabinet'?[171,86]:[173.5,34];
+  $('plant').setAttribute('transform','translate('+px+' '+py+')');
+  const scale=innerWidth/240;
+  for(const [key,[x,y,w,h,label]] of Object.entries(furniture)) {
+    const stored=state.stored.includes(key);
+    $(key).style.opacity=stored?'0':'1';
+    if($(key+'-shade')) $(key+'-shade').style.opacity=stored?'0':'1';
+    $(key).classList.toggle('selected',key===selected);
+    tiles[key].classList.toggle('stored',stored);
+    tiles[key].setAttribute('aria-label',(stored?'Colocar ':'Selecionar ')+label);
+    hits[key].hidden=stored;
+    const cx=(key==='plant'?px:x)+w/2,cy=(key==='plant'?py-2:y)+h/2;
+    Object.assign(hits[key].style,{
+      left:(130+(cx-130)*zoom)*scale+'px',
+      top:(innerHeight/2+(45+(cy-135)*zoom)*scale)+'px',
+      width:w*zoom*scale+'px',height:h*zoom*scale+'px'
+    });
+  }
+  swatches.forEach((b,i)=>b.setAttribute('aria-pressed',i===state[target]));
+  if(selected) context();
+}
+for(const id of ['settings','view','items']) $(id).onclick=()=>go(id);
+for(const id of ['done','ok','back','return']) $(id).onclick=()=>go('home');
+$('colors').onclick=()=>{target='wall';go('colors')};
+$('decorate').onclick=$('close').onclick=()=>go('items');
+$('village').onclick=()=>go('map');
+for(const id of ['wall','fabric']) $(id).onclick=()=>{target=id;render()};
+$('undo').onclick=()=>{
+  state=changes.pop();
+  if(state.stored.includes('sofa')) target='wall';
+  selected='';
+  render();
+};
+$('in').onclick=()=>{zoom+=.25;render()};
+$('out').onclick=()=>{zoom-=.25;render()};
+for(const id of ['music','sound']) $(id).onclick=()=>{
+  const on=$(id).getAttribute('aria-pressed')!=='true';
+  active(id,on);
+  $(id).textContent=id==='music'?(on?'Música ligada':'Música desligada'):(on?'Efeitos ligados':'Efeitos desligados');
+};
+addEventListener('resize',render);
+addEventListener('keydown',e=>{if(e.key==='Escape') go(selected?'items':'home')});
+render();
+</script>
+</html>

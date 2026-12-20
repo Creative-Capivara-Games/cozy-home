@@ -1,0 +1,23 @@
+# Home controls · design review 01
+
+[Compare the furnished room](overview.png) at 390 × 844 and [inspect the paint controls](compact.png) at 320 × 568. Proposal for owner review only. The approved scene and the production controls are unchanged.
+
+## Try it
+
+From the repository root, run `node experiments/home/ui-review/build.mjs` and open `build/Cozy-Home-UI.html` in a browser. The single file works offline. A phone opens the interactive room directly. A wide desktop shows a reference capture and two independent interactive examples. Reload to reset.
+
+* Open **Decorar**. Tap the plant or its thumbnail, transfer it to the shelf, then undo. Store an object and use the plus badge on its thumbnail to restore it.
+* Choose **Cores**, try wall and sofa colors, then tap **Pronto**. Compare **Ver sala** and the resting view.
+* Compare thumb reach and accidental taps on a real phone. Can a new player find both furniture and paint under **Decorar**? Is **Vila** clear enough to find visits? Is the visible rug sufficient?
+
+The prototype uses the approved portrait master at 1× with the existing furnished proof layout. It reuses local furniture, paint colors, village art and Lucide controls with the bundled license. The three illustrated navigation symbols are inline interface sketches. Both captures on the left come from art/room/proofs. Menu changes are in memory. The audio switches and village entry demonstrate navigation only. Zoom samples 1× through 1.5×. Movement is limited to example support transfers and restoring the illustrated positions. The game retains its own inventory, free placement, camera, confirmation rules and save handling.
+
+## Reproduce the review
+
+With the repository Playwright dependency and Chromium installed, run after building the HTML:
+
+```sh
+node experiments/home/ui-review/check.mjs build/Cozy-Home-UI.html build/overview.png build/compact.png
+```
+
+The script exercises the standalone prototype with touch at 320 × 568, 360 × 640, 375 × 812, 390 × 844 and 412 × 915 and mouse at 1280 × 720. It checks sampled 44 px targets, tray clearance at default scale, stable tab position, support and storage actions, colors, navigation and external requests. Physical reach, usability and owner approval are pending. Keep this study outside the Godot import path.

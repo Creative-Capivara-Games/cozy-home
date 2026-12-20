@@ -5,7 +5,7 @@
 ## Resume here
 
 1. Check the latest progress entry below, `git status -sb`, GitHub main, [live build identity](https://cozy-home-b3df0.web.app/build-info.json) and #41. The planning workspace was at `2718cd4`, **behind the live game**. Do not implement on that old tree or transplant its cached exports. Read AGENTS.md, README.md, docs/IMPLEMENTATION_RUNBOOK.md, docs/V02_DIRECTION.md and tests/web/README.md at the target revision. Preserve local work.
-2. Use current main as the code baseline and [the latest documentation branch](https://github.com/Creative-Capivara-Games/cozy-home/tree/docs/room-release-86) for release evidence. Follow handoff checkpoint 19. Await the next authorized improvement. Do not repeat completed room work or apply a temporary test overlay.
+2. Use current main as the code baseline and [the latest documentation branch](https://github.com/Creative-Capivara-Games/cozy-home/tree/docs/room-release-86) for release evidence. See checkpoint 19 for release status and checkpoint 20 for the [control study](../../experiments/home/ui-review/README.md). Await owner feedback on the proposal. Do not repeat completed room work or apply a temporary test overlay.
 3. Keep this file as the handoff. For each work session update the checklist, next step, outstanding decisions and append a row with evidence. Distinguish local, PR, merged, deployed and device-accepted states. Never infer approval from a passing test. Keep technical documentation in English and player-facing text in Brazilian Portuguese.
 4. Preserve the approved room, support furniture, 240 × 180 placement bounds and v1–v4 saves. Do not create worktrees, merge changes or republish without explicit owner authorization.
 
@@ -115,6 +115,9 @@ Measurements in projected CSS pixels from the native scene. All three fields exp
 
 ## Delivery checklist
 
+- [x] Prototype a thumb-reachable Home action bar and combined furniture and color tray in an isolated browser study.
+- [ ] Review the primary action, Vila label, rug clearance and tray reach on a physical phone before authorizing any implementation.
+
 - [x] Confirm the published commit, current direction, issue scope, projection and placement model.
 - [x] Compare A–D in an isolated study. Check both phone proportions and controls in Chromium.
 - [x] Record owner approval of B/C/D and the inventory and support requirements.
@@ -168,3 +171,4 @@ Measurements in projected CSS pixels from the native scene. All three fields exp
 | 20 · CI passed | [50674530944](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50674530944) passed build, desktop, 50 mobile scenarios and the release gate. | Automatic [Hosting](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50675768857) selected the main artifact. |
 | 21 · Published | [Publish job](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50675768857/job/156369880719) matched the CI manifest. The [live identity](https://cozy-home-b3df0.web.app/build-info.json) showed cc8f179, 50674530944, attempt 1. | HTTPS verification follows. Preview cleanup remains separate. |
 | 22 · HTTPS verified | [Hosting 50675768857](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50675768857) succeeded with eight HTTPS checks. Reconfirmed live cc8f179 and the content checksum after completion. | Preview still returned HTTP 200 on 2026-12-20 at 20:29 UTC. See handoff checkpoints 15 and 19. Await further direction. |
+| 23 · Home UI proposal | [Desktop comparison](../../experiments/home/ui-review/overview.png) and [small phone paint state](../../experiments/home/ui-review/compact.png). Offline prototype checked in Chromium at five phone sizes and 1280 × 720. | Owner review pending. Preserve room geometry, supports, all game actions and v1–v4 saves. No runtime change or release. |

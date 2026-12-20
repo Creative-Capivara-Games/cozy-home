@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vila do Ipê • Estudo da sala</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6efdf;color:#442f29;font-family:system-ui,sans-serif;--width:390px;--height:844px}
+main{padding:36px 20px 24px;width:fit-content;margin:auto}
+header,.brand,nav,.cols,h2{display:flex;align-items:center}
+header{justify-content:space-between;border-bottom:1px solid #ccbda6;padding-bottom:20px;gap:14px}
+.brand{gap:15px}
+.brand svg{width:63px;height:68px}
+h1,h2,p{margin:0}
+h1{font: bold 36px Georgia,'DejaVu Serif',serif;letter-spacing:-1.3px}
+small{display:block;font-weight:800;font-size:12px;letter-spacing:2.5px;color:#23656e;text-transform:uppercase;margin-bottom:3px}
+nav{border:1px solid #b6a58b;border-radius:25px;padding:3px;background:#fff9ed}
+button{font:700 14px system-ui;color:inherit;padding:0 20px;min-height:44px;border:0;background:none;cursor:pointer;border-radius:23px}
+button[aria-pressed=true]{color:#fff8e7;background:#225e61}
+.cols{gap:34px;align-items:flex-start}
+section{width:var(--width)}
+h2{font: bold 21px Georgia,'DejaVu Serif',serif;gap:10px;margin:22px 0 13px;letter-spacing:-.5px}
+h2 b{background:#23656e;color:#fff7df;font:750 13px system-ui;border-radius:50%;width:30px;height:30px;display:grid;place-items:center;letter-spacing:0}
+section:first-child b{background:#8d6653}
+.frame{display:block;width:100%;height:var(--height);overflow:hidden;border-radius:23px;box-shadow:0 0 0 2px #543b31,0 7px 0 #674b3c,0 14px 18px #4b29171d;background:#b2c9b4}
+p{font-size:15px;line-height:1.45;margin:21px 0 0;color:#674b3c;max-width:38ch}
+iframe,img{width:100%;height:100%;display:block;border:0}
+#mobile{display:none}
+@media(max-width:1285px){.cols{gap:24px}}
+@media(max-width:1049px){
+  main{display:none}
+  #mobile{display:block;height:100dvh;width:min(100vw,60dvh);margin:auto}
+  @media (orientation:landscape){#mobile{width:min(100vw,62dvh)}}
+}
+</style>
+<main>
+<header>
+<div class="brand">
+<svg viewBox="0 0 64 70" fill="#ffca5e" stroke="#593c38" stroke-width="2.1" stroke-linejoin="round">
+<path d="M32 5Q58 6 60 32V56Q33 72 4 56V32Q6 6 32 5" fill="#226066"/>
+<path d="M32 9Q54 10 56 32V54Q33 66 8 54V32Q10 10 32 9" stroke="#efb553" stroke-width="1.5" fill="none"/>
+<path d="M32 54V30M32 51Q15 50 14 37Q30 37 32 51M32 51Q47 51 50 37Q35 37 32 51" fill="#adcc92"/>
+<g transform="translate(32 28)"><g id="petal"><path d="M0 1Q-15 -13 -4 -14Q4 -20 7 -11Q8 -5 0 1Z"/></g>
+<use href="#petal" transform="rotate(72)"/><use href="#petal" transform="rotate(144)"/><use href="#petal" transform="rotate(216)"/><use href="#petal" transform="rotate(288)"/>
+<circle r="4.5" fill="#df7e49"/></g></svg>
+<div><small>Vila do Ipê &nbsp;·&nbsp; Interface</small><h1>A sala em retrato</h1></div>
+</div>
+<nav aria-label="Tamanho do celular"><button id="small">320 × 568</button><button id="large">390 × 844</button></nav>
+</header>
+<div class="cols">
+<section><h2><b>01</b> Hoje</h2><div class="frame"><img alt="Captura atual da sala" id="original"></div>
+<p>Quatro ações disputam o topo. O zoom e o aviso cobrem parte do tapete.</p></section>
+<section><h2><b>02</b> Proposta · Sala</h2><div class="frame"><iframe title="Sala interativa" id="home"></iframe></div>
+<p>Toque em <strong>Decorar</strong> para abrir a gaveta ou em <strong>Ver sala</strong> para esconder a barra.</p></section>
+<section><h2><b>03</b> Proposta · Decoração</h2><div class="frame"><iframe title="Decoração interativa" id="edit"></iframe></div>
+<p>Escolha um móvel ou experimente <strong>Cores</strong>. Toque em <strong>Pronto</strong> para voltar à sala.</p></section>
+</div>
+</main>
+<div id="mobile"><iframe id="phone" title="Mockup interativo da sala"></iframe></div>
+<script>
+const screenSource={{screen}};
+const proofs={320:"{{proof320}}",390:"{{proof390}}"};
+const get=id=>document.getElementById(id);
+function resize(small) {
+  const w=small?320:390;
+  get('original').src=proofs[w];
+  document.body.style.setProperty('--width',w+'px');
+  document.body.style.setProperty('--height',(small?568:844)+'px');
+  get('small').setAttribute('aria-pressed',small);
+  get('large').setAttribute('aria-pressed',!small);
+}
+get('small').onclick=()=>resize(true);
+get('large').onclick=()=>resize(false);
+resize(innerWidth<1286||innerHeight<890);
+for (const id of ['home','edit','phone']) get(id).srcdoc=screenSource.replace('INITIAL_MODE',id==='edit'?'items':'home');
+</script>
+</html>
