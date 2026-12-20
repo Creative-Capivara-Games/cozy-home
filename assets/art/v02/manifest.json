@@ -3,7 +3,7 @@
   "origin": "Original editable SVG paths authored in this workspace for Cozy Home v0.2",
   "tool": "OpenAI Codex (GPT-6), direct SVG source, no external image model",
   "seed": null,
-  "license": "Project draft. Terms, commercial rights and owner approval pending.",
+  "license": "Terms and commercial rights review pending. Approval status records visual review only.",
   "references": [
     "docs/V02_DIRECTION.md",
     "docs/gameplay/ch06-ch07-preview-manifest.json",
@@ -61,7 +61,7 @@
         880
       ],
       "sha256": "bd0a1464fcfd3654794de9e3420ec278bcbe69b6b74ad04ea7ecf5275fb9a5e4",
-      "status": "draft"
+      "status": "approved"
     },
     {
       "file": "davi.svg",
@@ -179,7 +179,7 @@
       ],
       "density": 4,
       "sha256": "de592dce98ca6bd43f9523bf1d4fcf989a2b360bcede75197f79d8aad055418c",
-      "status": "draft",
+      "status": "approved",
       "source": "art/room/portrait.svg"
     },
     {
@@ -435,7 +435,7 @@
       ],
       "density": 4,
       "sha256": "8b2ca6b54ec5ad17358c1f567bfc7e2ef21d82b9b86b22ab9f26982a91d893c1",
-      "status": "draft",
+      "status": "approved",
       "source": "art/room/portrait.svg"
     },
     {
@@ -451,7 +451,7 @@
       ],
       "density": 4,
       "sha256": "29b6c4fb58db8c74429c921df1c250539f2ed8e439f0dbe768475b6bd69b92d7",
-      "status": "draft",
+      "status": "approved",
       "source": "art/room/portrait.svg"
     }
   ],
@@ -467,7 +467,12 @@
       -220
     ],
     "density": 4,
-    "status": "draft",
-    "recipe": "Use the single furnished master at 38 units/m. Vanishing point (120,80), daylight from the left, floral enamel pendant and woven rug. Export registered groups with node art/room/derive.mjs --write. Preserve the empty runtime architecture. Extract ceiling and floor fills as editable RoomDefinition colors. Composite transparent detail sheets over the solid rectangles. Contact shadows follow the floor supports."
+    "status": "approved",
+    "recipe": "Use the single furnished master at 38 units/m. Vanishing point (120,80), daylight from the left, floral enamel pendant and woven rug. Export registered groups with node art/room/derive.mjs --write. Preserve the empty runtime architecture. Extract ceiling and floor fills as editable RoomDefinition colors. Composite transparent detail sheets over the solid rectangles. Contact shadows follow the floor supports.",
+    "visualApproval": {
+      "runtime": "9879f94f90d288e0a68f1d1e8a7887a72d4f21ad",
+      "evidence": "docs/gameplay/room-art-handoff.md",
+      "scope": "Owner approval of the furnished portrait composition and its four in-game architecture layers. Separate menu and item reviews remain open."
+    }
   }
 }

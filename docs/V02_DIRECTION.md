@@ -1,6 +1,6 @@
 # V0.2 · Vila do Ipê
 
-This is the current visual and product direction. It supersedes earlier pixel-art, horizontal layout and card-list proposals. Older experiments remain reproducible. Art and device acceptance are pending.
+This is the current visual and product direction. It supersedes earlier pixel-art, horizontal layout and card-list proposals. Older experiments remain reproducible. The owner approved the [portrait room composition](gameplay/room-art-handoff.md#checkpoints) at 9879f94. Physical-phone acceptance remains pending.
 
 ## Compose once, then separate the parts
 
@@ -56,7 +56,7 @@ From a clean checkout run `node .agents/skills/cozy-art-review/scripts/review.mj
 
 ## Scope and integration
 
-* The room candidate has one living room, a shelf initially on the wall, a cabinet initially in inventory, three other movable starter items, two activity rewards, six speaking residents and five visits. The map has four resident homes and the player's home. The village and illustrated puzzles use separate compositions. All new illustrations are drafts.
+* The room candidate has one living room, a shelf initially on the wall, a cabinet initially in inventory, three other movable starter items, two activity rewards, six speaking residents and five visits. The map has four resident homes and the player's home. The village and illustrated puzzles use separate compositions. See the manifest for individual visual approvals.
 * Next, review the characters and their clothing together. Keep the bedroom, kitchen and bathroom, about ten residents, about ten polished activities and additional streets as expansion targets. Consider portal and advertising support only after product validation and an explicit distribution decision. No production ad SDK or analytics in this build.
 * Run the [five-player pilot](PRODUCT_VALIDATION.md) after technical and phone review. Observe unassisted decoration, time to first reward, placement and voluntary return. Keep a single feedback round before expanding.
 * The starting UI was taken from [#82](https://github.com/Creative-Capivara-Games/cozy-home/pull/82) at `65105aa4922142f83197c1b12a003da22311b415`, including #80. Retain motion preferences, dialogue reveal, icons and both reward exits. The illustrated backdrop supersedes the earlier pixel-art tile.
