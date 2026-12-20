@@ -1,9 +1,15 @@
 # Cozy Home — mobile-first, cloud-first decoration POC
 
+## Vila do Ipê v0.2 · local candidate
+
+See [the current direction and release scope](docs/V02_DIRECTION.md), [art inventory](assets/art/v02/manifest.json) and [project skills](.agents/skills). Run `node .agents/skills/cozy-art-review/scripts/review.mjs` to check the illustrations and recreate the room scale study and portrait sheet in `build/`. The candidate includes a portrait Web layout, five episodes, six residents and wall and sofa colors. Publication and owner review are pending.
+
+## Earlier releases
+
 Status: Phase 0 operational gate accepted; the [stable Web build](https://cozy-home-b3df0.web.app) includes the two original gameplay loops. CH-11 adds the four-episode narrative architecture pilot; runtime review, physical-device acceptance and deployment remain separate. Working name only.
 
 ## Overview
-A cozy 2D decorating and collecting game inspired by EarthBound's visual language (original assets only) and the approachable decoration loops of Unpacking, Roombox Design and My Sticker Room. The home is the main screen; short everyday encounters earn meaningful objects. Loop: decorate → select activity → play → collect → decorate.
+A cozy 2D decorating and collecting game with original storybook illustrations and short neighborhood mysteries. The home is the main screen; short everyday encounters earn meaningful objects. Loop: decorate → select activity → play → collect → decorate.
 
 ## Development strategy — cloud-first
 Develop through Codex Cloud → GitHub → GitHub Actions → Firebase Hosting Spark HTTPS preview → real phone feedback → revised PR → human approval. No local PC or graphical editor required for normal development. Phase 0 ([#9](https://github.com/Creative-Capivara-Games/cozy-home/issues/9), [#10](https://github.com/Creative-Capivara-Games/cozy-home/issues/10), [#11](https://github.com/Creative-Capivara-Games/cozy-home/issues/11)) validates this loop before gameplay implementation. See [cloud development](docs/CLOUD_DEVELOPMENT.md).

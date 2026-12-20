@@ -4,6 +4,8 @@ extends Resource
 @export var room_id: StringName
 @export var name_key: StringName
 @export var background: Texture2D
+@export var wall_mask: Texture2D
+@export var floor_art: Texture2D
 @export var bounds: Rect2
 @export var horizon_y := 115.0
 @export_range(1, 4) var art_density := 2

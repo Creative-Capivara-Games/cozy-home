@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="EpisodeDefinition" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/domain/episode_definition.gd" id="Episode"]
+[ext_resource type="Script" path="res://scripts/domain/dialogue_line.gd" id="DialogueLine"]
+[ext_resource type="Script" path="res://scripts/domain/dialogue_sequence.gd" id="DialogueSequence"]
+[ext_resource type="Texture2D" path="res://assets/art/v02/dona_chica.svg" id="Portrait"]
+
+[sub_resource type="Resource" id="line_1"]
+script = ExtResource("DialogueLine")
+speaker_id = &"dona_chica"
+portrait = ExtResource("Portrait")
+speaker_name_key = &"NPC_DONA_CHICA"
+text_key = &"DIALOGUE_CHICA_1"
+
+[sub_resource type="Resource" id="line_2"]
+script = ExtResource("DialogueLine")
+speaker_id = &"dona_chica"
+portrait = ExtResource("Portrait")
+speaker_name_key = &"NPC_DONA_CHICA"
+text_key = &"DIALOGUE_CHICA_2"
+
+[sub_resource type="Resource" id="line_3"]
+script = ExtResource("DialogueLine")
+speaker_id = &"dona_chica"
+portrait = ExtResource("Portrait")
+speaker_name_key = &"NPC_DONA_CHICA"
+text_key = &"DIALOGUE_CHICA_3"
+
+[sub_resource type="Resource" id="line_4"]
+script = ExtResource("DialogueLine")
+speaker_id = &"dona_chica"
+portrait = ExtResource("Portrait")
+speaker_name_key = &"NPC_DONA_CHICA"
+text_key = &"DIALOGUE_CHICA_4"
+
+[sub_resource type="Resource" id="dialogue"]
+script = ExtResource("DialogueSequence")
+lines = Array[ExtResource("DialogueLine")]([SubResource("line_1"), SubResource("line_2"), SubResource("line_3"), SubResource("line_4")])
+
+[resource]
+script = ExtResource("Episode")
+episode_id = &"episode_chica_visit"
+arc_id = &"arc_chica_stories"
+host_npc_id = &"dona_chica"
+participant_npc_ids = Array[StringName]([&"dona_chica"])
+title_key = &"EPISODE_CHICA_VISIT"
+summary_key = &"EPISODE_CHICA_VISIT_SUMMARY"
+prerequisite_episode_ids = Array[StringName]([&"episode_davi_poster", &"episode_natalina_lake"])
+setup_dialogue = SubResource("dialogue")

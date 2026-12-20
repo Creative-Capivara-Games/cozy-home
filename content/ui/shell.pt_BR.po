@@ -26,7 +26,7 @@ msgstr "Casa"
 
 # CH-03 room and inventory
 msgid "DECOR_ROOM_NOTE"
-msgstr "Sala de estar · arte provisória"
+msgstr "Sala de estar"
 
 msgid "DECOR_INVENTORY_HELP"
 msgstr "Arraste pelo ícone ou toque no nome e depois na sala."
@@ -161,10 +161,10 @@ msgid "ITEM_VINTAGE_FIGURE"
 msgstr "Estatueta antiga"
 
 msgid "MEMORY_SHOW_POSTER"
-msgstr "Uma lembrança do cartaz que você montou com Davi."
+msgstr "O primeiro cartaz do Davi. Por pouco não virou um avião de papel."
 
 msgid "MEMORY_LAKE_CREATURE"
-msgstr "Uma lembrança da história que Dona Natalina contou sobre o lago."
+msgstr "Dona Natalina jurou que a dona desse assobio mora no lago. A miniatura, por enquanto, anda quieta."
 
 # CH-04 puzzle
 msgid "ACTIVITY_DAVI_INTRO"
@@ -189,6 +189,9 @@ msgstr "Salvando o progresso…"
 
 msgid "SHELL_ACTIVITY_REWARD"
 msgstr "Você ganhou: %s"
+
+msgid "SHELL_ACTIVITY_DECORATE"
+msgstr "Decorar em casa"
 
 msgid "SHELL_ACTIVITY_ALREADY_REWARDED"
 msgstr "Você já ganhou a lembrança desta atividade."
@@ -257,22 +260,22 @@ msgid "SHELL_DIALOGUE_CONTINUE"
 msgstr "Continuar conversa"
 
 msgid "DIALOGUE_DAVI_SETUP_1"
-msgstr "Você pode me ajudar com o cartaz?"
+msgstr "Psiu! Quer me ajudar na estreia? Sou o diretor. E o mocinho. E, por enquanto, o público."
 
 msgid "DIALOGUE_DAVI_SETUP_2"
-msgstr "Sem cartaz ninguém vai saber que tem espetáculo."
+msgstr "Dobrei o cartaz pra fazer um avião. Agora ninguém sabe do show. Dá pra juntar os pedaços?"
 
 msgid "DIALOGUE_DAVI_RESOLUTION"
-msgstr "Agora sim! O espetáculo vai ser anunciado!"
+msgstr "Espetáculo anunciado! Esse quadro é seu. Põe na parede, que aí o cartaz não sai voando."
 
 msgid "DIALOGUE_NATALIANA_SETUP_1"
-msgstr "Perto do lago, eu vi uma sombra enorme."
+msgstr "Ontem, no lago, uma sombra enorme assobiou pra mim. Assobiei de volta. Por educação."
 
 msgid "DIALOGUE_NATALIANA_SETUP_2"
-msgstr "Cadê meu lampião, o livro e a lupa?"
+msgstr "Pega meu lampião, o livro e a lupa? Quero te mostrar um desenho. Vê se reconhece o bicho."
 
 msgid "DIALOGUE_NATALIANA_RESOLUTION"
-msgstr "Era bicho ou sombra de árvore? Isso já é outra história."
+msgstr "A sombra era igualzinha a essa miniatura. Pode levar. Se ela assobiar, não responde de noite."
 
 
 # CH-11 Narrative content
@@ -313,28 +316,28 @@ msgid "EPISODE_DAVI_BROADCAST_SUMMARY"
 msgstr "Davi quer contar as notícias da vizinhança."
 
 msgid "DIALOGUE_REHEARSAL_1"
-msgstr "Sumiram os figurinos! E o ensaio nem começou!"
+msgstr "Mãe! Cadê os figurinos? Tem uma fila de três formigas esperando o show!"
 
 msgid "DIALOGUE_REHEARSAL_2"
-msgstr "Fantasia não precisa ser chique. Precisa deixar você brincar."
+msgstr "Fantasia de rei? Pega a toalha da mesa. Só tira o feijão de cima primeiro, majestade."
 
 msgid "DIALOGUE_REHEARSAL_3"
-msgstr "E se eu cantar? Só um refrão."
+msgstr "E se eu puxar o refrão? Lá, lá, lááá… Ô, diretor, por que a plateia tá indo embora?"
 
 msgid "DIALOGUE_REHEARSAL_4"
-msgstr "Tá, mas dessa vez eu começo!"
+msgstr "Pai, eu começo! Você entra quando eu levantar a colher. Mãe, pode emprestar o cetro?"
 
 msgid "DIALOGUE_BROADCAST_1"
-msgstr "Notícia urgente: um mistério no lago!"
+msgstr "Rádio Quintal no ar! O show já tem cartaz, mas falta um músico. Quem assobiou no lago?"
 
 msgid "DIALOGUE_BROADCAST_2"
-msgstr "Na novela, isso rendia uns três capítulos."
+msgstr "“Bia, é sua vez.” “Calma, Bia, tô ao vivo!” Pronto, Davi. Pode entrevistar nós duas."
 
 msgid "DIALOGUE_BROADCAST_3"
-msgstr "Calma, menino. Eu disse que vi uma sombra."
+msgstr "Eu assobiei de volta, Bia. Mas o primeiro assobio veio de dentro d’água."
 
 msgid "DIALOGUE_BROADCAST_4"
-msgstr "Então a notícia de hoje é que ninguém conta a mesma história igual!"
+msgstr "Então tá contratado! Primeira fila pro bicho do lago. Alguém tem uma bacia?"
 
 
 msgid "SHELL_EPISODE_AVAILABLE"
@@ -354,6 +357,9 @@ msgstr "Mais histórias\n%d disponíveis"
 
 msgid "SHELL_MORE_STORIES_ONE"
 msgstr "Mais histórias\n1 disponível"
+
+msgid "SHELL_MORE_STORIES_LABEL"
+msgstr "Mais histórias"
 
 msgid "SHELL_LESS_STORIES"
 msgstr "Menos histórias"
@@ -399,3 +405,102 @@ msgstr "O áudio foi ajustado para esta sessão. As preferências não puderam s
 
 msgid "SHELL_AUDIO_MUTE_LABEL"
 msgstr "Mudo"
+
+msgid "DIALOGUE_REVEAL"
+msgstr "Mostrar fala"
+
+msgid "SHELL_ACTIVITY_REWARD_HEADING"
+msgstr "Uma nova lembrança"
+
+msgid "MAP_VILLAGE"
+msgstr "Vila do Ipê"
+
+msgid "MAP_HOME"
+msgstr "Meu lar"
+
+msgid "MAP_DECORATE"
+msgstr "Decorar"
+
+msgid "MAP_FUTURE"
+msgstr "Próxima rua"
+
+msgid "MAP_LOCKED_BOTH"
+msgstr "Conclua os dois jogos"
+
+msgid "NPC_DONA_CHICA"
+msgstr "Dona Chica"
+
+msgid "ARC_CHICA_STORIES"
+msgstr "Os causos de Dona Chica"
+
+msgid "EPISODE_CHICA_VISIT"
+msgstr "A visita no lago"
+
+msgid "EPISODE_CHICA_VISIT_SUMMARY"
+msgstr "Dona Chica também viu a tal criatura. Será?"
+
+msgid "DIALOGUE_CHICA_1"
+msgstr "Natalina ouviu um assobio? Pois eu, Chica, fiquei foi com a louça pra lavar."
+
+msgid "DIALOGUE_CHICA_2"
+msgstr "Levei bolo de fubá pro lago. Assobiaram uma vez, dei um pedaço. Duas, dei mais dois."
+
+msgid "DIALOGUE_CHICA_3"
+msgstr "Quando vi, tinha uma família de capivaras em fila. E uma delas sabia assobiar a novela inteira!"
+
+msgid "DIALOGUE_CHICA_4"
+msgstr "Não acredita? Amanhã a gente vai junto. Você leva o bolo. Eu levo o disco pra comparar."
+
+msgid "SHELL_ROTATE"
+msgstr "Gire o celular para continuar"
+
+msgid "PAINT_OPEN"
+msgstr "Personalizar"
+
+msgid "PAINT_WALL"
+msgstr "Parede"
+
+msgid "PAINT_RESTORE"
+msgstr "Original"
+
+msgid "PAINT_CANCEL"
+msgstr "Cancelar"
+
+msgid "PAINT_APPLY"
+msgstr "Aplicar"
+
+msgid "PAINT_CREAM"
+msgstr "Creme"
+
+msgid "PAINT_PEACH"
+msgstr "Pêssego"
+
+msgid "PAINT_CORAL"
+msgstr "Coral"
+
+msgid "PAINT_HONEY"
+msgstr "Mel"
+
+msgid "PAINT_SAGE"
+msgstr "Sálvia"
+
+msgid "PAINT_LAGOON"
+msgstr "Lagoa"
+
+msgid "PAINT_SKY"
+msgstr "Céu"
+
+msgid "PAINT_LILAC"
+msgstr "Lilás"
+
+msgid "DIALOGUE_BROADCAST_NONNA"
+msgstr "Era uma ária! Minha nonna cantava a mesma lá na Itália. Sou neta de italianos, menino. Reconheço até debaixo d’água!"
+
+msgid "DIALOGUE_BROADCAST_DAVI"
+msgstr "Peraí, Dona Bia. A senhora tava lá? E quem é a outra moça?"
+
+msgid "DIALOGUE_BROADCAST_ASIDE"
+msgstr "“Conta pra ele, Bia.” “Você conta melhor.” Ah, Davi, sou eu mesma. A gente discorda, mas se dá tão bem!"
+
+msgid "DIALOGUE_BROADCAST_REPLY"
+msgstr "Eu ouvi da janela. E, se esse tenor vier cantar no seu show, empresto a toalha de renda da nonna."

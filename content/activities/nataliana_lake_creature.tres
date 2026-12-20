@@ -1,29 +1,36 @@
-[gd_resource type="Resource" script_class="ActivityDefinition" load_steps=18 format=3]
+[gd_resource type="Resource" script_class="ActivityDefinition" load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://scripts/domain/activity_definition.gd" id="Activity"]
 [ext_resource type="Script" path="res://scripts/domain/search_config.gd" id="Search"]
 [ext_resource type="Script" path="res://scripts/domain/search_target.gd" id="Target"]
 [ext_resource type="PackedScene" path="res://scenes/minigames/search/hidden_objects.tscn" id="Scene"]
-[ext_resource type="Texture2D" path="res://assets/art/ch06/minigames/nataliana_room.png" id="Room"]
+[ext_resource type="Texture2D" path="res://assets/art/v02/nataliana_room.svg" id="Room"]
 
 [ext_resource type="Script" path="res://scripts/domain/dialogue_line.gd" id="DialogueLine"]
 [ext_resource type="Script" path="res://scripts/domain/dialogue_sequence.gd" id="DialogueSequence"]
-[ext_resource type="Texture2D" path="res://assets/art/ch06/portraits/dona_nataliana.png" id="art_dona_nataliana"]
+[ext_resource type="Texture2D" path="res://assets/art/v02/dona_nataliana.svg" id="art_dona_nataliana"]
+
+[ext_resource type="Texture2D" path="res://assets/art/v02/lantern.svg" id="lantern_layer"]
+[ext_resource type="Texture2D" path="res://assets/art/v02/book.svg" id="book_layer"]
+[ext_resource type="Texture2D" path="res://assets/art/v02/magnifier.svg" id="magnifier_layer"]
 
 [sub_resource type="Resource" id="lantern"]
 script = ExtResource("Target")
+texture = ExtResource("lantern_layer")
 target_id = &"lantern"
 name_key = &"SEARCH_LANTERN"
 region = Rect2(0.09523809523809523, 0.3357142857142857, 0.22380952380952382, 0.5357142857142857)
 
 [sub_resource type="Resource" id="book"]
 script = ExtResource("Target")
+texture = ExtResource("book_layer")
 target_id = &"book"
 name_key = &"SEARCH_BOOK"
 region = Rect2(0.319047619047619, 0.5071428571428571, 0.3404761904761905, 0.2857142857142857)
 
 [sub_resource type="Resource" id="magnifier"]
 script = ExtResource("Target")
+texture = ExtResource("magnifier_layer")
 target_id = &"magnifying_glass"
 name_key = &"SEARCH_MAGNIFIER"
 region = Rect2(0.6904761904761905, 0.6714285714285714, 0.2619047619047619, 0.2785714285714286)

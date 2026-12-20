@@ -168,6 +168,37 @@ func complete_activity(activity_id: StringName, replay: bool = false) -> Error:
 	return await _commit_mutation(next)
 
 
+func set_color(target: StringName, color_id: StringName) -> Error:
+	if _busy:
+		return ERR_BUSY
+	if _state == null:
+		return ERR_UNCONFIGURED
+	if not PaintPalette.accepts(_catalog, _state.owned_item_ids, target, color_id):
+		return ERR_INVALID_PARAMETER
+	var saved := _state.encode()
+	if PaintPalette.id_for(saved, target) == color_id:
+		# Confirming an untouched swatch must not upgrade a legacy save.
+		var refreshed := await refresh_active_snapshot()
+		if refreshed != OK:
+			return refreshed
+		return OK if PaintPalette.id_for(snapshot(), target) == color_id else ERR_BUSY
+	var next := SaveState.decode(saved, _catalog)
+	if next == null:
+		return ERR_INVALID_DATA
+	var room_id := _catalog.room.room_id
+	var room: Dictionary = next.personalization.get(room_id, {})
+	if color_id == PaintPalette.DEFAULTS[target]:
+		room.erase(target)
+	else:
+		room[target] = color_id
+	if room.is_empty():
+		next.personalization.erase(room_id)
+	else:
+		next.personalization[room_id] = room
+	next.revision += 1
+	return await _commit_mutation(next)
+
+
 func place_item(item_id: StringName, surface_id: StringName, coordinates: Vector2) -> Error:
 	if _busy:
 		return ERR_BUSY

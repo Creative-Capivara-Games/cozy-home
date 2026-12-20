@@ -1,5 +1,7 @@
 # Production and scalability validation — Phase A.9
 
+> For the current illustrated portrait slice, see [Vila do Ipê v0.2](V02_DIRECTION.md). Earlier proposals below remain for historical context.
+
 Cozy Retro Hybrid is the selected creative direction for art and audio. The experimental pipeline can be replayed from GitHub, and each asset still needs artistic and commercial review before it can ship.
 
 ## Repository handoff and replay

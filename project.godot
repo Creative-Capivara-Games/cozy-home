@@ -3,6 +3,7 @@ config_version=5
 [application]
 
 config/name="Cozy Home"
+run/low_processor_mode=true
 run/main_scene="res://scenes/shell/game_shell.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
@@ -13,7 +14,7 @@ AudioManager="*res://scripts/audio/game_audio.gd"
 [display]
 
 window/size/viewport_width=360
-window/size/viewport_height=360
+window/size/viewport_height=640
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 

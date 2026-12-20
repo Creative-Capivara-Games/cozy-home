@@ -2,6 +2,10 @@
 (() => {
   const root = document.documentElement;
   const canvas = document.getElementById('canvas');
+  const rotate = document.createElement('div');
+  rotate.id = 'cozy-rotate';
+  rotate.setAttribute('role', 'status');
+  rotate.hidden = true;
   const viewport = window.visualViewport;
   const events = [];
   let report;
@@ -28,12 +32,15 @@
     const visible = viewport && viewport.width > 0 && viewport.height > 0;
     const x = visible ? viewport.offsetLeft : 0;
     const y = visible ? viewport.offsetTop : 0;
-    const left = Math.ceil(Math.max(x, inset('left')));
+    const safeLeft = Math.ceil(Math.max(x, inset('left')));
     const top = Math.ceil(Math.max(y, inset('top')));
-    const width = Math.floor(Math.min(x + (visible ? viewport.width : innerWidth), innerWidth - inset('right'))) - left;
+    const safeWidth = Math.floor(Math.min(x + (visible ? viewport.width : innerWidth), innerWidth - inset('right'))) - safeLeft;
     const height = Math.floor(Math.min(y + (visible ? viewport.height : innerHeight), innerHeight - inset('bottom'))) - top;
+    const width = safeWidth <= height * 0.72 ? safeWidth : Math.floor(height * 9 / 16);
+    const left = safeLeft + Math.floor((safeWidth - width) / 2);
+    const blocked = matchMedia('(pointer: coarse)').matches && safeWidth > height;
     const ratio = window.devicePixelRatio || 1;
-    const next = [left, top, width, height, ratio].join(',');
+    const next = [left, top, width, height, ratio, blocked].join(',');
     if (width <= 0 || height <= 0 || next === previous) {
       if (force) emit(true);
       return;
@@ -42,6 +49,8 @@
     // Cancel before DOM events can release a gesture into new coordinates.
     emit(true);
     previous = next;
+    rotate.hidden = !blocked;
+    canvas.inert = blocked;
     Object.assign(canvas.style, {
       left: left + 'px', top: top + 'px', width: width + 'px', height: height + 'px',
     });
@@ -77,7 +86,9 @@
   }
 
   return {
-    attach(callback) {
+    attach(callback, message) {
+      rotate.textContent = message;
+      document.body.append(rotate);
       report = callback;
       listen(window, 'resize', onViewportChange);
       if (screen.orientation?.addEventListener) listen(screen.orientation, 'change', onOrientationChange);
@@ -111,6 +122,8 @@
 
     detach() {
       report = null;
+      rotate.remove();
+      canvas.inert = false;
       for (const [target, event, handler] of events) target.removeEventListener(event, handler);
       events.length = 0;
     },

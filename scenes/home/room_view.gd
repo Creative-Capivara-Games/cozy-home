@@ -9,6 +9,9 @@ const VALID_CUE := Color("#3c6448")
 const SNAP_CUE := Color("#725019")
 const INVALID_CUE := Color("#9c3a40")
 
+var sample_sofa := false
+var wall_color := Color.WHITE
+var sofa_color := Color.WHITE
 var catalog: ContentCatalog
 var placements: Array[Dictionary] = []
 var unresolved_placements: Array[Dictionary] = []
@@ -53,6 +56,8 @@ func _sync_camera() -> void:
 
 func show_snapshot(content: ContentCatalog, snapshot: Dictionary) -> void:
 	catalog = content
+	wall_color = PaintPalette.color_for(snapshot, &"wall")
+	sofa_color = PaintPalette.color_for(snapshot, &"sofa")
 	_sync_camera()
 	placements.clear()
 	unresolved_placements.clear()
@@ -192,7 +197,11 @@ func _draw() -> void:
 	draw_set_transform(frame.position - bounds.position * scale_factor, 0.0, scale_factor)
 	var background := catalog.room.background
 	if background != null and background.get_size() == Vector2(catalog.room.expected_art_size()):
+		if catalog.room.wall_mask:
+			draw_texture_rect(catalog.room.wall_mask, bounds, false, wall_color)
 		draw_texture_rect(background, bounds, false)
+		if catalog.room.floor_art:
+			draw_texture_rect(catalog.room.floor_art, bounds, false)
 	else:
 		var stage := Rect2(bounds.position - frame.position / scale_factor, size / scale_factor)
 		_draw_placeholder_room(stage)
@@ -204,9 +213,13 @@ func _draw() -> void:
 	for entry in placements:
 		var item := catalog.find_item(entry["item_id"])
 		var area := item.visual_rect_at(_saved_anchor(entry))
-		paint_item(self, item, area, SOURCE_OPACITY if drag_source == item else 1.0)
+		paint_item(self, item, area, SOURCE_OPACITY if drag_source == item else 1.0, sofa_color)
 		if selected == item and preview == null:
 			_draw_selection_corners(area.grow(1.0))
+	if sample_sofa:
+		var sample := catalog.find_item(&"sofa")
+		if placement_of(sample).is_empty():
+			paint_item(self, sample, sample.visual_rect_at(Vector2(120, 144)), 1.0, sofa_color)
 	if selected != null:
 		_draw_placement_guides()
 		if ghost.is_finite():
@@ -240,7 +253,7 @@ func _draw_candidate() -> void:
 	var cue := INVALID_CUE
 	if ghost_valid:
 		cue = SNAP_CUE if preview.snapped else VALID_CUE
-	paint_item(self, selected, area, 1.0 if ghost_valid else 0.65)
+	paint_item(self, selected, area, 1.0 if ghost_valid else 0.65, sofa_color)
 	draw_rect(area.grow(1.0), cue, false, 1.5)
 	var mark := area.position + Vector2(area.size.x - 1.0, 1.0)
 	draw_circle(mark, 5.0, cue)
@@ -284,11 +297,14 @@ func _draw_placeholder_room(stage: Rect2) -> void:
 			draw_rect(Rect2(glass.position.x, glass.get_center().y - 1.0, glass.size.x, 2.0), BORDER)
 
 
-static func paint_item(canvas: CanvasItem, item: ItemDefinition, area: Rect2, opacity := 1.0) -> void:
+static func paint_item(canvas: CanvasItem, item: ItemDefinition, area: Rect2, opacity := 1.0,
+		paint := Color.WHITE) -> void:
 	var visual_size := item.visual_rect_at(Vector2.ZERO).size
-	if item.texture != null and item.texture.get_size() == Vector2(item.expected_art_size(2)) \
+	if item.texture != null and item.texture.get_size().aspect() == visual_size.aspect() \
 			and is_equal_approx(area.size.aspect(), visual_size.aspect()):
 		var tint := Color(1.0, 1.0, 1.0, opacity)
+		if item.paint_mask:
+			canvas.draw_texture_rect(item.paint_mask, area, false, Color(paint, opacity))
 		if item.texture_row_boundaries.is_empty():
 			canvas.draw_texture_rect(item.texture, area, false, tint)
 		else:

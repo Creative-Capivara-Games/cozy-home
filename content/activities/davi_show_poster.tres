@@ -4,11 +4,11 @@
 [ext_resource type="Script" path="res://scripts/domain/puzzle_config.gd" id="Puzzle"]
 
 [ext_resource type="PackedScene" path="res://scenes/minigames/puzzle/puzzle.tscn" id="Scene"]
-[ext_resource type="Texture2D" path="res://assets/art/ch06/minigames/davi_poster.png" id="Poster"]
+[ext_resource type="Texture2D" path="res://assets/art/v02/davi_poster.svg" id="Poster"]
 
 [ext_resource type="Script" path="res://scripts/domain/dialogue_line.gd" id="DialogueLine"]
 [ext_resource type="Script" path="res://scripts/domain/dialogue_sequence.gd" id="DialogueSequence"]
-[ext_resource type="Texture2D" path="res://assets/art/ch06/portraits/davi.png" id="art_davi"]
+[ext_resource type="Texture2D" path="res://assets/art/v02/davi.svg" id="art_davi"]
 
 [sub_resource type="Resource" id="poster_puzzle"]
 script = ExtResource("Puzzle")

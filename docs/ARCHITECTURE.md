@@ -1,5 +1,7 @@
 # Technical architecture (proposed)
 
+> For the current illustrated portrait slice, see [Vila do Ipê v0.2](V02_DIRECTION.md). Earlier proposals below remain for historical context.
+
 ## Structure
 ```
 project.godot

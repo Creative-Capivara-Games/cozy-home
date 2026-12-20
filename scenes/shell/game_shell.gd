@@ -3,6 +3,8 @@ extends Control
 signal new_game_requested
 signal continue_requested
 
+const UiMotion = preload("res://scenes/ui/ui_motion.gd")
+
 @export var catalog: ContentCatalog
 
 @onready var _layout: VBoxContainer = %Layout
@@ -24,6 +26,8 @@ var _session: GameSession
 var _reset_dialog: ConfirmationDialog
 var _reset_token := ""
 var _launching := false
+var _entering_screen: Control
+var _screen_entrance: Tween
 
 
 func _enter_tree() -> void:
@@ -40,6 +44,7 @@ func _ready() -> void:
 	_home.session_lost.connect(_recover_decoration_session)
 	_neighborhood.episode_requested.connect(_open_episode)
 	_activity_flow.exit_requested.connect(_close_activity)
+	_activity_flow.decorate_requested.connect(_decorate_reward)
 	var home_settings: Button = _home.get_node("%SettingsButton")
 	_menu_settings.pressed.connect(_open_settings.bind(_menu_settings))
 	home_settings.pressed.connect(_open_settings.bind(home_settings))
@@ -147,6 +152,19 @@ func _close_activity(episode_id: StringName) -> void:
 	await _show_save_menu()
 
 
+func _decorate_reward(item_id: StringName) -> void:
+	if _current_screen != _activity_flow or _launching:
+		return
+	_launching = true
+	var refreshed := await _session.refresh_active_snapshot()
+	_launching = false
+	if refreshed != OK:
+		await _show_save_menu()
+		return
+	show_home()
+	_home.reveal_reward(item_id)
+
+
 func _show_save_menu() -> void:
 	if _settings.visible:
 		_close_settings()
@@ -154,7 +172,10 @@ func _show_save_menu() -> void:
 	_set_menu_busy()
 	await _session.refresh_save()
 	_update_save_status()
-	(_menu_settings if _new_game_button.disabled else _new_game_button).grab_focus()
+	if not _continue_button.disabled:
+		_continue_button.grab_focus()
+	else:
+		(_menu_settings if _new_game_button.disabled else _new_game_button).grab_focus()
 
 
 func _request_new_game() -> void:
@@ -167,6 +188,7 @@ func _request_new_game() -> void:
 	if _reset_dialog == null:
 		_reset_dialog = ConfirmationDialog.new()
 		_reset_dialog.hide()
+		_reset_dialog.theme = theme
 		_reset_dialog.title = tr("SHELL_NEW_GAME")
 		_reset_dialog.dialog_text = tr("SHELL_RESET_PROMPT")
 		_reset_dialog.dialog_autowrap = true
@@ -220,7 +242,14 @@ func _set_menu_busy() -> void:
 
 func _update_save_status(result: Error = OK) -> void:
 	var status := _repository.status
-	set_continue_available(status in [SaveRepository.Status.READY, SaveRepository.Status.RECOVERED])
+	var available := status in [SaveRepository.Status.READY, SaveRepository.Status.RECOVERED]
+	set_continue_available(available)
+	var first := _continue_button if available else _new_game_button
+	var second := _new_game_button if available else _continue_button
+	first.theme_type_variation = &"PrimaryButton"
+	second.theme_type_variation = &"QuietButton"
+	if first.get_index() > second.get_index():
+		first.get_parent().move_child(first, second.get_index())
 	_menu_settings.disabled = false
 	_new_game_button.disabled = status == SaveRepository.Status.NEWER
 	_new_game_button.mouse_default_cursor_shape = (
@@ -251,12 +280,15 @@ func _update_save_status(result: Error = OK) -> void:
 
 
 func _show_screen(screen: Control, first_action: NodePath) -> void:
+	_finish_screen_entrance()
 	if _current_screen != null:
 		_current_screen.hide()
 	_current_screen = screen
 	_stage.visible = screen != _home
 	screen.show()
 	screen.get_node(first_action).grab_focus()
+	if screen == _neighborhood:
+		_start_screen_entrance(screen)
 
 
 func _open_settings(opener: Button) -> void:
@@ -267,10 +299,12 @@ func _open_settings(opener: Button) -> void:
 	_home.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 	_settings.show()
 	_settings.get_node("%CloseSettings").grab_focus()
+	_start_screen_entrance(_settings)
 	GameAudio.play_cue("select")
 
 
 func _close_settings() -> void:
+	_finish_screen_entrance()
 	_home.set_process_input(true)
 	_settings.hide()
 	_layout.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
@@ -292,12 +326,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _cancel_viewport_gestures() -> void:
+	_finish_screen_entrance()
 	_home.cancel_interaction()
 	_activity_flow.cancel_interaction()
 	_neighborhood.cancel_interaction()
 
 
 func _resize_layout() -> void:
+	_finish_screen_entrance()
 	_layout.custom_minimum_size = Vector2(minf(size.x - 24.0, 660.0), minf(size.y - 20.0, 736.0))
 	if _reset_dialog != null and _reset_dialog.visible:
 		_reset_dialog.size = _reset_dialog_extent()
@@ -306,3 +342,28 @@ func _resize_layout() -> void:
 
 func _reset_dialog_extent() -> Vector2i:
 	return Vector2i(int(minf(400.0, size.x - 24.0)), 150)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_finish_screen_entrance()
+
+
+func _start_screen_entrance(screen: Control) -> void:
+	_finish_screen_entrance()
+	if UiMotion.is_reduced():
+		return
+	_entering_screen = screen
+	screen.modulate.a = 0.8
+	_screen_entrance = create_tween()
+	_screen_entrance.tween_property(screen, "modulate:a", 1.0, 0.14)
+	_screen_entrance.finished.connect(_finish_screen_entrance)
+
+
+func _finish_screen_entrance() -> void:
+	if _screen_entrance != null:
+		_screen_entrance.kill()
+		_screen_entrance = null
+	if is_instance_valid(_entering_screen):
+		_entering_screen.modulate.a = 1.0
+	_entering_screen = null

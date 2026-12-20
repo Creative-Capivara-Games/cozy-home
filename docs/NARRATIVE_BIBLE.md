@@ -1,5 +1,7 @@
 # Narrative bible — CH-09
 
+> For the current illustrated portrait slice, see [Vila do Ipê v0.2](V02_DIRECTION.md). Earlier proposals below remain for historical context.
+
 Status: design proposal for owner review ([#35](https://github.com/Creative-Capivara-Games/cozy-home/issues/35)). It builds on Phase A.3 and the integrated CH-04/05 encounters. The owner approved the display name **Dona Natalina**; existing internal identifiers remain unchanged. New arcs, scripts, assets and episode counts below are proposals, not implemented or approved release canon.
 
 ## From a house to a home

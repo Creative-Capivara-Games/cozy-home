@@ -1,5 +1,7 @@
 # Game design — week-one validation
 
+> For the current illustrated portrait slice, see [Vila do Ipê v0.2](V02_DIRECTION.md). Earlier proposals below remain for historical context.
+
 ## Product hypothesis
 People enjoy decorating a cozy room on its own; earning specific objects through meaningful encounters increases desire to collect. The POC tests this hypothesis, not commercial demand. Inspired by the supplied market research; its download estimates are not verified revenue forecasts.
 

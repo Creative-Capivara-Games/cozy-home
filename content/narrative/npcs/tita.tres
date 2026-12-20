@@ -1,8 +1,11 @@
-[gd_resource type="Resource" script_class="NpcDefinition" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="NpcDefinition" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/domain/npc_definition.gd" id="NPC"]
+
+[ext_resource type="Texture2D" path="res://assets/art/v02/tita.svg" id="Portrait"]
 
 [resource]
 script = ExtResource("NPC")
 npc_id = &"tita"
 name_key = &"NPC_TITA"
+portrait = ExtResource("Portrait")

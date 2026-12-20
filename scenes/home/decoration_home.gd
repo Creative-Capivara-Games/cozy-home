@@ -14,6 +14,7 @@ const MIN_PINCH_DISTANCE := 2.0
 @export_range(0.0, 32.0) var snap_tolerance := 14.0
 @export_range(0.0, 24.0) var selection_tolerance := 10.0
 
+@onready var _paint: PaintPanel = %Paint
 @onready var _room: DecorationRoom = %Room
 @onready var _inventory: DecorationInventory = %Inventory
 @onready var _hud: DecorationHud = %HUD
@@ -44,6 +45,10 @@ var _web_cancel: JavaScriptObject
 
 
 func _ready() -> void:
+	_paint.confirmed.connect(_apply_paint)
+	_paint.preview_changed.connect(_preview_paint)
+	_paint.dismissed.connect(_end_paint)
+	_hud.personalize.pressed.connect(_start_paint)
 	_room.resized.connect(_cancel_gestures)
 	resized.connect(_layout_overlays)
 	_inventory.item_selected.connect(_select_item)
@@ -74,12 +79,19 @@ func present(catalog: ContentCatalog, session: GameSession) -> void:
 	var first_room := _catalog != catalog or _session != session
 	_catalog = catalog
 	_session = session
+	_hud.paint_available = catalog.room.wall_mask != null
 	cancel_interaction()
 	_set_room_view(false)
 	_refresh()
 	if first_room:
 		_room.reset_camera()
 	_hud.set_status("")
+
+
+func reveal_reward(item_id: StringName) -> void:
+	if _inventory.reveal_item(item_id):
+		_hud.inventory.set_pressed_no_signal(true)
+		_set_inventory_open(true)
 
 
 func _refresh() -> void:
@@ -92,6 +104,7 @@ func _refresh() -> void:
 	for id: StringName in snapshot.get("owned_item_ids", []):
 		if not placed.has(id) and not _catalog.room.fixed_item_ids.has(id):
 			available.append(_catalog.find_item(id))
+	_inventory.sofa_color = _room.sofa_color
 	_inventory.show_items(available)
 	_layout_inventory()
 
@@ -111,7 +124,7 @@ func _layout_inventory() -> void:
 		_inventory_open = not compact
 		_hud.inventory.set_pressed_no_signal(_inventory_open)
 	_inventory.layout_for(size, landscape, DecorationHud.MARGIN, _hud.header_end())
-	_inventory.visible = _inventory_open and not _room_view
+	_inventory.visible = _inventory_open and not _room_view and not _paint.visible
 	var inventory_top := _inventory.position.y if _inventory.visible else size.y
 	var floor_top := size.y
 	if fit.has_area():
@@ -119,6 +132,46 @@ func _layout_inventory() -> void:
 		var floor_fraction := (_catalog.room.horizon_y - room_bounds.position.y) / room_bounds.size.y
 		floor_top = fit.position.y + fit.size.y * floor_fraction
 	_hud.fit_layout(fit, inventory_top, floor_top)
+
+
+func _start_paint() -> void:
+	if _saving or _session == null:
+		return
+	var target := &"sofa" if _item and _item.item_id == &"sofa" else &"wall"
+	cancel_interaction()
+	_hud.hide()
+	_inventory.hide()
+	_room.set_overview(true)
+	# Keep the entire floor visible above the editor, even on shorter phones.
+	_room.position.y = minf(0.0, _paint.position.y - _room.overview_rect().end.y - 6.0)
+	_paint.present(_session.snapshot(), target)
+
+
+func _preview_paint(target: StringName, color: Color) -> void:
+	var saved := _session.snapshot()
+	_room.wall_color = color if target == &"wall" else PaintPalette.color_for(saved, &"wall")
+	_room.sample_sofa = target == &"sofa"
+	_room.sofa_color = color if target == &"sofa" else PaintPalette.color_for(saved, &"sofa")
+	_room.queue_redraw()
+
+
+func _end_paint() -> void:
+	_paint.hide()
+	_room.sample_sofa = false
+	_room.position.y = 0.0
+	_room.set_overview(false)
+	_room.show_snapshot(_catalog, _session.snapshot())
+	_hud.show()
+	_layout_inventory()
+	if is_visible_in_tree():
+		_hud.personalize.grab_focus()
+
+
+func _apply_paint(target: StringName, color_id: StringName) -> void:
+	if _saving or not _paint.is_visible_in_tree():
+		return
+	_end_paint()
+	await _save_decoration(_session.set_color.bind(target, color_id), "DECOR_SAVED")
 
 
 func _zoom_from_hud(factor: float) -> void:
@@ -160,7 +213,7 @@ func _select_item(item: ItemDefinition) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or _session == null or _saving:
+	if not is_visible_in_tree() or _session == null or _saving or _paint.visible:
 		return
 	if event is InputEventScreenTouch:
 		_handle_room_touch(event)
@@ -511,6 +564,8 @@ func _clear_selection() -> void:
 func cancel_interaction() -> void:
 	if not is_node_ready():
 		return
+	if _paint.visible:
+		_end_paint()
 	_cancel_gestures()
 	_clear_selection()
 
