@@ -1,6 +1,6 @@
 # Home controls · design review 01
 
-[Compare the furnished room](overview.png) at 390 × 844 and [inspect the paint controls](compact.png) at 320 × 568. Proposal for owner review only. The approved scene and the production controls are unchanged.
+[Compare the furnished room](overview.png) at 390 × 844 and [inspect the paint controls](compact.png) at 320 × 568. The owner approved this design at 784fc5a and authorized implementation. The approved scene and the production controls are unchanged.
 
 ## Try it
 
@@ -20,4 +20,4 @@ With the repository Playwright dependency and Chromium installed, run after buil
 node experiments/home/ui-review/check.mjs build/Cozy-Home-UI.html build/overview.png build/compact.png
 ```
 
-The script exercises the standalone prototype with touch at 320 × 568, 360 × 640, 375 × 812, 390 × 844 and 412 × 915 and mouse at 1280 × 720. It checks sampled 44 px targets, tray clearance at default scale, stable tab position, support and storage actions, colors, navigation and external requests. Physical reach, usability and owner approval are pending. Keep this study outside the Godot import path.
+The script exercises the standalone prototype with touch at 320 × 568, 360 × 640, 375 × 812, 390 × 844 and 412 × 915 and mouse at 1280 × 720. It checks sampled 44 px targets, tray clearance at default scale, stable tab position, support and storage actions, colors, navigation and external requests. Physical reach and usability still need device checks. Keep this study outside the Godot import path.
