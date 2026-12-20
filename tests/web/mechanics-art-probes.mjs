@@ -4,7 +4,8 @@ import { existsSync } from 'node:fs';
 import { expect } from '@playwright/test';
 import { PNG } from 'playwright-core/lib/utilsBundle';
 
-const paths = portrait ? portraitTextures : [
+const hasCeiling = existsSync(new URL('../../assets/art/v02/ceiling.svg', import.meta.url));
+const paths = portrait ? (hasCeiling ? [...portraitTextures, 'assets/art/v02/ceiling.svg'] : portraitTextures) : [
   'room/living_room.png',
   'visual_fits/sofa.png', 'visual_fits/plant.png', 'visual_fits/floor_lamp.png',
   'decoration/fixed_shelf.png', 'decoration/framed_show_poster_r2.png', 'decoration/vintage_figure_fit.png',
@@ -163,10 +164,19 @@ function currentRoomImage(frame) {
   const yAt = y => Math.round(top + y * scale);
   const pixelAt = (x, y) => pixel(frame, xAt(x), yAt(y));
   if (portrait) {
-    const columns = [20, 26, 32, 38, 200, 206, 212, 218];
+    // Keep four probes on either side, away from the new plank grooves.
+    const columns = hasCeiling ? [19, 23, 26, 40, 197, 201, 214, 218] : [20, 26, 32, 38, 200, 206, 212, 218];
     const intact = columns.map(x => pixelAt(x, 124) === 0xb46a45 && pixelAt(x, 130) === 0xeaaa70);
     if (intact.filter(Boolean).length < 5 || intact.slice(0, 4).filter(Boolean).length < 2
         || intact.slice(4).filter(Boolean).length < 2) return null;
+    if (hasCeiling) {
+      // The ceiling replaces the paper. A single plank now crosses y=180
+      // without a drawn border or the old change of material.
+      if (pixelAt(150, 45) !== 0xffedcb || pixelAt(12, 145) !== 0xe2a16a
+          || pixelAt(184, -31) !== 0xb1c8b1
+          || [178, 179, 180, 181, 182].some(y => pixelAt(12, y) !== 0xda9965)) return null;
+      return { left, top, width, height, count: 1 };
+    }
     if (pixelAt(150, 45) !== 0xffedcb || pixelAt(12, 145) !== 0xeaaa70) return null;
     const paper = [0xe9efdb, 0xfff9e6, 0xc8dcbf, 0xd4debd, 0xffcc61];
     if (!paper.includes(pixel(frame, game.x + 6, Math.round(top * 0.75)))) return null;

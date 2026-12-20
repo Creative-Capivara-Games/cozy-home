@@ -822,8 +822,15 @@ func _check_physical_scale() -> void:
 				"%s has plausible real dimensions and a matching illustration" % item.item_id)
 		if item.get("paint_mask"):
 			_check(item.get("paint_mask").get_size() == item.texture.get_size(), "aligned upholstery mask")
-	for layer in [room.get("wall_mask"), room.get("floor_art")]:
-		_check(layer.get_size() == room.background.get_size(), "aligned room layers")
+	_check(room.get("wall_mask").get_size() == room.background.get_size(), "aligned wall mask")
+	if ResourceLoader.exists("res://assets/art/v02/ceiling.svg"):
+		_check(room.get("ceiling_art").get_size() == Vector2(240, 220) * room.art_density,
+				"ceiling uses the room scale and reaches above the portrait field")
+		_check(room.get("floor_art").get_size() == Vector2(240, 273) * room.art_density
+				and room.find_surface(&"floor").region == Rect2(0, 127, 240, 53),
+				"uninterrupted floor illustration preserves legacy placement bounds")
+	else:
+		_check(room.get("floor_art").get_size() == room.background.get_size(), "aligned floor art")
 
 
 func _check_paint_panel(tree: SceneTree) -> void:
