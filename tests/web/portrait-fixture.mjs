@@ -34,11 +34,25 @@ export function gameArea(frame, vertical = portrait) {
 
 export const playfield = page => gameArea(page.viewportSize(), isPortraitGame(page));
 
+// The hosted check uses the packed game's presentation, including when
+// the trusted verifier and the preview come from different branches.
+export async function expectPortraitCanvas(page) {
+  if (!isPortraitGame(page)) return;
+  const expected = playfield(page);
+  expect(expected.height).toBeGreaterThan(expected.width);
+  const canvas = page.locator('canvas');
+  await expect(canvas).toHaveJSProperty('inert', false);
+  expect(await canvas.boundingBox(), 'Portrait playfield centered within the browser').toEqual(expected);
+}
+
 export async function expectRotationPrompt(page) {
   const prompt = page.locator('#cozy-rotate');
   await expect(prompt).toBeVisible();
   await expect(prompt).toContainText('Gire o celular para continuar');
   await expect(page.locator('canvas')).toHaveJSProperty('inert', true);
+  expect(await prompt.evaluate(element =>
+    document.elementFromPoint(innerWidth / 2, innerHeight / 2) === element
+  ), 'The rotation prompt covers the game and receives touch input').toBe(true);
 }
 
 // Perform the actual orientation change while a gesture is in flight, then

@@ -1,4 +1,4 @@
-import { resumePortrait, usePackedPresentation } from './portrait-fixture.mjs';
+import { expectPortraitCanvas, resumePortrait, usePackedPresentation } from './portrait-fixture.mjs';
 import { getArtifactResource } from './artifact-probe.mjs';
 import { writeFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
@@ -172,6 +172,7 @@ async function withExport(page, visual, testInfo, actions, run) {
         const freshLabels = labels?.missingSave ? [...initialLabels, labels.missingSave] : initialLabels;
         const initial = await visual.labels(freshLabels, labels ? actions(labels) : [], labels?.language);
 
+        await expectPortraitCanvas(page);
         const cold = await resourceStats(page);
         // The trusted hosting verifier can run against an artifact from another revision.
         const hasFullscreen = pack.includes(Buffer.from('msgid "SHELL_FULLSCREEN_ENTER"'));

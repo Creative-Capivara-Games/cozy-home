@@ -1,6 +1,14 @@
 # Web gameplay test fixtures
 
+## Vila do Ipê v0.2 is portrait only
+
+On touch devices, a landscape screen must display the rotation prompt, cover the canvas and block input. The viewport matrix checks the blocked state before returning to portrait to read and activate controls. Rotating mid-gesture must cancel the interaction. A wide desktop window keeps a centered portrait canvas. The exported game and the HTTPS smoke tests select this behavior from the verified pack.
+
+Keep all six viewport sizes. They exercise resizing and recovery. No landscape screenshot of gameplay is an acceptance target for v0.2. The historical layout branches below still run against earlier releases. Standalone Godot layout tests also pass wide rectangles directly to components to catch clipping independently of the browser. Those fixtures do not enable landscape play.
+
 The headless assertions cover placement, navigation during a suspended save, conflict recovery and target region validation. The Web mechanics scenarios exercise the actual canvas, mouse and touch gestures, rotation and IndexedDB. They skip in the protected-tests PR until the matching runtime is present.
+
+Each worker keeps at most 256 Tesseract word maps, keyed by language, segmentation mode and the SHA-256 digest of the complete OCR input. A repeated crop can reuse the same words. Every observation still checks the newly captured pixels or a crop of the same confirmed frame, matches all requested labels again and verifies the actual interaction. Timings count Tesseract invocations.
 
 ## Placeholder dependencies for CH-06
 
