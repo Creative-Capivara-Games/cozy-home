@@ -98,9 +98,12 @@ test('portrait room starts fully framed; manual zoom and pan preserve the HUD, o
         w.height > initial.height * 1.12 && h.top > 485 });
     await info.attach('camera-before-pan', { body: zoomed.png, contentType: 'image/png' });
     await dragEmpty(page, visual, isMobile, { x: 190, y: 390 }, { x: 275, y: 390 });
+    // At mobile pinch zoom the left curtain starts offscreen. Its visible
+    // left edge cannot track travel. The right edge stays in frame throughout.
     const pan = await expectCameraBounds(page, visual, 'Panning right exposes the complete window at unchanged magnification',
       [windowColor, horizonColor], { matchesFrame: ([w, h]) =>
-        w.left > zoomed.matches[0].left + 10 && w.left > 24
+        (portrait ? w.left + w.width > zoomed.matches[0].left + zoomed.matches[0].width + 10
+          : w.left > zoomed.matches[0].left + 10) && w.left > 24
         && Math.abs(w.width - w.height * (portrait ? 54 / 44 : hasCameraArt ? 53 / 66 : 40 / 37)) < 4
         && w.height === zoomed.matches[0].height && h.top === zoomed.matches[1].top });
     const hudAfter = await visual.labels(labels, [], 'por', { clip: decorationHudClip(page), frame: pan.png });
@@ -158,7 +161,7 @@ test('camera zoom uses the native wheel or two touches and a display transition 
     }
     const zoomed = await expectCameraBounds(page, visual, 'Gesture enlarges the rendered landmark at the edit camera focus',
       [windowColor], { matchesFrame: ([w]) => w.width > initial.matches[0].width * 1.12 });
-    await info.attach('camera-zoomed-landscape', { body: zoomed.png, contentType: 'image/png' });
+    await info.attach(portrait ? 'camera-zoomed-portrait' : 'camera-zoomed-landscape', { body: zoomed.png, contentType: 'image/png' });
     await expectUntouched(page, raw);
     if (portrait && isMobile) {
       await page.setViewportSize({ width: 844, height: 390 });
@@ -194,7 +197,7 @@ test('compact tray and zoom controls preserve the landmarks and save',
           : Math.abs(window.left - 110) < 3 && Math.abs(window.width - 71) < 3
             && Math.abs(horizon.top - 223) < 3 && Math.abs(shelf.left - 360) < 3)
         && grip.left + grip.width < 70 });
-    await info.attach('compact-landscape-open-tray', { body: openTray.png, contentType: 'image/png' });
+    await info.attach(portrait ? 'compact-portrait-open-tray' : 'compact-landscape-open-tray', { body: openTray.png, contentType: 'image/png' });
     await choose(page, visual, isMobile, 'Inventário', decorationHudClip(page));
     const fit = await expectCameraBounds(page, visual, 'Collapsing the tray leaves all landmarks in the same place', landmarks, {
       absent: [sofaColor],

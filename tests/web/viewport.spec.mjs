@@ -15,6 +15,7 @@ const available = existsSync(new URL('../../scripts/services/web_viewport.js', i
 const sizes = [[320, 568], [390, 844], [844, 390], [768, 1024], [1366, 768], [740, 320]];
 // Settings and Home showed insufficient scenario margin at large high-DPR sizes.
 // Keep the other matrices together to avoid repeating their expensive setup.
+const matrix = portrait ? 'in portrait across six viewport changes' : 'at all six viewports';
 const groups = [
   { name: 'four phone viewports', sizes: [sizes[0], sizes[1], sizes[2], sizes[5]], navigate: true },
   { name: 'tablet and desktop viewports', sizes: sizes.slice(3, 5), navigate: false },
@@ -203,7 +204,20 @@ async function chooseOpenInventory(page, isMobile, visual) {
     hasSofaArt ? { clip: () => sofaGripClip(page) } : {});
 }
 
-test('Settings toggles browser fullscreen and reflects both states', async ({ page, visual, isMobile }, info) => {
+// Only native fullscreen takes dimensions from the host window. Keep the
+// ordinary device emulation independent of the fullscreen surface.
+const fullscreenTest = test.extend({
+  launchOptions: async ({ launchOptions }, use, workerInfo) => {
+    const { isMobile, viewport } = workerInfo.project.use;
+    if (!portrait || !isMobile) return use(launchOptions);
+    await use({
+      ...launchOptions,
+      args: [...launchOptions.args, `--window-size=${viewport.width},${viewport.height}`],
+    });
+  },
+});
+
+fullscreenTest('Settings toggles browser fullscreen and reflects both states', async ({ page, visual, isMobile }, info) => {
   const errors = await openSavedHome(page, isMobile, visual);
   await chooseOpenInventory(page, isMobile, visual);
   await openHomeSettings(page, isMobile, visual);
@@ -230,7 +244,7 @@ test('Settings toggles browser fullscreen and reflects both states', async ({ pa
   expect(errors).toEqual([]);
 });
 
-test('Browser exits fullscreen during a drag and cancels placement', async ({ page, visual, isMobile }, info) => {
+fullscreenTest('Browser exits fullscreen during a drag and cancels placement', async ({ page, visual, isMobile }, info) => {
   const errors = await openSavedHome(page, isMobile, visual);
   await chooseOpenInventory(page, isMobile, visual);
   const client = await visual.session();
@@ -359,7 +373,9 @@ async function expectCanvas(page, expected) {
 
 async function atEachViewport(page, visual, check, orderedSizes) {
   for (const [width, height] of orderedSizes) {
-    await visual.step(width + ' × ' + height, async () => {
+    const presentation = !portrait ? '' : width > height
+      ? ' (block landscape input, resume in portrait)' : ' (portrait)';
+    await visual.step(width + ' × ' + height + presentation, async () => {
       await page.setViewportSize({ width, height });
       await expectCanvas(page, [0, 0, width, height]);
       if (portrait && width > height) {
@@ -399,7 +415,7 @@ function activityPlayClip(page) {
   };
 }
 
-test('main menu exposes its essential controls at all six viewports', async ({ page, visual, isMobile }) => {
+test('main menu exposes its essential controls ' + matrix, async ({ page, visual, isMobile }) => {
   test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
   const errors = await load(page, startingSave);
   const menuLabels = ['Novo jogo', 'Continuar', 'Configurações'];
@@ -447,7 +463,7 @@ for (const group of groups) {
   });
 }
 
-test('Neighborhood exposes its essential controls at all six viewports', async ({ page, visual, isMobile }) => {
+test('Neighborhood exposes its essential controls ' + matrix, async ({ page, visual, isMobile }) => {
   test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
   const errors = await openNeighborhood(page, visual);
   let neighborhood;
@@ -463,7 +479,7 @@ for (const { name, encounter, colors } of [
   { name: 'poster puzzle', encounter: 'espetáculo', colors: hasPuzzleArt ? puzzleColors : [puzzleBoardColors[0]] },
   { name: 'hidden-object search', encounter: 'do lago', colors: searchColors },
 ]) {
-  test(name + ' introduction exposes Play at all six viewports', async ({ page, visual, isMobile }) => {
+  test(name + ' introduction exposes Play ' + matrix, async ({ page, visual, isMobile }) => {
     test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
     const errors = await openIntroduction(page, visual, encounter);
     // The final setup line exposes the existing Play action at every viewport.
@@ -477,7 +493,7 @@ for (const { name, encounter, colors } of [
     await expectMatrixState(page, errors);
   });
 
-  test(name + ' gameplay exposes Back at all six viewports', async ({ page, visual, isMobile }) => {
+  test(name + ' gameplay exposes Back ' + matrix, async ({ page, visual, isMobile }) => {
     test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
     const errors = await openIntroduction(page, visual, encounter);
     await advanceSetup(page, visual, true);
@@ -494,14 +510,15 @@ for (const { name, encounter, colors } of [
   });
 }
 
-test('reset dialog exposes its essential controls at all six viewports', async ({ page, visual, isMobile }) => {
+test('reset dialog exposes its essential controls ' + matrix, async ({ page, visual, isMobile }) => {
   test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
   await page.setViewportSize({ width: 390, height: 844 });
   const errors = await load(page, startingSave);
   await press(page, true, visual, 'Novo jogo');
-  // The starting viewport confirms the dialog is open and counts as its first observation.
+  // Begin with a real resize. A CSS-pixel CDP capture can leave Chromium
+  // reporting DPR 1 until device emulation applies the next viewport.
   await atEachViewport(page, visual, () => scan(visual, ['Cancelar', 'Começar novo jogo'], resetDialogClip(page)),
-    [sizes[1], sizes[0], ...sizes.slice(2)]);
+    portrait ? sizes : [sizes[1], sizes[0], ...sizes.slice(2)]);
   await expectMatrixState(page, errors);
 });
 
@@ -547,26 +564,26 @@ test('canvas follows browser chrome and safe insets through dialog and activitie
   const safe = portrait ? { x: 44, y: 14, width: 356, height: 671 } : { x: 44, y: 14, width: 753, height: 317 };
   const controls = await scan(visual, ['Cancelar', 'Começar novo jogo'],
     safe, {
-      fullFrame: true, onMatch: png => info.attach('landscape-safe-area-dialog', { body: png, contentType: 'image/png' }),
+      fullFrame: true, onMatch: png => info.attach(portrait ? 'portrait-safe-area-dialog' : 'landscape-safe-area-dialog', { body: png, contentType: 'image/png' }),
     });
   await tapOrClick(page, true, controls('Cancelar'));
   const menu = await menuControls(page, visual, ['Novo jogo', 'Continuar']);
   await tapOrClick(page, true, menu('Continuar'));
 
-  // The icon-and-label header is wider. Keep the entire search inside the
-  // already validated safe viewport instead of relying on its old button X.
-  const safeHud = portrait ? { x: safe.x, y: safe.y, width: safe.width, height: 70 } : hasAzulejo ? { x: 44, y: 20, width: 753, height: 45 }
+  // Read the text just inside the first button without its location pin.
+  // Coordinates are relative to the already verified safe area.
+  const safeHud = portrait ? { x: safe.x + 24, y: safe.y + 15, width: 76, height: 34 } : hasAzulejo ? { x: 44, y: 20, width: 753, height: 45 }
     : hasHomePresentation ? { x: 506, y: 20, width: 82, height: 42 }
       : { x: 48, y: 20, width: 92, height: 42 };
   await press(page, true, visual, 'Vizinhança', safeHud);
   await press(page, true, visual, 'espetáculo');
   await advanceSetup(page, visual, true);
   await press(page, true, visual, 'Jogar');
-  const landscape = await visual.bounds('Both puzzle boards fit inside the safe area', puzzleColors, {
+  const safePuzzle = await visual.bounds('Both puzzle boards fit inside the safe area', puzzleColors, {
     matchesFrame: boxes => boxes.every(box => box.left >= 44 && box.top >= 14
       && box.left + box.width <= safe.x + safe.width && box.top + box.height <= safe.y + safe.height),
   });
-  await info.attach('landscape-safe-area-puzzle', { body: landscape.png, contentType: 'image/png' });
+  await info.attach(portrait ? 'portrait-safe-area-puzzle' : 'landscape-safe-area-puzzle', { body: safePuzzle.png, contentType: 'image/png' });
 
   await page.evaluate(() => {
     for (const edge of ['left', 'right', 'top', 'bottom']) {

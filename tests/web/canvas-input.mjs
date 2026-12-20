@@ -1,4 +1,5 @@
 import { playfield, isPortraitGame } from './portrait-fixture.mjs';
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { expect } from '@playwright/test';
 import { PNG } from 'playwright-core/lib/utilsBundle';
@@ -9,7 +10,12 @@ function normalize(text) {
     .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 
-function scanLabels(png, labels, language, mode, exact) {
+// Rotating the phone often reproduces identical button crops. Reuse only
+// Tesseract's words for byte-identical OCR inputs in this worker. Capture,
+// label matching, coordinates and interaction checks still run on every frame.
+const recognized = new Map();
+
+function readWords(png, language, mode) {
   const ocr = spawnSync('tesseract', ['stdin', 'stdout', '-l', language, '--psm', mode, 'tsv'], {
     input: png, env: { ...process.env, OMP_THREAD_LIMIT: '1' }, encoding: 'utf8', timeout: 5_000,
   });
@@ -26,6 +32,22 @@ function scanLabels(png, labels, language, mode, exact) {
     lines.set(key, line);
   }
 
+  return lines;
+}
+
+function scanLabels(png, labels, language, mode, exact, recordOcr) {
+  const key = language + '/' + mode + '/' + createHash('sha256').update(png).digest('hex');
+  let lines = recognized.get(key);
+  if (!lines) {
+    const start = performance.now();
+    try {
+      lines = readWords(png, language, mode);
+    } finally {
+      recordOcr(Math.round(performance.now() - start));
+    }
+    if (recognized.size >= 256) recognized.delete(recognized.keys().next().value);
+    recognized.set(key, lines);
+  }
   const matches = new Map(labels.map(label => [label, []]));
   for (const line of lines.values()) {
     const words = line.flatMap(box => box.label.split(' ').map(label => ({ ...box, label })));
@@ -180,14 +202,7 @@ export async function canvasLabels(page, { capture, observe, recordOcr }, labels
   { clip, inset, onMatch, exact = false, fullFrame = false, frame } = {}) {
   const canvas = page.locator('canvas');
   const deadline = performance.now() + 20_000;
-  const scan = (png, words, mode) => {
-    const start = performance.now();
-    try {
-      return scanLabels(png, words, language, mode, exact);
-    } finally {
-      recordOcr(Math.round(performance.now() - start));
-    }
-  };
+  const scan = (png, words, mode) => scanLabels(png, words, language, mode, exact, recordOcr);
   // The generated Godot loader removes its overlay once the game starts.
   await expect(page.locator('#status')).toHaveCount(0, { timeout: 20_000 });
   let matches;
@@ -251,8 +266,19 @@ export async function canvasLabels(page, { capture, observe, recordOcr }, labels
         const iconSpace = sign ? Math.round(28 * playfield(page).width / 360) * area.scale : area.iconSpace;
         const separate = (area.compact || sign) && area.width - iconSpace > 28
           && missingActions.every(label => observed.get(label).length === 0);
-        const withoutIcon = separate ? scan(cropScreenshot(area.png, { x: iconSpace, y: 0,
-          width: area.width - iconSpace, height: area.height }), missingActions, sign ? '11' : '7') : null;
+        const text = separate && cropScreenshot(area.png, { x: iconSpace, y: 0,
+          width: area.width - iconSpace, height: area.height });
+        const withoutIcon = text ? scan(text, missingActions, sign ? '11' : '7') : null;
+        if (sign && withoutIcon) {
+          // At phone scale OCR can join the article to the next word.
+          const joined = missingActions.filter(label => !withoutIcon.get(label).length);
+          if (joined.length) {
+            const large = scan(doubleSize(text), joined, '11');
+            for (const label of joined) {
+              withoutIcon.set(label, large.get(label).map(({ x, y }) => ({ x: x / 2, y: y / 2 })));
+            }
+          }
+        }
         for (const label of missingActions) {
           const found = matches.get(label);
           const points = withoutIcon ? withoutIcon.get(label).map(point => ({ ...point, x: point.x + iconSpace }))

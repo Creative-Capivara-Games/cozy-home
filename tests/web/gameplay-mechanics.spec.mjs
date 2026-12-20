@@ -1018,7 +1018,7 @@ mechanicsTest('search identifies three targets by mouse or touch', async ({ page
   await visual.step('Load the shell', () => start(page, errors));
   await enterActivity(page, visual, isMobile, 'criatura');
   const searchFrame = name => visual.bounds(name, hasMechanicsArt
-    ? [placeholderColors.searchFrame, portrait ? 'f9cb95' : '787c08', portrait ? '934d36' : 'a5643c'] : [placeholderColors.searchFrame]);
+    ? [placeholderColors.searchFrame, portrait ? 'f9cb95' : '787c08', portrait ? 'bc7751' : 'a5643c'] : [placeholderColors.searchFrame]);
 
   let frame = await searchFrame('Locate the search image');
   let [image] = frame.matches;
@@ -1112,7 +1112,7 @@ mechanicsTest('a completed search can replay its resolution from a reloaded save
   const second = await visual.labels(['Dona Natalina', 'lampião', 'Jogar'], ['Jogar'], 'por');
   await tapOrClick(page, isMobile, second('Jogar'));
   const { matches: [image] } = await visual.bounds('Replay starts a new search', hasMechanicsArt
-    ? [placeholderColors.searchFrame, portrait ? 'f9cb95' : '787c08', portrait ? '934d36' : 'a5643c'] : [placeholderColors.searchFrame]);
+    ? [placeholderColors.searchFrame, portrait ? 'f9cb95' : '787c08', portrait ? 'bc7751' : 'a5643c'] : [placeholderColors.searchFrame]);
   await tapOrClick(page, isMobile, at(image, ...searchPoints[0]));
   await tapOrClick(page, isMobile, at(image, ...searchPoints[1]));
   await tapOrClick(page, isMobile, at(image, ...searchPoints[2]));
