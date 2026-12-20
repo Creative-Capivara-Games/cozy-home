@@ -1,25 +1,25 @@
 # Portrait room art · resume here
 
-**Start on [art/room-master](https://github.com/Creative-Capivara-Games/cozy-home/tree/art/room-master).** Read the last checkpoint below, then [the plan](home-portrait-plan.md), AGENTS.md and both art skills. GitHub is authoritative. No local bundle or chat history is needed. Protected coverage from #87 is included through main at 8344223.
+**Start from [main](https://github.com/Creative-Capivara-Games/cozy-home/tree/main).** The approved room and its protected tests are integrated at `cc8f179`. Read the latest checkpoint and [the plan](home-portrait-plan.md). The earlier feature branches and temporary test overlays are historical. Preserve the approved composition, the 240 × 180 placement area, the movable shelf and cabinet, and save compatibility from v1 through v4.
 
 ## Owner direction
 
-Rebuild the room as one original illustrated reference before deriving ceiling, wall and floor. The previous stacked study has a floor break, unrelated trim, disjoint lighting and weak perspective. Avoid generic decoration and disconnected extensions. Keep repeatable production and review instructions in the project. Push each art milestone to art/room-master.
+The owner approved the single original furnished composition and the derived architecture. Preserve its lighting, proportions and perspective. Use the production and review skills for future approved changes. Update this guide and the plan at each milestone. Do not create worktrees, merge changes or publish again without explicit authorization.
 
 ## Constraints and decisions
 
 * Use a single editable vector master. Keep trim, material direction, light, scale and occlusion in registration. Extract approved geometry mechanically. Test the actual phone composition with the sofa, cabinet, current HUD, and seated and standing adults on a separate proof. The evidence and the menu may show furniture. Runtime architecture must remain empty.
 * Keep 240 × 180 playable coordinates, 38 units/m, 4× density, window (19,45,46,43), floor y=127, all contact patches, zoom gestures and save versions. Extending artwork does not authorize an expanded playable floor. Wall color remains editable. No new persistence options.
-* The owner authorized the test integration and Firebase publication for phone review. #87 landed at 8344223. The gameplay candidate uses the separate #86 preview channel. Keep any future protected changes separate. Physical acceptance and final runtime merge remain independent.
+* Both integrations are complete. #87 landed at 8344223 and #86 at cc8f179. Keep physical review and commercial rights separate from automated validation and visual approval.
 
 ## Reproduce the room
 
-Recover the two heads explicitly, including on a cloud checkout that tracks only main. Check for local changes first. Create the branch only if it does not already exist. For an existing branch, inspect its history against the fetched ref and preserve any local work.
+Check the clean main baseline before any newly authorized work. Preserve local modifications. The art checks below are available for future changes.
 
 ```sh
 git status -sb
-git fetch origin art/room-master:refs/remotes/origin/art/room-master feat/home-furniture:refs/remotes/origin/feat/home-furniture
-git switch -c art/room-master origin/art/room-master
+git fetch origin main
+git log -1 --oneline origin/main
 node art/room/derive.mjs
 node .agents/skills/cozy-art-review/scripts/review.mjs
 ```
@@ -64,7 +64,7 @@ git diff --exit-code HEAD -- tests
 
 ## Physical phone review
 
-**Pending.** Use an authorized HTTPS preview of the room candidate after integration. The test-only #87 build cannot show the new room. Record the preview URL, commit, run ID, attempt and content checksum from `build-info.json`. Compare with the tested artifact. Record the device, OS, browser and display mode. Use a disposable profile. Moving or storing a support upgrades its save to v4 and older builds cannot reopen it.
+**Physical evidence pending.** Use the verified [live room](https://cozy-home-b3df0.web.app/) once its build identity matches the release. Record the URL, commit, run ID, attempt and content checksum from `build-info.json`, the device, OS, browser and display mode. Use a disposable profile. Moving or storing a support upgrades its save to v4 and older builds cannot reopen it.
 
 | Check | Expected result | Observation |
 | --- | --- | --- |
@@ -98,4 +98,8 @@ For any failure, record the step, expected and observed behavior, screenshot and
     **Next step.** Retain the approved composition and the passing evidence in checkpoint 10. Physical-phone acceptance and commercial rights review are still open. Keep #86 and #87 in draft. Obtain explicit authorization before merging #87 into main, which can trigger a Hosting release. No merge or Firebase publication is authorized by the visual approval.
 12. **Integration preflight.** At main bcf2d57, the #87 head d330c42 changes five test files only. Its patch applies cleanly to art/room-master at 2b119fe. The #86 head 7d6f41c is an ancestor of this room branch. The local 9879f94 export and all nine Web file hashes were verified again. The [physical phone checklist](#physical-phone-review) is ready. Before integrating, recheck remote heads, owner authorization and the automatic main Hosting workflow. Track the tests-only release separately from the room preview.
 
-13. **Resume here · owner authorized Firebase publication.** Integrated [#87](https://github.com/Creative-Capivara-Games/cozy-home/pull/87) at 8344223. Its tree matches d330c42 exactly. Synced the portrait branch with that baseline for [#86](https://github.com/Creative-Capivara-Games/cozy-home/pull/86). Protected files match main and the room runtime matches 9879f94. Run the normal full pipeline without a test overlay. Follow the #86 head through Web CI and Hosting, then check the preview build identity and the physical phone checklist. The main URL serves the test-only release. The new room belongs to the separate preview until physical review and runtime merge approval.
+13. **Previous integration.** Integrated [#87](https://github.com/Creative-Capivara-Games/cozy-home/pull/87) at 8344223. Its tree matches d330c42 exactly. Synced the portrait branch with that baseline for [#86](https://github.com/Creative-Capivara-Games/cozy-home/pull/86). Protected files match main and the room runtime matches 9879f94. Run the normal full pipeline without a test overlay. Follow the #86 head through Web CI and Hosting, then check the preview build identity and the physical phone checklist. The main URL serves the test-only release. The new room belongs to the separate preview until physical review and runtime merge approval.
+
+14. **Integrated baseline · 2026-12-20.** Verified [#87](https://github.com/Creative-Capivara-Games/cozy-home/pull/87) at 8344223 and [#86](https://github.com/Creative-Capivara-Games/cozy-home/pull/86) at cc8f179 on main. [Web CI 50674530944](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50674530944) started automatically. The prior live build was 8344223, run 50671526875. No manual publish or rerun requested.
+
+15. **Preview check.** The [verified preview](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50673049682) served PR 86, commit 9f4ff72, run 50671623038, attempt 1. The close event [50674530927](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50674530927) reported `startup_failure` with no jobs. At 20:19 UTC the channel `pr-86` still served its own build-info.json with HTTP 200. The deployment log lists expiry 2026-12-23 20:01:39 UTC. An expiry setting is not evidence of deletion.

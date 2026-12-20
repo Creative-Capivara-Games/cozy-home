@@ -1,13 +1,13 @@
 # Vila do Ipê · Portrait living room plan and progress
 
-**Status** — [#87](https://github.com/Creative-Capivara-Games/cozy-home/pull/87) landed on main at 8344223. [#86](https://github.com/Creative-Capivara-Games/cozy-home/pull/86) is the approved Firebase preview candidate for the shelf, cabinet and portrait room. See [the room handoff](room-art-handoff.md) for the latest review evidence and [#41](https://github.com/Creative-Capivara-Games/cozy-home/issues/41) for the interaction scope.
+**Status** — [#87](https://github.com/Creative-Capivara-Games/cozy-home/pull/87) merged at 8344223 and [#86](https://github.com/Creative-Capivara-Games/cozy-home/pull/86) at cc8f179. The approved portrait room is on main. See [the handoff](room-art-handoff.md) for release verification and [#41](https://github.com/Creative-Capivara-Games/cozy-home/issues/41) for scope.
 
 ## Resume here
 
 1. Check the latest progress entry below, `git status -sb`, GitHub main, [live build identity](https://cozy-home-b3df0.web.app/build-info.json) and #41. The planning workspace was at `2718cd4`, **behind the live game**. Do not implement on that old tree or transplant its cached exports. Read AGENTS.md, README.md, docs/IMPLEMENTATION_RUNBOOK.md, docs/V02_DIRECTION.md and tests/web/README.md at the target revision. Preserve local work.
-2. Follow the last checkpoint in [the room handoff](room-art-handoff.md) on `art/room-master`. The protected tests are integrated. Verify the exact #86 preview and record physical-phone evidence before requesting the final runtime merge.
+2. Use main as the code baseline. Follow the latest release checkpoint in [the handoff](room-art-handoff.md). Do not repeat completed room work or apply a temporary test overlay.
 3. Keep this file as the handoff. For each work session update the checklist, next step, outstanding decisions and append a row with evidence. Distinguish local, PR, merged, deployed and device-accepted states. Never infer approval from a passing test. Keep technical documentation in English and player-facing text in Brazilian Portuguese.
-4. Resume on the feature branch with this document. The studies are reference material outside the game. Do not merge, create worktrees or publish a preview or live build without authorization.
+4. Preserve the approved room, support furniture, 240 × 180 placement bounds and v1–v4 saves. Do not create worktrees, merge changes or republish without explicit owner authorization.
 
 ## Baseline verified against the live version
 
@@ -128,7 +128,9 @@ Measurements in projected CSS pixels from the native scene. All three fields exp
 - [x] Owner approved a stored cabinet for new and existing saves without rearranging the room.
 - [x] Implement the cabinet locally and verify empty and occupied movement, transfers and group validation with the protected test diff.
 - [x] Integrate #87 and sync the room candidate with main.
-- [ ] Confirm the #86 preview identity and record the final pipeline results.
+- [x] Confirm the #86 preview identity and merge into main.
+- [ ] Verify the main release gate, Firebase Hosting, live identity and HTTPS results.
+- [ ] Confirm retirement of the #86 preview channel.
 - [x] Record owner visual approval of the furnished portrait room and its four architectural layers.
 - [ ] Review remaining assets and commercial rights separately.
 - [x] Compare the same furnished Home locally in baseline, edit, closer, overview, paint and closed-tray states at three sizes. Record visible sample points and landmarks.
@@ -160,3 +162,5 @@ Measurements in projected CSS pixels from the native scene. All three fields exp
 | 14 · Integrated portrait candidate | Runtime 9879f94 with #87 d330c42 passed all 35 applicable desktop and 50 mobile cases locally on one verified export. [Independent #87 CI](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50663536141) also passed. The temporary test diff was removed. | [Resume from checkpoint 10](room-art-handoff.md#checkpoints). Owner review, integration approval, combined CI, physical acceptance and publication are separate. |
 | 15 · Room visuals approved | Owner approved the portrait room shown at 9879f94. Master and four in-game architectural layers marked approved in the manifest. | [Resume at checkpoint 11](room-art-handoff.md#checkpoints). Physical-phone review, rights, merge and publication remain separate decisions. |
 | 16 · Firebase authorization | Owner authorized the protected integration and Firebase publication. Merged #87 at 8344223 and verified its tree against d330c42. | Check #86 on its own preview channel. Keep physical acceptance and the final merge separate. |
+| 17 · Main integrated | Verified both merges and main cc8f179. [CI 50674530944](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50674530944) started. | Follow automatic Hosting through HTTPS validation. |
+| 18 · Preview cleanup | [Close workflow](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50674530927) failed before jobs started. Preview returned HTTP 200 for 9f4ff72 on 2026-12-20 at 20:19 UTC. | Recheck after the live rollout. No manual deletion or republish authorized. |
