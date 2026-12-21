@@ -197,6 +197,7 @@ Measurements in projected CSS pixels from the native scene. All three fields exp
 | 38 · Open floor approved, perspective under review | Owner accepted e69a2a0. Guide checkpoint 35 explains depth scaling and the constant grid footprint. | The toggle works but the owner could barely see the change. Evaluate strength before integration. Preserve legacy placements and keep camera zoom independent. |
 | 39 · Perspective comparison | Study 2eb6177 exposes fixed scale, 10%, 20% and 30% while preserving each placement. 20% is the trial default. | Guide checkpoint 36. Compare growth during travel, especially at the back. Keep final strength and physical-device audio open. |
 | 40 · Perspective selected | The owner chose 20% after comparing the four modes at 2eb6177. Guide checkpoint 37. | Preserve the 28 × 24 floor, 20 cm wall and floor pitch, 10 cm supports and 1.08× foreground cap. Integrate without a strength selector. |
+| 41 · Home preview in local checkout | Guide checkpoint 38. Projection, drawing, inventory and pointer previews run in the #89 Home scene under the grid fixture. The default placement path and v1–v4 format remain unchanged. | Obtain the save-format decision before committing new cells. Retain the original floor mapping, add reload, undo and conflict tests, then enable and verify the grid on Web and phone. |
 
 ## Surface grids and depth study
 
