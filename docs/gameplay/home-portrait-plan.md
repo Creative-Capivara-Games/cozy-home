@@ -1,11 +1,11 @@
 # Vila do Ipê · Portrait living room plan and progress
 
-**Status** — The approved portrait room is [live](https://cozy-home-b3df0.web.app/) at cc8f179. [#87](https://github.com/Creative-Capivara-Games/cozy-home/pull/87) integrated the tests and [#86](https://github.com/Creative-Capivara-Games/cozy-home/pull/86) integrated the runtime. All eight HTTPS checks passed. The old preview remains accessible. See [the handoff](room-art-handoff.md) for evidence and [#41](https://github.com/Creative-Capivara-Games/cozy-home/issues/41) for scope.
+**Status** — The approved portrait room is [live](https://cozy-home-b3df0.web.app/) at cc8f179. [#87](https://github.com/Creative-Capivara-Games/cozy-home/pull/87) integrated the tests and [#86](https://github.com/Creative-Capivara-Games/cozy-home/pull/86) integrated the runtime. All eight HTTPS checks passed. The old preview remains accessible. The new [Home controls](../../experiments/home/ui-review/README.md) are on feat/home-controls, pending integration after [protected draft #88](https://github.com/Creative-Capivara-Games/cozy-home/pull/88). See [the handoff](room-art-handoff.md) for evidence and [#41](https://github.com/Creative-Capivara-Games/cozy-home/issues/41) for scope.
 
 ## Resume here
 
 1. Check the latest progress entry below, `git status -sb`, GitHub main, [live build identity](https://cozy-home-b3df0.web.app/build-info.json) and #41. The planning workspace was at `2718cd4`, **behind the live game**. Do not implement on that old tree or transplant its cached exports. Read AGENTS.md, README.md, docs/IMPLEMENTATION_RUNBOOK.md, docs/V02_DIRECTION.md and tests/web/README.md at the target revision. Preserve local work.
-2. Use current main as the code baseline and [the latest documentation branch](https://github.com/Creative-Capivara-Games/cozy-home/tree/docs/room-release-86) for release evidence. See checkpoint 19 for release status and checkpoint 20 for the [control study](../../experiments/home/ui-review/README.md). The owner approved the mockup and authorized implementation in checkpoint 21. Do not repeat completed room work or apply a temporary test overlay.
+2. Use current main as the code baseline and [the latest documentation branch](https://github.com/Creative-Capivara-Games/cozy-home/tree/docs/room-release-86) for release evidence. See checkpoint 19 for release status and checkpoint 20 for the [control study](../../experiments/home/ui-review/README.md). The owner approved the mockup and authorized implementation in checkpoint 21. Resume from checkpoint 24 for the new controls. Never commit a protected test overlay to the runtime branch.
 3. Keep this file as the handoff. For each work session update the checklist, next step, outstanding decisions and append a row with evidence. Distinguish local, PR, merged, deployed and device-accepted states. Never infer approval from a passing test. Keep technical documentation in English and player-facing text in Brazilian Portuguese.
 4. Preserve the approved room, support furniture, 240 × 180 placement bounds and v1–v4 saves. Do not create worktrees, merge changes or republish without explicit owner authorization.
 
@@ -117,7 +117,8 @@ Measurements in projected CSS pixels from the native scene. All three fields exp
 
 - [x] Prototype a thumb-reachable Home action bar and combined furniture and color tray in an isolated browser study.
 - [x] Record owner approval of design 784fc5a and authorization to begin implementation.
-- [ ] Implement the approved controls and check interactions in Godot and Web.
+- [x] Implement the approved controls and check interactions in Godot and Web.
+- [ ] Obtain owner approval for the protected tests in #88. After integration, update the runtime baseline and validate the draft independently.
 - [ ] Check thumb reach, rug clearance and tray navigation on a physical phone.
 
 - [x] Confirm the published commit, current direction, issue scope, projection and placement model.
@@ -177,3 +178,4 @@ Measurements in projected CSS pixels from the native scene. All three fields exp
 | 24 · Home UI approved | Owner approved the study at 784fc5a and authorized implementation after documentation. Main confirmed at cc8f179. | Start the Godot implementation, isolate protected coverage and verify locally. No merge or publication authorized. |
 | 25 · UI study recovered | Rebuilt the approved offline prototype from design/home-ui at 457e4dc. Five touch sizes and desktop passed. Both screenshots matched exactly. [Checkpoint 22](room-art-handoff.md#checkpoints) maps the runtime and test differences. | Implement the resting controls and view transitions from main, then the unified tray. Keep protected coverage separate. Godot integration and device acceptance remain pending. |
 | 26 · Illustrated controls in Godot | Runtime 725a932 paired with the protected tests passed 1,237 native checks and exported Web. [#88](https://github.com/Creative-Capivara-Games/cozy-home/pull/88) covers main independently. | Verify smaller screens, fullscreen, desktop and mobile. See guide checkpoint 23. |
+| 27 · Home controls verified locally | [Runtime fa6539a](https://github.com/Creative-Capivara-Games/cozy-home/tree/fa6539a) with tests 7c5feda passed 1,237 native checks, Web export, artifact verification and 85 browser scenarios (35 desktop and 50 touch). [Web captures](../../experiments/home/ui-review/README.md) document both phone sizes. [CI 50710637257](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50710637257) passed for #88 against main. | See guide checkpoint 24. Await explicit approval to merge #88. Update the runtime baseline after integration, revalidate and open the runtime draft. Phone review and publication remain pending. |

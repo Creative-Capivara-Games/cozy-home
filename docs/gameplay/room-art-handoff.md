@@ -1,6 +1,6 @@
 # Portrait room art · resume here
 
-**Start from [main](https://github.com/Creative-Capivara-Games/cozy-home/tree/main).** The approved room and its protected tests are integrated at `cc8f179`. For the approved interface see [the isolated study](../../experiments/home/ui-review/README.md) on design/home-ui. Read the latest checkpoint and [the plan](home-portrait-plan.md). The earlier feature branches and temporary test overlays are historical. Preserve the approved composition, the 240 × 180 placement area, the movable shelf and cabinet, and save compatibility from v1 through v4.
+**Start from [main](https://github.com/Creative-Capivara-Games/cozy-home/tree/main).** The approved room and its protected tests are integrated at `cc8f179`. The approved controls are implemented on [feat/home-controls](https://github.com/Creative-Capivara-Games/cozy-home/tree/feat/home-controls). See [the Web captures and original study](../../experiments/home/ui-review/README.md) on design/home-ui. The new controls await integration. Read the latest checkpoint and [the plan](home-portrait-plan.md). Leave the old room branches and overlays retired. Preserve the approved composition, the 240 × 180 placement area, the movable shelf and cabinet, and save compatibility from v1 through v4.
 
 ## Owner direction
 
@@ -64,16 +64,18 @@ git diff --exit-code HEAD -- tests
 
 ## Physical phone review
 
-**Physical evidence pending.** Use the verified [live room](https://cozy-home-b3df0.web.app/) once its build identity matches the release. Record the URL, commit, run ID, attempt and content checksum from `build-info.json`, the device, OS, browser and display mode. Use a disposable profile. Moving or storing a support upgrades its save to v4 and older builds cannot reopen it.
+**Physical evidence pending.** For the new controls use an authorized build whose identity matches the candidate. The [live room](https://cozy-home-b3df0.web.app/) at cc8f179 still uses the earlier controls. Record the URL, commit, run ID, attempt and content checksum from `build-info.json`, the device, OS, browser and display mode. Use a disposable profile. Moving or storing a support upgrades its save to v4 and older builds cannot reopen it.
 
 | Check | Expected result | Observation |
 | --- | --- | --- |
-| Open Home at 1×. Toggle Inventário, then Ver sala and Editar sala. | The window and shelf stay in view. Browser chrome and safe areas leave all actions reachable. The boards continue into the rug without a break. | Pending |
+| Open Home at 1×. Open Decorar, tap Pronto, then Ver sala and Voltar. | The window and shelf stay in view. Browser chrome and safe areas leave all actions reachable. The boards continue into the rug without a break. | Pending |
 | Place a sofa near the front limit and try dropping it well onto the rug. | The last legal placement is reachable. A distant invalid drop leaves the sofa at its saved point. | Pending |
 | Place Armário, transfer the plant from the shelf, then move the cabinet. | The plant follows the top. The floor shadow follows the feet. Reload restores the same arrangement. | Pending |
 | Store the occupied cabinet. Cancel first, then use Guardar tudo and Desfazer. | Cancel preserves the group. Confirmation returns both pieces once. Undo restores the occupied cabinet. | Pending |
 | Pinch, pan, switch to Ver sala and return. Rotate during a drag. | The controls stay fixed, overview fits, editing restores zoom and the interrupted drag does not commit. | Pending |
-| In Personalizar, preview and cancel a wall color, then apply and reload. | Only the confirmed color persists. Window, trim, ceiling, floor and furniture keep their colors. | Pending |
+| In Decorar → Cores, preview and cancel a wall color, then apply and reload. | Only the confirmed color persists. Window, trim, ceiling, floor and furniture keep their colors. | Pending |
+
+Check thumb reach on the outer buttons, view of the rug and clearance above the bottom system gesture. Swipe a tray containing more than five items, then drag one up to the room. Verify that scrolling and placing never trigger one another.
 
 For any failure, record the step, expected and observed behavior, screenshot and reproducibility. Keep the physical assessment separate from the automated results and the approved illustration.
 
@@ -133,3 +135,15 @@ For any failure, record the step, expected and observed behavior, screenshot and
 23. **Godot integration underway.** The approved dock, Settings shortcut, editor, thumbnail tray and contextual controls are implemented in [feat/home-controls](https://github.com/Creative-Capivara-Games/cozy-home/tree/feat/home-controls) at 725a932. [Protected test draft #88](https://github.com/Creative-Capivara-Games/cozy-home/pull/88) at 26d9619 targets main independently. Both branches started from cc8f179. The temporary combined checkout passed 1,237 native checks, Web export and artifact verification. The earlier 6a87248 browser sample confirmed paint persistence, tray scrolling, placement, camera interaction, rotation cancellation, old sofa recovery and both supports. Check Settings again on 320 px and fullscreen using the larger icon and actual canvas bounds. Complete desktop and mobile validation. No merge, publication or device acceptance.
 
     **Reproduce locally.** On a clean checkout of the runtime branch, apply only the matching test delta with `git diff cc8f179 origin/test/home-controls -- tests | git apply` for local verification. Never commit that temporary delta on the runtime branch. Keep the approved study and its evidence here.
+
+24. **Illustrated Home controls · local Web candidate.** The [runtime at fa6539a](https://github.com/Creative-Capivara-Games/cozy-home/tree/fa6539ab287fdc62f3cdd3ab578a7084ba2f4252) and [tests at 7c5feda](https://github.com/Creative-Capivara-Games/cozy-home/tree/7c5fedaa56cf436d45a9c432a000ad71195dc7d9) both start from cc8f179. The runtime changes only Home scenes, the Portuguese UI catalog and three illustrated dock icons with provenance. The composition, 240 × 180 surface, camera model, support rules and v1–v4 persistence stay intact.
+
+    The resting dock opens **Vila**, **Decorar** and **Ver sala**. Settings is at the top right. The furniture tray shows both placed and stored items. It distinguishes horizontal scrolling from placement and retracts its controls when they would cover a drop. Zoom remains available during furniture editing. **Pronto** closes the tray. **Cores** keeps explicit paint confirmation. The [six Web captures](../../experiments/home/ui-review/README.md) show the furnished room, tray and green wall preview at 320 × 568 and 390 × 844. On both sizes cancellation restored the original wall and the saved JSON still matched the seeded v4 state.
+
+    **Paired validation.** The test files in the temporary local checkout matched 7c5feda exactly. The art review script passed. `./tools/build.sh all` passed 1,237 native checks and exported Web. `node tools/hosting/artifact.mjs verify` verified local run 3, attempt 1, commit fa6539a, scene shell, PR null. Content checksum `c3d7fdf386d81b13203298286d9d8c6d1c0ea245cdc87902cbcc4bc7bcfabea4`. File manifest SHA-256 `d1cd14d3ce54e792a69f6b1f5056a788bf0bb11b8d9be4a67dc91af951635fe4`. These identifiers refer only to the local export.
+
+    **Browser checks.** `npx playwright test --project=desktop --project=mobile` ran sequentially in 12.3 minutes on the same export with one worker and a 60-second limit per scenario. All 35 desktop and 50 mobile scenarios passed. The 15 touch-only cases skipped on desktop ran on mobile. Coverage included Space during a drag, the lower floor, overflow scrolling, transfers between supports, zoom, rejected fullscreen, rotation, safe insets, reload and save recovery. A wide desktop still frames portrait gameplay. Touch landscape blocks input until the phone returns to portrait. The temporary test delta was removed after verification.
+
+    **Independent CI.** [Web CI 50710637257](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50710637257) for [draft #88](https://github.com/Creative-Capivara-Games/cozy-home/pull/88) passed Build, Desktop, Mobile and the web release check against the previous controls on main. This validates the protected tests independently. The runtime needs its own CI after the protected changes land.
+
+    **Next action.** Wait for owner approval to merge #88. After integration, update the runtime's main baseline, verify the protected diff is empty, repeat mandatory checks and open the runtime draft for #41. Keep physical phone review separate. No merge, deployment or manual deletion was performed. At 01:59 UTC on 2026-12-21 production still returned cc8f179 (run 50674530944, attempt 1) and the old #86 preview still returned HTTP 200 for 9f4ff72. See checkpoints 15 and 19.

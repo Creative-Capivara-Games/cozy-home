@@ -1,8 +1,23 @@
-# Home controls · design review 01
+# Home controls · implementation review
 
-[Compare the furnished room](overview.png) at 390 × 844 and [inspect the paint controls](compact.png) at 320 × 568. The owner approved this design at 784fc5a and authorized implementation. The approved scene and the production controls are unchanged.
+## Godot Web · [fa6539a](https://github.com/Creative-Capivara-Games/cozy-home/tree/fa6539ab287fdc62f3cdd3ab578a7084ba2f4252)
 
-## Try it
+These six images show the same furnished v4 save in the local Web export with emulated touch. The scene uses the approved room, a sofa and lamp on the floor, a shelf on the wall and a plant on the cabinet. The images are captures of the game canvas at the indicated CSS dimensions.
+
+| Viewport | Resting room | Furniture | Wall preview |
+| --- | --- | --- | --- |
+| 390 × 844 | [![Room](proofs/actual-390.png)](proofs/actual-390.png) | [![Furniture](proofs/actual-390-tray.png)](proofs/actual-390-tray.png) | [![Colors](proofs/actual-390-paint.png)](proofs/actual-390-paint.png) |
+| 320 × 568 | [![Compact room](proofs/actual-320.png)](proofs/actual-320.png) | [![Compact furniture](proofs/actual-320-tray.png)](proofs/actual-320-tray.png) | [![Compact colors](proofs/actual-320-paint.png)](proofs/actual-320-paint.png) |
+
+Open **Decorar** to browse all owned items. A plus marks a stored item. Select a placed item to move or store it. Swipe the row to see additional items. **Pronto** closes the tray. In **Cores**, **Original** previews the default color, **Cancelar** discards the preview and **Aplicar** confirms it. The capture check previewed the green wall and verified that cancellation restored the original color and left the saved state unchanged at both sizes.
+
+See [the handoff](../../../docs/gameplay/room-art-handoff.md#checkpoints) for build identity, validation and pending phone review.
+
+## Approved interactive study
+
+[Compare the furnished room](overview.png) at 390 × 844 and [inspect the paint controls](compact.png) at 320 × 568. The owner approved this design at 784fc5a and authorized implementation. The study below is a standalone simulation. Production still has the previous controls.
+
+### Try the study
 
 From the repository root, run `node experiments/home/ui-review/build.mjs` and open `build/Cozy-Home-UI.html` in a browser. The single file works offline. A phone opens the interactive room directly. A wide desktop shows a reference capture and two independent interactive examples. Reload to reset.
 
@@ -12,7 +27,7 @@ From the repository root, run `node experiments/home/ui-review/build.mjs` and op
 
 The prototype uses the approved portrait master at 1× with the existing furnished proof layout. It reuses local furniture, paint colors, village art and Lucide controls with the bundled license. The three illustrated navigation symbols are inline interface sketches. Both captures on the left come from art/room/proofs. Menu changes are in memory. The audio switches and village entry demonstrate navigation only. Zoom samples 1× through 1.5×. Movement is limited to example support transfers and restoring the illustrated positions. The game retains its own inventory, free placement, camera, confirmation rules and save handling.
 
-## Reproduce the review
+### Reproduce the study
 
 With the repository Playwright dependency and Chromium installed, run after building the HTML:
 
