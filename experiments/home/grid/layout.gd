@@ -16,9 +16,12 @@ const PITCH := 3.8
 const WALL_ORIGIN := Vector2(6, 31)
 const RISE := 48.5
 const DEPTH := 20
+# Calibrated against the widest overhang at the two front corners (pot leaves).
+const REFERENCE_ROW := 9.0
+const SLOPE := 0.0075
 const GRID := {&"floor": Vector2i(56, DEPTH), &"wall": Vector2i(60, 24)}
 const RAIL := Vector2i(11, 1)
-const WINDOW := Rect2(19, 45, 46, 43)
+
 
 var perspective := true
 var fine := false
@@ -65,7 +68,7 @@ func footprint(id: StringName, at: Dictionary) -> Rect2i:
 
 
 func magnification(row: float) -> float:
-	return 1.0 / (1.0 - 0.0075 * (row - 8.0)) if perspective else 1.0
+	return 1.0 / (1.0 - SLOPE * (row - REFERENCE_ROW)) if perspective else 1.0
 
 
 func scale_at(id: StringName, scene: Dictionary) -> float:
@@ -83,15 +86,16 @@ func project(surface: StringName, v: Vector2, scene: Dictionary) -> Vector2:
 	if surface == &"wall":
 		return WALL_ORIGIN + v * PITCH
 	var owner: StringName = TOPS[surface]
+	# The painted board starts inside the texture. Rest the pot on its top lip.
 	var body := visual(owner, scene)
 	return Vector2(body.get_center().x, body.position.y) + Vector2(
-			(v.x - RAIL.x * 0.5) * PITCH, (v.y - 1) * 5) * scale_at(owner, scene)
+			(v.x - RAIL.x * 0.5) * PITCH, (v.y - 1) * 5 + 2) * scale_at(owner, scene)
 
 
 func unproject(surface: StringName, p: Vector2) -> Vector2:
 	if surface == &"floor":
 		var t := (p.y - 131) * DEPTH * magnification(DEPTH) / RISE
-		var row := t * 1.06 / (1 + 0.0075 * t) if perspective else t
+		var row := t * (1 + SLOPE * REFERENCE_ROW) / (1 + SLOPE * t) if perspective else t
 		return Vector2(28 + (p.x - 120) / (PITCH * magnification(row)), row)
 	if surface == &"wall":
 		return (p - WALL_ORIGIN) / PITCH
@@ -124,7 +128,7 @@ func polygon(surface: StringName, area: Rect2i, scene: Dictionary) -> PackedVect
 func obstacle(surface: StringName, area: Rect2i, except: StringName) -> StringName:
 	if surface == &"wall":
 		var bounds := Rect2(WALL_ORIGIN + Vector2(area.position) * PITCH, Vector2(area.size) * PITCH)
-		if bounds.intersects(WINDOW):
+		if bounds.intersects(CATALOG.room.landmark_rect(&"window")):
 			return &"window"
 	for other: StringName in poses:
 		var at: Dictionary = poses[other]
@@ -142,7 +146,7 @@ func _clearance(scene: Dictionary) -> StringName:
 		var art := visual(id, scene)
 		if art.position.y < WALL_ORIGIN.y:
 			return &"trim"
-		if art.intersects(WINDOW):
+		if art.intersects(CATALOG.room.landmark_rect(&"window")):
 			return &"window"
 		if art.intersects(visual(&"framed_show_poster", scene)):
 			return &"framed_show_poster"
@@ -151,7 +155,7 @@ func _clearance(scene: Dictionary) -> StringName:
 
 func evaluate(id: StringName, at: Dictionary) -> Dictionary:
 	var result := {"valid": false, "reason": &"outside", "scene": poses, "at": at}
-	if not compatible(id, at.surface):
+	if not compatible(id, at.surface) or at.cell % step(at.surface) != Vector2i.ZERO:
 		return result
 	var area := footprint(id, at)
 	var scene := poses.duplicate()
@@ -192,6 +196,17 @@ func target(id: StringName, desired: Vector2) -> Dictionary:
 	var snapped := Vector2i((cell / unit).round()) * unit
 	var corner := snapped.clamp(Vector2i.ZERO, extent(surface) - size)
 	var candidate := evaluate(id, {"surface": surface, "cell": corner})
+	# Rails are tiny on a compact phone. Accept a free adjacent slot only
+	# within one pitch of the pointer. Never change support or jump over an item.
+	if TOPS.has(surface) and not candidate.valid:
+		var nearest := PITCH * scale_at(TOPS[surface], poses)
+		for dx in [-1, 1]:
+			var next := evaluate(id, pose(surface, corner.x + dx, 0))
+			if next.valid:
+				var gap := anchor(id, next.scene).distance_to(desired)
+				if gap < nearest:
+					nearest = gap
+					candidate = next
 	if anchor(id, candidate.scene).distance_to(desired) > (12.0 if TOPS.has(surface) else 8.0):
 		candidate.valid = false
 		candidate.reason = &"outside"

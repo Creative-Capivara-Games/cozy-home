@@ -50,3 +50,6 @@ msgstr "Pronto"
 
 msgid "GRID_STUDY"
 msgstr "Decorar a sala"
+
+msgid "GRID_BOARD"
+msgstr "Sala independente · grade de %s"

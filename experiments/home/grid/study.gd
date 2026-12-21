@@ -247,6 +247,7 @@ func _toggle_pitch() -> void:
 	history = compare.history
 	board.layout.perspective = old.perspective
 	_clear()
+	message.text = tr("GRID_BOARD") % pitch.text
 
 
 func _undo() -> void:
