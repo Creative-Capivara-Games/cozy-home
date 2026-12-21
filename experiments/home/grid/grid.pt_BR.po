@@ -27,9 +27,6 @@ msgstr "Espaço ocupado · %s"
 msgid "GRID_HELP"
 msgstr "Arraste um objeto ou escolha abaixo"
 
-msgid "GRID_UNIT"
-msgstr "%d cm"
-
 msgid "GRID_FLOOR"
 msgstr "Piso"
 
@@ -50,6 +47,3 @@ msgstr "Pronto"
 
 msgid "GRID_STUDY"
 msgstr "Decorar a sala"
-
-msgid "GRID_BOARD"
-msgstr "Sala independente · grade de %s"

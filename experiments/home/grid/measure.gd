@@ -4,14 +4,11 @@ const Layout := preload("res://experiments/home/grid/layout.gd")
 
 
 func _initialize() -> void:
-	for fine in [false, true]:
-		var study := Layout.new()
-		study.fine = fine
-		print("Pitch ", 10 if fine else 20, " cm")
-		for id: StringName in Layout.ITEMS:
-			for surface: StringName in [&"floor", &"wall", &"shelf", &"cabinet_top"]:
-				if study.compatible(id, surface):
-					_measure(study, id, surface)
+	var study := Layout.new()
+	for id: StringName in Layout.ITEMS:
+		for surface: StringName in [&"floor", &"wall", &"shelf", &"cabinet_top"]:
+			if study.compatible(id, surface):
+				_measure(study, id, surface)
 	quit()
 
 

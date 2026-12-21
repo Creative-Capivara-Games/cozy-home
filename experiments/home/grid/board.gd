@@ -6,6 +6,10 @@ const LIGHT := Color("#fff8dc")
 const RED := Color("#b73124")
 const TINT := Color("#ed806d")
 
+const TOP := Vector2(0, 104)
+const BOTTOM := 98
+var camera_origin := TOP
+var backdrop := preload("res://experiments/home/grid/backdrop.gd").new()
 var layout := Layout.new()
 var active: StringName
 var candidate: Dictionary
@@ -17,16 +21,42 @@ func _ready() -> void:
 	catalog = Layout.CATALOG
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	backdrop.show_behind_parent = true
+	add_child(backdrop)
 	reset_camera()
+	refresh_grid()
+
+
+func refresh_grid() -> void:
+	backdrop.layout = layout
+	backdrop.active = active
+	backdrop.queue_redraw()
+	queue_redraw()
+
+
+func _sync_camera() -> void:
+	# Spend spare height on the pendant and preserve the old wall framing
+	# on tall phones. Always leave the front row above the tray at 1×.
+	var free := size.y - TOP.y - BOTTOM - size.x * Layout.FRAME.size.y / Layout.FRAME.size.x
+	camera_origin = TOP + Vector2(0, clampf(free - 48, 0, 112))
+	camera.configure(Layout.FRAME, size - camera_origin - Vector2(0, BOTTOM))
+
+
+func room_point(point: Vector2) -> Vector2:
+	return camera.room_point(get_global_transform_with_canvas().affine_inverse() * point - camera_origin)
+
+
+func canvas_point(point: Vector2) -> Vector2:
+	return get_global_transform_with_canvas() * (camera_origin + camera.view_point(point))
 
 
 func _draw() -> void:
-	var room := Layout.CATALOG.room
 	var frame := image_rect()
-	draw_set_transform(frame.position, 0, frame.size / room.bounds.size)
-	draw_texture_rect(room.wall_mask, room.bounds, false, Color("#ffedcb"))
-	draw_texture_rect(room.background, room.bounds, false)
-	_draw_architecture(room)
+	frame.position += camera_origin
+	var factor := frame.size / Layout.FRAME.size
+	backdrop.position = frame.position
+	backdrop.scale = factor
 	var at: Dictionary = layout.poses.get(active, {})
 	var scene := layout.poses
 	var valid := true
@@ -40,15 +70,11 @@ func _draw() -> void:
 	var order := layout.draw_order(scene)
 	for id in order:
 		if scene[id].surface == &"floor":
-			var factor := layout.scale_at(id, scene)
-			draw_set_transform(frame.position + layout.anchor(id, scene) * frame.size / room.bounds.size,
-					0, frame.size / room.bounds.size * factor)
+			var depth := layout.scale_at(id, scene)
+			draw_set_transform(frame.position + layout.anchor(id, scene) * factor,
+					0, factor * depth)
 			_draw_contact(catalog.find_item(id), Vector2.ZERO)
-	draw_set_transform(frame.position, 0, frame.size / room.bounds.size)
-	if active:
-		for area in room.surfaces:
-			if layout.compatible(active, area.surface_id):
-				_grid(area.surface_id)
+	draw_set_transform(frame.position, 0, factor)
 	for id in order:
 		var opacity := 1.0
 		if id == active and not valid:
@@ -61,31 +87,6 @@ func _draw() -> void:
 		paint_item(self, catalog.find_item(active), area, 0.55, TINT)
 		_mark(area.get_center(), 3)
 	draw_set_transform(Vector2.ZERO)
-
-
-func _grid(surface: StringName) -> void:
-	var limit := layout.extent(surface)
-	var unit := layout.step(surface)
-	var region := layout.polygon(surface, Rect2i(Vector2i.ZERO, limit), layout.poses)
-	draw_colored_polygon(region, Color("#fff8dc38"))
-	for axis in 2:
-		for i in range(0, limit[axis] + 1, unit):
-			var start := Vector2.ZERO
-			start[axis] = i
-			var end := start
-			end[1 - axis] = limit[1 - axis]
-			var major := i % 2 == 0 or Layout.TOPS.has(surface)
-			draw_line(layout.project(surface, start, layout.poses), layout.project(surface, end, layout.poses),
-					Color("#653a2d91") if major else Color("#653a2d57"), 0.52 if major else 0.36, true)
-	for y in range(0, limit.y, unit):
-		for x in range(0, limit.x, unit):
-			var slot := Rect2i(x, y, unit, unit)
-			if layout.obstacle(surface, slot, active) != &"":
-				var points := layout.polygon(surface, slot, layout.poses)
-				draw_colored_polygon(points, Color("#66352628"))
-				draw_line(points[1], points[3], Color("#552a256b"), 0.6)
-	region.append(region[0])
-	draw_polyline(region, LIGHT, 0.8, true)
 
 
 func _highlight(at: Dictionary, scene: Dictionary, valid: bool) -> void:

@@ -16,7 +16,6 @@ const MAX_ZOOM := 1.4
 @export var content: ContentCatalog
 var board := Board.new()
 var depth: Button
-var pitch: Button
 var undo: Button
 var finish: Button
 var zoom_out: Button
@@ -26,7 +25,6 @@ var summary := Label.new()
 var tray := Panel.new()
 var icons: Dictionary
 var history: Array[Dictionary] = []
-var _comparison := {"model": Layout.new(), "history": [] as Array[Dictionary]}
 var pointer := IDLE
 var start := Vector2.ZERO
 var offset := Vector2.ZERO
@@ -41,12 +39,10 @@ var on_cancel: JavaScriptObject
 
 
 func _ready() -> void:
-	_comparison.model.fine = true
 	TranslationServer.add_translation(STRINGS)
 	TranslationServer.set_locale("pt_BR")
 	add_child(board)
 	depth = _button(self, "", _toggle_depth)
-	pitch = _button(self, "", _toggle_pitch)
 	zoom_out = _button(self, "−", _zoom.bind(0.8))
 	zoom_in = _button(self, "+", _zoom.bind(1.25))
 	zoom_out.accessibility_name = tr("DECOR_ZOOM_OUT")
@@ -139,15 +135,15 @@ func _thumbnail(slot: Button, item: ItemDefinition) -> void:
 
 
 func _resize() -> void:
-	# Keep every playable point between the controls even at maximum zoom.
+	# Frame the full grid at 1× and pan within the extended bounds when zoomed.
 	var width := maxf(360, minf(size.x, size.y * 0.5625))
 	var left := (size.x - width) * 0.5
 	board.position = Vector2(left, 0)
 	board.size = Vector2(width, size.y - 38)
-	var margin := (size.x - 350) * 0.5
-	for control: Button in [depth, pitch, zoom_out, zoom_in]:
+	var margin := (size.x - 252) * 0.5
+	for control: Button in [depth, zoom_out, zoom_in]:
 		control.position = Vector2(margin, 10)
-		control.size = Vector2(122 if control == depth else (92 if control == pitch else 58), 50)
+		control.size = Vector2(122 if control == depth else 58, 50)
 		margin += control.size.x + 6
 	tray.position = Vector2(left, size.y - 133)
 	tray.size = Vector2(width, 159)
@@ -169,15 +165,13 @@ func _resize() -> void:
 func _sync() -> void:
 	var model := board.layout
 	depth.text = "GRID_DEPTH" if model.perspective else "GRID_FLAT"
-	pitch.text = tr("GRID_UNIT") % (10 if model.fine else 20)
 	zoom_out.disabled = board.camera.zoom <= 1.001
 	zoom_in.disabled = board.camera.zoom >= MAX_ZOOM - 0.001
 	undo.disabled = history.is_empty()
 	finish.disabled = board.active == &""
 	for id in icons:
 		_tint(icons[id], id == board.active)
-	board.queue_redraw()
-	queue_redraw()
+	board.refresh_grid()
 	_feedback()
 
 
@@ -193,19 +187,19 @@ func _feedback() -> void:
 				&"trim": label = tr("GRID_TRIM")
 				&"outside": label = tr("GRID_OUTSIDE")
 				_: label = tr("GRID_CONFLICT") % tr(content.find_item(reason).name_key)
-	summary.text = tr("GRID_STUDY")
+	var caption := tr("GRID_STUDY")
 	if board.active:
 		var at: Dictionary = board.layout.poses[board.active]
 		if not board.candidate.is_empty() and board.candidate.reason != &"outside":
 			at = board.candidate.at
 		var dims := board.layout.shape(board.active, at.surface) / board.layout.step(at.surface)
-		summary.text = "%s\n%s · %d × %d" % [tr(content.find_item(board.active).name_key),
+		caption = "%s\n%s · %d × %d" % [tr(content.find_item(board.active).name_key),
 				tr(ZONES[at.surface]), dims.x, dims.y]
+	summary.text = caption
 	message.text = label
 	message.size = Vector2(320, 34)
 	message.position = Vector2((size.x - message.size.x) * 0.5, 68)
 	board.queue_redraw()
-	tray.queue_redraw()
 
 
 func _draw() -> void:
@@ -237,19 +231,6 @@ func _toggle_depth() -> void:
 	_clear()
 
 
-func _toggle_pitch() -> void:
-	# A coarser origin must not silently move a fine placement. Swap two
-	# independent sample boards, each with its own undo history.
-	var old := board.layout
-	var compare: Dictionary = _comparison
-	_comparison = {"model": old, "history": history}
-	board.layout = compare.model
-	history = compare.history
-	board.layout.perspective = old.perspective
-	_clear()
-	message.text = tr("GRID_BOARD") % pitch.text
-
-
 func _undo() -> void:
 	if not history.is_empty():
 		board.layout.poses = history.pop_back()
@@ -257,7 +238,7 @@ func _undo() -> void:
 
 
 func _zoom(factor: float) -> void:
-	var focal := board.size / 2.0
+	var focal := (board.size - board.camera_origin - Vector2(0, Board.BOTTOM)) / 2.0
 	board.camera.zoom_at(clampf(board.camera.zoom * factor, 1, MAX_ZOOM) / board.camera.zoom, focal)
 	_clear()
 
@@ -291,8 +272,8 @@ func _input(event: InputEvent) -> void:
 			var before := fingers.values()
 			fingers[event.index] = event.position
 			var after := fingers.values()
-			var midpoint: Vector2 = (before[0] + before[1]) * 0.5 - board.position
-			var target: Vector2 = (after[0] + after[1]) * 0.5 - board.position
+			var midpoint: Vector2 = (before[0] + before[1]) * 0.5 - board.position - board.camera_origin
+			var target: Vector2 = (after[0] + after[1]) * 0.5 - board.position - board.camera_origin
 			var ratio: float = after[0].distance_to(after[1]) / maxf(1, before[0].distance_to(before[1]))
 			var zoom := board.camera.zoom
 			board.camera.pinch_between(midpoint, target, clampf(zoom * ratio, 1, MAX_ZOOM) / zoom)
@@ -357,8 +338,14 @@ func _move(index: int, point: Vector2) -> void:
 
 
 func _preview(desired: Vector2) -> void:
+	var next := board.layout.target(board.active, desired)
+	var previous := board.candidate
 	board.outside = desired
-	board.candidate = board.layout.target(board.active, desired)
+	if not previous.is_empty() and previous.reason == next.reason and previous.at == next.at:
+		if next.reason == &"outside":
+			board.queue_redraw()
+		return
+	board.candidate = next
 	_feedback()
 
 

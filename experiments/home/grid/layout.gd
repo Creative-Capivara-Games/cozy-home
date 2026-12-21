@@ -14,17 +14,19 @@ const ENVELOPES := {
 }
 const PITCH := 3.8
 const WALL_ORIGIN := Vector2(6, 31)
-const RISE := 48.5
-const DEPTH := 20
+# The open floor uses 24 rows of 20 cm. Keep the legacy catalog bounds
+# untouched. Only this scene frames and projects the extra foreground.
+const DEPTH := 48
+const RISE := DEPTH * 2.425
+const FRAME := Rect2(0, 0, 240, 254)
 # Calibrated against the widest overhang at the two front corners (pot leaves).
-const REFERENCE_ROW := 9.0
-const SLOPE := 0.0075
+const REFERENCE_ROW := DEPTH * 0.45
+const SLOPE := 0.112 / DEPTH
 const GRID := {&"floor": Vector2i(56, DEPTH), &"wall": Vector2i(60, 24)}
 const RAIL := Vector2i(11, 1)
 
 
 var perspective := true
-var fine := false
 var poses := {
 	&"sofa": pose(&"floor", 18, 4),
 	&"floor_lamp": pose(&"floor", 6, 8),
@@ -49,7 +51,7 @@ func compatible(id: StringName, surface: StringName) -> bool:
 
 
 func step(surface: StringName) -> int:
-	return 1 if fine or TOPS.has(surface) else 2
+	return 1 if TOPS.has(surface) else 2
 
 
 func extent(surface: StringName) -> Vector2i:
