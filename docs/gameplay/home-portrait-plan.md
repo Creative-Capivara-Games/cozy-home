@@ -1,6 +1,6 @@
 # Vila do Ipê · Portrait living room plan and progress
 
-**Placement review** — The owner approved the revised 20 cm prototype. Use the [open floor, captures and audio diagnostic](https://github.com/Creative-Capivara-Games/cozy-home/tree/e69a2a0ff846e5a8a854aa74601420a7aeefbe7f/experiments/home/grid) at e69a2a0 on `study/surface-grids`. The prototype extends the visible floor independently of the live game and #89. Perspective strength remains under review after the owner reported little visible change.
+**Placement review** — The owner approved the revised 20 cm prototype. Use the [open floor, captures and audio diagnostic](https://github.com/Creative-Capivara-Games/cozy-home/tree/2eb6177f93d6f525edf97d9d28493ca4c0617d76/experiments/home/grid) at 2eb6177 on `study/surface-grids`. The prototype extends the visible floor independently of the live game and #89. Perspective strength remains under review after the owner reported little visible change.
 
 **Status** — [#88](https://github.com/Creative-Capivara-Games/cozy-home/pull/88) landed at 7614324. The [live build](https://cozy-home-b3df0.web.app/build-info.json) matches 7614324 and passed all eight HTTPS checks. The new [Home controls](../../experiments/home/ui-review/README.md) are in [PR #89](https://github.com/Creative-Capivara-Games/cozy-home/pull/89) for [#41](https://github.com/Creative-Capivara-Games/cozy-home/issues/41). The [verified preview](https://cozy-home-b3df0--pr-89-hv8xz3j1.web.app/) awaits phone review and expires on 2026-12-24 at 10:33 UTC.
 
@@ -195,6 +195,7 @@ Measurements in projected CSS pixels from the native scene. All three fields exp
 | 36 · Owner review | Approved prototype, 20 cm pitch. Remove the baked rug and extend usable floor. Music stutters while dragging, particularly at 10 cm. | Measure Web audio under load, cache occupancy and validate the enlarged floor before production integration. |
 | 37 · Extended floor | Study e69a2a0 has 672 floor cells and no baked rug. Local music probe found zero starved blocks during 120 moves. | Guide checkpoint 34. Listen on a phone, check the front corners and preserve old saves during integration. |
 | 38 · Open floor approved, perspective under review | Owner accepted e69a2a0. Guide checkpoint 35 explains depth scaling and the constant grid footprint. | The toggle works but the owner could barely see the change. Evaluate strength before integration. Preserve legacy placements and keep camera zoom independent. |
+| 39 · Perspective comparison | Study 2eb6177 exposes fixed scale, 10%, 20% and 30% while preserving each placement. 20% is the trial default. | Guide checkpoint 36. Compare growth during travel, especially at the back. Keep final strength and physical-device audio open. |
 
 ## Surface grids and depth study
 
