@@ -165,3 +165,15 @@ For any failure, record the step, expected and observed behavior, screenshot and
     At 10:34 UTC on 2026-12-21 the [preview identity](https://cozy-home-b3df0--pr-89-hv8xz3j1.web.app/build-info.json) returned HTTP 200 for PR 89, commit `7703e969533438311c6936601338f83bd9b14dcb`, run 50779159465, attempt 1, scene shell and content checksum `b81994a6d9c90c337661eeab26a1d64aaa1ed5d43fbfc4a9a1a76a1f320efe6a`. All eight [HTTPS checks](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50781230060/job/156708308557) passed. The production identity remained 7614324, run 50774420732, attempt 1, PR null.
 
     **Next action.** Collect phone feedback using the checklist above. Keep #89 open. If the channel has expired, obtain approval before republishing. No merge or production change was authorized for #89.
+
+30. **Placement investigation · proposal only.** The owner identified inconsistent usable space and constant apparent size as items move toward the camera. No change to #89, the master, gameplay, projection or save contract. See [plan checkpoint 33](home-portrait-plan.md#surface-grids-and-depth-study) before starting a prototype.
+
+    **Evidence at 7703e96.** A headless Godot 4.7.2 probe used the first slice catalog, a fresh in-memory state with the poster earned, and normalized coordinates obtained from each surface. No storage writes. Check ordinary items through GameSession.can_place_decoration and fixture moves through FurnitureLayout.preview_move. Cases are independent unless a prior placement is specified.
+
+    | Case in room units | Current result | Proposed behavior |
+    | --- | --- | --- |
+    | Poster and shelf separately at wall (42,48) inside the window | Poster accepted, shelf rejected | Reserve the window for both |
+    | Floor lamp at (120,170) with sofa at the same pivot | Accepted | Reject intersecting physical footprints |
+    | Cabinet at (120,150), alone and then with sofa at (120,170) | Accepted alone, rejected with sofa. The painted bodies overlap while current contact strips do not. | Decide from authored physical depths and clearance. A picture overlap alone cannot settle the case. |
+
+    PlacementResolver checks surface compatibility and support fit. FurnitureLayout also checks complete visual rectangles of groups. The rendered guide shows a legal anchor rectangle for ordinary objects or the mounting contact region for a fixture. Neither describes occupied cells. RoomView paints fixtures first and sorts other items by layer and saved order. These policies should be reviewed together.
