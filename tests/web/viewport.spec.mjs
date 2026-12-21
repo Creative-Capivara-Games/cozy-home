@@ -61,7 +61,7 @@ async function continueSavedGame(page, visual) {
 }
 
 function neighborhoodClip(page) {
-  if (homeDock) return dockClip(page);
+  if (homeDock) return homeClip(page, 29, -45, 70, 25);
   // On the smallest phone the map pin and first letter form one OCR token.
   // Keep the entire word inside the first button, excluding the icon.
   const field = playfield(page);
@@ -157,7 +157,7 @@ async function openSavedHome(page, isMobile, visual) {
 // The icon-only action has three ink lines inside a paper disc. Check its
 // rendered interior at every size and activate that observed target.
 async function settingsIcon(page, visual) {
-  const clip = homeClip(page, -52, 22, 30, 30);
+  const clip = homeClip(page, -52, 22, 30, 30, await gameCanvasClip(page));
   const { matches: [ink] } = await visual.bounds('Find Home settings sliders', ['593c38'], {
     clip, matchesFrame: ([box]) => box.width > clip.width * .4 && box.height > clip.height * .4,
   });

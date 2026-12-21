@@ -1001,7 +1001,7 @@ mechanicsTest('a small placed reward can be selected and returned to the invento
       expect(firstStoredBadge(page, tray)).toBe(true);
       // Selecting the stored figurine identifies it and leaves the save unchanged.
       await tapOrClick(page, isMobile, at(storedFigure, .5, .5));
-      await visual.labels(['Estatueta'], [], 'por', { clip: homeClip(page, 12, 66, 336, 105) });
+      await visual.labels(['Estatueta'], [], 'por', { clip: homeClip(page, 36, 71, 288, 22) });
       expect(await readState(page)).toEqual(returned);
     } else {
       const inventoryName = await visual.labels(['Estatueta'], [], 'por', {
