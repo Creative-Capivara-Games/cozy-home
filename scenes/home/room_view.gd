@@ -330,6 +330,7 @@ func _draw_grid_scene(frame: Rect2) -> void:
 	if active and outside and ghost.is_finite():
 		var area := selected.visual_rect_at(ghost)
 		paint_item(self, selected, area, 0.55, sofa_color)
+		draw_circle(area.get_center(), 6, INVALID_CUE, true, -1, true)
 		_mark(area.get_center(), 3)
 	elif active and scene.has(active):
 		if preview == null:
