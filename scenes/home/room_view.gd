@@ -3,14 +3,26 @@ extends Control
 
 signal zoom_changed(zoom: float)
 
+const HomeSkin := preload("res://scenes/home/home_skin.gd")
+const GridBackdrop := preload("res://scenes/home/grid_backdrop.gd")
 const BORDER := Color("#69483c")
 const SOURCE_OPACITY := 0.22
-const VALID_CUE := Color("#3c6448")
+const LIGHT := Color("#fff8dc")
+const VALID_CUE := Color("#086559")
 const SNAP_CUE := Color("#725019")
 const INVALID_CUE := Color("#9c3a40")
 
+@export var uses_surface_grid := false
+var grid: SurfaceGrid
+var _backdrop: GridBackdrop
+var _camera_origin := Vector2.ZERO
 var sample_sofa := false
-var wall_color := Color.WHITE
+var wall_color := Color.WHITE:
+	set(value):
+		wall_color = value
+		if _backdrop != null:
+			_backdrop.wall_color = value
+			_backdrop.queue_redraw()
 var sofa_color := Color.WHITE
 var catalog: ContentCatalog
 var _source_room: RoomDefinition
@@ -44,7 +56,16 @@ func _on_resize() -> void:
 
 func _sync_camera() -> void:
 	if catalog != null:
-		camera.configure(catalog.room.bounds, size)
+		if grid != null:
+			# Reserve the full drawer even when closed. Selection, painting
+			# and withdrawing the tabs for a drop must not move the camera.
+			var bottom := HomeSkin.HEIGHT if size.x <= size.y else 0.0
+			var spare := size.y - bottom - size.x * SurfaceGrid.FRAME.size.y / SurfaceGrid.FRAME.size.x
+			_camera_origin.y = clampf(spare - 48.0, 68.0, 216.0)
+			camera.configure(SurfaceGrid.FRAME, size - _camera_origin - Vector2(0, bottom))
+		else:
+			_camera_origin = Vector2.ZERO
+			camera.configure(catalog.room.bounds, size)
 		if _reset_on_visible_layout and is_visible_in_tree() and size.x > 0.0 and size.y > 0.0:
 			# GameShell calls present while Home is hidden. Allow its first
 			# visible projection to use the real responsive viewport rather
@@ -57,12 +78,31 @@ func _sync_camera() -> void:
 
 func show_snapshot(content: ContentCatalog, snapshot: Dictionary) -> void:
 	_source_room = content.room
-	catalog = FurnitureLayout.project(content, snapshot.get("furniture", {}), snapshot.get("placements", []))
+	grid = null
+	if uses_surface_grid and content.room.find_surface(&"cabinet_top") != null:
+		grid = SurfaceGrid.new(content, snapshot)
+		catalog = grid.projected
+		if _backdrop == null:
+			_backdrop = GridBackdrop.new()
+			_backdrop.show_behind_parent = true
+			add_child(_backdrop)
+		_backdrop.show_grid(grid, selected)
+	else:
+		if _backdrop != null:
+			_backdrop.hide()
+		catalog = FurnitureLayout.project(content, snapshot.get("furniture", {}), snapshot.get("placements", []))
 	wall_color = PaintPalette.color_for(snapshot, &"wall")
 	sofa_color = PaintPalette.color_for(snapshot, &"sofa")
 	_sync_camera()
 	placements.clear()
 	unresolved_placements.clear()
+	if grid != null:
+		unresolved_placements.assign(grid.unresolved_placements)
+		for entry: Dictionary in snapshot.get("placements", []):
+			if grid.poses.has(entry.item_id):
+				placements.append(entry)
+		queue_redraw()
+		return
 	for entry: Dictionary in snapshot.get("placements", []):
 		var item := catalog.find_item(entry["item_id"])
 		var surface := catalog.room.find_surface(entry["surface_id"])
@@ -79,6 +119,8 @@ func show_snapshot(content: ContentCatalog, snapshot: Dictionary) -> void:
 
 func set_preview(item: ItemDefinition, result: PlacementResolver.Result = null,
 		source: ItemDefinition = null) -> void:
+	if grid != null and selected != item:
+		_backdrop.show_grid(grid, item)
 	selected = item
 	preview = result
 	drag_source = source
@@ -102,12 +144,16 @@ func set_overview(enabled: bool) -> void:
 
 func overview_rect() -> Rect2:
 	_sync_camera()
-	return camera.overview_rect()
+	var frame := camera.overview_rect()
+	frame.position += _camera_origin
+	return frame
 
 
 func image_rect() -> Rect2:
 	_sync_camera()
-	return camera.image_rect()
+	var frame := camera.image_rect()
+	frame.position += _camera_origin
+	return frame
 
 
 func pan_by(canvas_delta: Vector2) -> void:
@@ -125,7 +171,7 @@ func pinch_between(old_mid: Vector2, new_mid: Vector2, factor: float) -> void:
 	_sync_camera()
 	var inverse := get_global_transform_with_canvas().affine_inverse()
 	var previous_zoom := camera.zoom
-	camera.pinch_between(inverse * old_mid, inverse * new_mid, factor)
+	camera.pinch_between(inverse * old_mid - _camera_origin, inverse * new_mid - _camera_origin, factor)
 	if not is_equal_approx(camera.zoom, previous_zoom):
 		zoom_changed.emit(camera.zoom)
 	queue_redraw()
@@ -134,12 +180,12 @@ func pinch_between(old_mid: Vector2, new_mid: Vector2, factor: float) -> void:
 func room_point(canvas_point: Vector2) -> Vector2:
 	_sync_camera()
 	var local := get_global_transform_with_canvas().affine_inverse() * canvas_point
-	return camera.room_point(local)
+	return camera.room_point(local - _camera_origin)
 
 
 func canvas_point(point: Vector2) -> Vector2:
 	_sync_camera()
-	return get_global_transform_with_canvas() * camera.view_point(point)
+	return get_global_transform_with_canvas() * (camera.view_point(point) + _camera_origin)
 
 
 func room_distance(viewport_units: float) -> float:
@@ -148,6 +194,8 @@ func room_distance(viewport_units: float) -> float:
 
 
 func find_item(point: Vector2, tolerance := 0.0) -> ItemDefinition:
+	if grid != null:
+		return catalog.find_item(grid.pick(point, tolerance))
 	var nearest: ItemDefinition
 	var nearest_distance := INF
 	for i in range(placements.size() - 1, -1, -1):
@@ -183,6 +231,9 @@ func placement_of(item: ItemDefinition) -> Dictionary:
 
 
 func drop_surface(item: ItemDefinition, point: Vector2) -> SurfaceDefinition:
+	if grid != null:
+		var result := grid.target(item.item_id, point)
+		return _source_room.find_surface(result.at.surface) if result.valid else null
 	return PlacementResolver.direct_surface(catalog.room, item, point)
 
 func _saved_anchor(entry: Dictionary) -> Vector2:
@@ -204,6 +255,9 @@ func _draw() -> void:
 	if catalog == null:
 		return
 	var frame := image_rect()
+	if grid != null:
+		_draw_grid_scene(frame)
+		return
 	var bounds := catalog.room.bounds
 	var scale_factor := frame.size / bounds.size
 	draw_set_transform(frame.position - bounds.position * scale_factor, 0.0, scale_factor)
@@ -213,7 +267,7 @@ func _draw() -> void:
 			draw_texture_rect(catalog.room.wall_mask, bounds, false, wall_color)
 		draw_texture_rect(background, bounds, false)
 		if catalog.room.ceiling_art:
-			_draw_architecture(catalog.room)
+			GridBackdrop.draw_architecture(self, catalog.room)
 			_draw_floor_contacts()
 		elif catalog.room.floor_art:
 			draw_texture_rect(catalog.room.floor_art, bounds, false)
@@ -246,6 +300,97 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 
 
+func _draw_grid_scene(frame: Rect2) -> void:
+	var factor := frame.size / SurfaceGrid.FRAME.size
+	_backdrop.position = frame.position
+	_backdrop.scale = factor
+	var active := selected.item_id if selected != null else &""
+	var scene := grid.poses
+	var outside: bool = preview != null and (preview.candidate.is_empty() or preview.candidate.reason == &"outside")
+	if preview != null and not outside:
+		scene = preview.candidate.scene
+	var order := grid.draw_order(scene)
+	for id in order:
+		if scene[id].surface == &"floor":
+			draw_set_transform(frame.position + grid.anchor(id, scene) * factor,
+					0, factor * grid.scale_at(id, scene))
+			_draw_contact(catalog.find_item(id), Vector2.ZERO)
+	draw_set_transform(frame.position, 0, factor)
+	var sample := sample_sofa and not scene.has(&"sofa")
+	if sample:
+		_draw_contact(catalog.find_item(&"sofa"), Vector2(120, 144))
+	for id in order:
+		var opacity := 1.0
+		if id == active and preview != null and not ghost_valid:
+			opacity = SOURCE_OPACITY if outside else 0.5
+		paint_item(self, catalog.find_item(id), grid.visual(id, scene), opacity, sofa_color)
+	if sample:
+		var sofa := catalog.find_item(&"sofa")
+		paint_item(self, sofa, sofa.visual_rect_at(Vector2(120, 144)), 1.0, sofa_color)
+	if active and outside and ghost.is_finite():
+		var area := selected.visual_rect_at(ghost)
+		paint_item(self, selected, area, 0.55, sofa_color)
+		_mark(area.get_center(), 3)
+	elif active and scene.has(active):
+		if preview == null:
+			_draw_selection_corners(grid.visual(selected.item_id, scene).grow(1.0))
+		else:
+			_highlight(scene[active], scene, ghost_valid)
+	draw_set_transform(Vector2.ZERO)
+
+
+func _highlight(at: Dictionary, scene: Dictionary, valid: bool) -> void:
+	var area := grid.footprint(selected.item_id, at)
+	var unit := grid.step(at.surface)
+	var cue := VALID_CUE if valid else INVALID_CUE
+	var outline := grid.polygon(at.surface, area, scene)
+	# A free footprint only needs one fill and a batch of internal lines.
+	# Resolve individual obstructions only when a drop is invalid.
+	if valid:
+		draw_colored_polygon(outline, Color(VALID_CUE, 0.42))
+		var lines := PackedVector2Array()
+		for axis in 2:
+			for i in range(area.position[axis] + unit, area.end[axis], unit):
+				var start := Vector2(area.position)
+				var end := Vector2(area.end)
+				start[axis] = i
+				end[axis] = i
+				lines.append(grid.project(at.surface, start, scene))
+				lines.append(grid.project(at.surface, end, scene))
+		if not lines.is_empty():
+			draw_multiline(lines, Color(LIGHT, 0.94), 0.4)
+	else:
+		_draw_conflicts(at.surface, area, unit, scene)
+	outline.append(outline[0])
+	draw_polyline(outline, cue, 1.0, true)
+	var rect := grid.visual(selected.item_id, scene)
+	var center := Vector2(rect.end.x - 2, rect.position.y + 1)
+	draw_circle(center, 5, cue, true, -1, true)
+	if valid:
+		draw_polyline(PackedVector2Array([center + Vector2(-2.7, 0), center + Vector2(-1, 2),
+				center + Vector2(2.7, -2)]), LIGHT, 1.4, true)
+	else:
+		_mark(center, 2)
+
+
+func _draw_conflicts(surface: StringName, area: Rect2i, unit: int, scene: Dictionary) -> void:
+	for y in range(area.position.y, area.end.y, unit):
+		for x in range(area.position.x, area.end.x, unit):
+			var slot := Rect2i(x, y, unit, unit)
+			var polygon := grid.polygon(surface, slot, scene)
+			var conflict := grid.obstacle(surface, slot, selected.item_id) != &""
+			draw_colored_polygon(polygon, Color(INVALID_CUE if conflict else VALID_CUE, 0.65 if conflict else 0.42))
+			polygon.append(polygon[0])
+			draw_polyline(polygon, Color(LIGHT, 0.8), 0.36)
+			if conflict:
+				_mark((polygon[0] + polygon[2]) * 0.5, unit * 0.65)
+
+
+func _mark(center: Vector2, radius: float) -> void:
+	for d in [Vector2.ONE, Vector2(-1, 1)]:
+		draw_line(center - d * radius, center + d * radius, LIGHT, 0.8, true)
+
+
 func _draw_selection_corners(area: Rect2) -> void:
 	var corners := [area.position, Vector2(area.end.x, area.position.y),
 		Vector2(area.position.x, area.end.y), area.end]
@@ -258,21 +403,6 @@ func _draw_selection_corners(area: Rect2) -> void:
 			point, point + Vector2(0, direction.y * arm)])
 		draw_polyline(line, Color("#fff1d2"), 3.0)
 		draw_polyline(line, VALID_CUE, 1.0)
-
-
-# Use the wall's camera transform for all three planes. The front edge of
-# the playable floor is inside the illustration, never a texture boundary.
-func _draw_architecture(room: RoomDefinition) -> void:
-	var upper := room.ceiling_art.get_size() / room.art_density
-	var lower := room.floor_art.get_size() / room.art_density
-	var ceiling_origin := room.bounds.position - Vector2(0, upper.y)
-	var floor_origin := Vector2(room.bounds.position.x, room.horizon_y)
-	var ceiling := Rect2(ceiling_origin, upper)
-	var floorboards := Rect2(floor_origin, lower)
-	draw_rect(ceiling, room.ceiling_color)
-	draw_texture_rect(room.ceiling_art, ceiling, false)
-	draw_rect(floorboards, room.floor_color)
-	draw_texture_rect(room.floor_art, floorboards, false)
 
 
 # Ground the feet in the window light. Paint under all sprites so that an

@@ -112,7 +112,9 @@ func _refresh() -> void:
 		if not fixture.mount_surface_id.is_empty() and not stock.has(fixture.item_id):
 			stock.append(fixture.item_id)
 	for id: StringName in stock:
-		if placed.has(id) or _room.catalog.room.movable_fixture(id) != null:
+		var visible_item: bool = _room.grid.poses.has(id) if _room.grid != null else (
+				placed.has(id) or _room.catalog.room.movable_fixture(id) != null)
+		if visible_item:
 			displayed.append(_catalog.find_item(id))
 		elif not _room.catalog.room.fixed_item_ids.has(id):
 			available.append(_catalog.find_item(id))
@@ -216,7 +218,7 @@ func _select_item(item: ItemDefinition) -> void:
 	if fixture != null:
 		var mount := _catalog.room.find_surface(fixture.mount_surface_id)
 		_hud.set_status("DECOR_FLOOR_MOUNT" if mount.surface_type == &"floor" else "DECOR_MOUNT")
-	elif _room.placement_of(item).is_empty():
+	elif not _inventory.is_placed(item):
 		_hud.set_status("DECOR_LEGACY_SELECTED" if _has_saved_placement(item) else tr("DECOR_SELECTED") % tr(item.name_key))
 	else:
 		_hud.set_status("")
@@ -364,7 +366,12 @@ func _pointer_button(id: int, point: Vector2, pressed: bool, cancelled: bool) ->
 			var item := _item
 			var target := _resolve_target(point)
 			cancel_interaction()
-			if target.is_valid():
+			if target.is_valid() and not target.candidate.is_empty():
+				# Grid destinations remain cancellable previews until the save
+				# mapping is approved. Never normalize them against v1-v4.
+				_select_item(item)
+				_room.set_preview(item, target)
+			elif target.is_valid():
 				await _place(item, target.surface, target.anchor)
 			else:
 				var moving_group := _catalog.room.movable_fixture(item.item_id) != null
@@ -382,7 +389,7 @@ func _start_pointer(id: int, point: Vector2) -> void:
 	var placement: Dictionary
 	if grip_item == null and _room_is_open_at(point):
 		# An armed inventory item owns tap-to-place even over existing furniture.
-		if _item == null or not _room.placement_of(_item).is_empty():
+		if _item == null or (_room.grid == null and not _room.placement_of(_item).is_empty()):
 			var tolerance := _room.room_distance(selection_tolerance)
 			_placed_source = _room.find_item(room_point, tolerance)
 			# Tapping the display of another piece transfers a selected decoration.
@@ -401,7 +408,9 @@ func _start_pointer(id: int, point: Vector2) -> void:
 	elif _placed_source != null:
 		_item = _placed_source
 		var fixture := _room.catalog.room.movable_fixture(_item.item_id)
-		if fixture != null:
+		if _room.grid != null:
+			_grab_offset = _room.grid.anchor(_item.item_id, _room.grid.poses) - room_point
+		elif fixture != null:
 			_grab_offset = fixture.pivot_position - room_point
 		else:
 			var surface := _room.catalog.room.find_surface(placement["surface_id"])
@@ -426,7 +435,8 @@ func _stage_is_open_at(point: Vector2) -> bool:
 
 
 func _room_is_open_at(point: Vector2) -> bool:
-	return _stage_is_open_at(point) and _catalog.room.bounds.has_point(_room.room_point(point))
+	var frame := SurfaceGrid.FRAME if _room.grid != null else _catalog.room.bounds
+	return _stage_is_open_at(point) and frame.has_point(_room.room_point(point))
 
 
 func _anchor_is_open(anchor: Vector2) -> bool:
@@ -444,6 +454,19 @@ func _resolve_target(pointer: Vector2) -> PlacementResolver.Result:
 		desired = _room.room_point(pointer - Vector2(0.0, lift)) + _grab_offset
 	if not _stage_is_open_at(pointer) or not _anchor_is_open(desired):
 		return PlacementResolver.Result.new(desired)
+	if _room.grid != null:
+		var result := PlacementResolver.Result.new(desired)
+		var drop: Dictionary = _room.grid.target(_item.item_id, desired)
+		result.candidate = drop
+		if drop.valid:
+			var anchor: Vector2 = _room.grid.anchor(_item.item_id, drop.scene)
+			if _anchor_is_open(anchor):
+				result.anchor = anchor
+				result.surface = _catalog.room.find_surface(drop.at.surface)
+			else:
+				drop.valid = false
+				drop.reason = &"outside"
+		return result
 	var fixture := _catalog.room.movable_fixture(_item.item_id)
 	if fixture != null:
 		var result := PlacementResolver.Result.new(desired)
@@ -513,7 +536,9 @@ func _pan_to(point: Vector2) -> void:
 func _has_saved_placement(item: ItemDefinition) -> bool:
 	if item == null or _session == null:
 		return false
-	if _room.catalog != null and _room.catalog.room.movable_fixture(item.item_id) != null:
+	if _room.grid != null and _room.grid.poses.has(item.item_id):
+		return true
+	if _room.grid == null and _room.catalog != null and _room.catalog.room.movable_fixture(item.item_id) != null:
 		return true
 	# Unresolved legacy placements stay in the authoritative snapshot, even
 	# though the room omits their invalid visual position. Return is explicit.

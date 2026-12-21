@@ -9,6 +9,7 @@ const DISTANCE_TIE := 0.0001
 
 class Result extends RefCounted:
 	var desired_anchor: Vector2
+	var candidate: Dictionary = {}
 	var anchor := Vector2.INF
 	var surface: SurfaceDefinition
 	var snapped := false
