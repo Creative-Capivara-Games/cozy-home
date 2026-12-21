@@ -1,5 +1,7 @@
 # Home controls · implementation review
 
+[Open the verified #89 preview](https://cozy-home-b3df0--pr-89-hv8xz3j1.web.app/) on a phone in portrait. The channel is scheduled to expire on 2026-12-24 at 10:33 UTC. Check [the test steps](../../../docs/gameplay/room-art-handoff.md#physical-phone-review) before reviewing.
+
 ## Godot Web · [fa6539a](https://github.com/Creative-Capivara-Games/cozy-home/tree/fa6539ab287fdc62f3cdd3ab578a7084ba2f4252)
 
 [PR #89](https://github.com/Creative-Capivara-Games/cozy-home/pull/89) at 7703e96 produced the same local Web content checksum after the protected tests landed. [Independent Web CI](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50774640825) passed. The phone review remains open.
