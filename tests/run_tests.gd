@@ -55,6 +55,7 @@ func _run() -> void:
 			var domain := preload("res://tests/ch02_domain.gd").new()
 			await domain.run(_expect)
 			preload("res://tests/placement_contract.gd").new().run(_expect)
+			await preload("res://tests/home_grid.gd").new().run(_expect)
 			var activity := preload("res://tests/activity_integration.gd").new()
 			await activity.run(self, _expect)
 			await preload("res://tests/dialogue_contract.gd").new().run(self, _expect)
