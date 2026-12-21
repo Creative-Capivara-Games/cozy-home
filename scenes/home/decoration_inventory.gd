@@ -23,6 +23,7 @@ var _tile_width := 62.0
 func _ready() -> void:
 	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	_scroll.get_h_scroll_bar().value_changed.connect(_on_scroll)
+	_scroll.get_h_scroll_bar().changed.connect(queue_redraw)
 	_scroll.get_v_scroll_bar().value_changed.connect(_on_scroll)
 
 
@@ -169,5 +170,20 @@ func _draw_grip(grip: Button, item: ItemDefinition) -> void:
 			grip.draw_line(center - axis * 4, center + axis * 4, HomeSkin.PAPER, 2)
 
 
+func _draw() -> void:
+	if _landscape or _grips.size() <= VISIBLE_TILES:
+		return
+	# A non-interactive scroll indicator keeps the horizontal swipe discoverable.
+	var bar := _scroll.get_h_scroll_bar()
+	if bar.max_value <= bar.page:
+		return
+	var start := Vector2(size.x / 2 - 40, size.y + 10)
+	var length := 80.0 / bar.max_value
+	draw_line(start, start + Vector2(80, 0), Color("#e1bf8e"), 4)
+	var offset := start + Vector2(bar.value * length, 0)
+	draw_line(offset, offset + Vector2(bar.page * length, 0), HomeSkin.TEAL, 4)
+
+
 func _on_scroll(_value: float) -> void:
+	queue_redraw()
 	scrolled.emit()

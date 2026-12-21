@@ -54,6 +54,7 @@ func _ready() -> void:
 		HomeSkin.button(control, StyleBoxEmpty.new(), HomeSkin.box(Color("#f5d195"), 22))
 	settings.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	HomeSkin.action(settings, false, 25)
+	settings.add_theme_constant_override("icon_max_width", 24)
 	HomeSkin.action(edit, false, 25)
 	HomeSkin.action(return_item, false, 25)
 	HomeSkin.action(done, true)
