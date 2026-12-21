@@ -1,6 +1,6 @@
 # Vila do Ipê · Portrait living room plan and progress
 
-**Placement review** — The owner approved the revised 20 cm prototype. Use the [open floor, captures and audio diagnostic](https://github.com/Creative-Capivara-Games/cozy-home/tree/2eb6177f93d6f525edf97d9d28493ca4c0617d76/experiments/home/grid) at 2eb6177 on `study/surface-grids`. The prototype extends the visible floor independently of the live game and #89. Perspective strength remains under review after the owner reported little visible change.
+**Placement review** — The owner selected **20% perspective** and a **20 cm grid**. Use the [open floor, captures and audio diagnostic](https://github.com/Creative-Capivara-Games/cozy-home/tree/2eb6177f93d6f525edf97d9d28493ca4c0617d76/experiments/home/grid) at 2eb6177 on `study/surface-grids`. The prototype extends the visible floor independently of the live game and #89. The comparison controls are study-only. The next milestone is game integration with v1–v4 compatibility.
 
 **Status** — [#88](https://github.com/Creative-Capivara-Games/cozy-home/pull/88) landed at 7614324. The [live build](https://cozy-home-b3df0.web.app/build-info.json) matches 7614324 and passed all eight HTTPS checks. The new [Home controls](../../experiments/home/ui-review/README.md) are in [PR #89](https://github.com/Creative-Capivara-Games/cozy-home/pull/89) for [#41](https://github.com/Creative-Capivara-Games/cozy-home/issues/41). The [verified preview](https://cozy-home-b3df0--pr-89-hv8xz3j1.web.app/) awaits phone review and expires on 2026-12-24 at 10:33 UTC.
 
@@ -196,12 +196,22 @@ Measurements in projected CSS pixels from the native scene. All three fields exp
 | 37 · Extended floor | Study e69a2a0 has 672 floor cells and no baked rug. Local music probe found zero starved blocks during 120 moves. | Guide checkpoint 34. Listen on a phone, check the front corners and preserve old saves during integration. |
 | 38 · Open floor approved, perspective under review | Owner accepted e69a2a0. Guide checkpoint 35 explains depth scaling and the constant grid footprint. | The toggle works but the owner could barely see the change. Evaluate strength before integration. Preserve legacy placements and keep camera zoom independent. |
 | 39 · Perspective comparison | Study 2eb6177 exposes fixed scale, 10%, 20% and 30% while preserving each placement. 20% is the trial default. | Guide checkpoint 36. Compare growth during travel, especially at the back. Keep final strength and physical-device audio open. |
+| 40 · Perspective selected | The owner chose 20% after comparing the four modes at 2eb6177. Guide checkpoint 37. | Preserve the 28 × 24 floor, 20 cm wall and floor pitch, 10 cm supports and 1.08× foreground cap. Integrate without a strength selector. |
 
 ## Surface grids and depth study
 
 **Superseded comparison at checkpoint 35.** Try 10 cm placement with stronger guides every 20 cm. A regular empty floor fits six sofas with either pitch. At 10 cm it fits sixteen identical cabinets versus twelve at 20 cm because the coarser pitch consumes an extra 10 cm per row. These are hypothetical arrays. The furnished trial uses one of each item. A sofa grows 9.8% between its back and front limits with its world footprint unchanged. Check touch precision and the apparent scale against the room before adopting these settings.
 
-**Current direction.** Use 20 cm placement on wall and floor and 10 cm slots on supports. The owner approved the larger floor and rug removal. Keep the ceiling decorative. The isolated study extends the floor to y=247.4 and keeps 1× framing on tall phones. Retain the original 240 × 180 coordinate meaning for v1–v4. Treat production placement, save migration and #89 integration as remaining work. Test sustained music playback under drag load as well as visual performance.
+**Current direction.** Apply the approved 20% sofa growth over its full travel. Use 20 cm placement on wall and floor and 10 cm slots on supports. The owner approved the larger floor and rug removal. Keep the ceiling decorative. The isolated study extends the floor to y=247.4 and keeps 1× framing on tall phones. Retain the original 240 × 180 coordinate meaning for v1–v4. Treat production placement, save migration and #89 integration as remaining work. Test sustained music playback under drag load as well as visual performance.
+
+### Integration sequence
+
+1. Start from the current main. Check the status of #89 before touching the Home controls. Reuse the shared tray and gestures when available. Keep the study toolbar isolated.
+2. Cover old saves and new placements in the protected test change. Loading, previewing and canceling must preserve v1–v4 positions. Verify old and expanded floor bounds, both front corners, support transfers, undo, reload and revision conflicts. Any persistent format change needs a separate decision.
+3. Use the same grid and projection for placement, drawing, contact shadows and touch targets. Validate the game against the protected tests, including mobile rotation and rapid drags with music. Confirm actual phone audio and edge reach. Keep merge and hosting subject to separate authorization.
+
+### Earlier study notes
+
 
 - Distinguish physical occupancy, support contact, visual bounds and selection geometry. Give each surface its own local origin, cell spacing and reserved cells. Use a wall grid around trim and openings, a depth-aware floor grid, and smaller local divisions on the shelf and cabinet. Child items move with their support. Check vertical clearance and sibling spacing. The floor should reserve the parent footprint once.
 - Keep input continuous. For a selected item, derive the same candidate for highlighting, snapping, drop and commit. Exclude its prior occupancy during movement. Mark the footprint and exact conflicts with shape and color. Block an invalid release without a write. Make partially hidden objects accessible from the tray. Check reach at both lower corners and with the tray open.
