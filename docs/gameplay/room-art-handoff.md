@@ -1,6 +1,6 @@
 # Portrait room art · resume here
 
-**Placement review** — The isolated [study, captures and reproduction steps](https://github.com/Creative-Capivara-Games/cozy-home/tree/97bdf05de7d39dcd031aca3096570f90b4c8ae8f/experiments/home/grid) record the first approved prototype on `study/surface-grids` at 97bdf05. Review this separately from #89.
+**Placement review** — The owner selected 20 cm. Use the [open floor, captures and audio diagnostic](https://github.com/Creative-Capivara-Games/cozy-home/tree/e69a2a0ff846e5a8a854aa74601420a7aeefbe7f/experiments/home/grid) at e69a2a0 on `study/surface-grids`. The prototype extends the visible floor independently of the live game and #89. Next verify the last row and listen during fast drags on a phone.
 
 **Start from [main](https://github.com/Creative-Capivara-Games/cozy-home/tree/main).** The approved room landed at cc8f179. The protected tests for its new interface landed at 7614324. Continue UI work from [PR #89](https://github.com/Creative-Capivara-Games/cozy-home/pull/89) on `feat/home-controls-review`. See [the Web captures and original study](../../experiments/home/ui-review/README.md) on design/home-ui. The [#89 preview](https://cozy-home-b3df0--pr-89-hv8xz3j1.web.app/) passed HTTPS validation and awaits [phone review](#physical-phone-review). The owner authorized a public preview only. Keep #89 open for feedback. Read the latest checkpoint and [the plan](home-portrait-plan.md). Leave the old room branches and overlays retired. Preserve the approved composition, the 240 × 180 placement area, the movable shelf and cabinet, and save compatibility from v1 through v4.
 
@@ -26,7 +26,7 @@ node art/room/derive.mjs
 node .agents/skills/cozy-art-review/scripts/review.mjs
 ```
 
-Edit [portrait.svg](../../art/room/portrait.svg) in room coordinates. Inspect the entire furnished composition first. Keep the mask, architectural ink, ceiling, floor and furnishing proof in their original group order. The top edge of the playable area is at pixel 880 in the 4× master. The principal rays from the boards converge at (120, 80). The window and light are on the left. The rug starts beyond the front limit of the playable floor. There is no cut in the image there.
+Edit [portrait.svg](../../art/room/portrait.svg) in room coordinates. Inspect the entire furnished composition first. Keep the mask, architectural ink, ceiling, floor and furnishing proof in their original group order. The top edge of the playable area is at pixel 880 in the 4× master. The principal rays from the boards converge at (120, 80). The window and light are on the left. The original release has a rug past the front edge. For the new placement system keep the boards continuous throughout the foreground. A rug belongs to future decoration. Use the revised master on the study branch.
 
 After an intentional change, run `node art/room/derive.mjs --write`. Inspect the diff before recording any changed SHA-256 in [the manifest](../../assets/art/v02/manifest.json). Keep the two default fill colors in RoomDefinition aligned with the master. Do not paint over the neutral wall mask or bake a furnishing into an architectural layer. The ceiling sheet starts at −220, the wall at 0, and the floor at 127. The 3× menu crop includes the proof. The runtime supplies furniture from the session.
 
@@ -70,14 +70,14 @@ git diff --exit-code HEAD -- tests
 
 | Check | Expected result | Observation |
 | --- | --- | --- |
-| Open Home at 1×. Open Decorar, tap Pronto, then Ver sala and Voltar. | The window and shelf stay in view. Browser chrome and safe areas leave all actions reachable. The boards continue into the rug without a break. | Pending |
-| Place a sofa near the front limit and try dropping it well onto the rug. | The last legal placement is reachable. A distant invalid drop leaves the sofa at its saved point. | Pending |
+| Open Home at 1×. Open Decorar, tap Pronto, then Ver sala and Voltar. | The window and shelf stay in view. Browser chrome and safe areas leave all actions reachable. The boards continue into the foreground without a break. | Pending |
+| Place a sofa near the front limit and try dropping it outside the playable floor. | The last legal placement is reachable. A distant invalid drop leaves the sofa at its saved point. | Pending |
 | Place Armário, transfer the plant from the shelf, then move the cabinet. | The plant follows the top. The floor shadow follows the feet. Reload restores the same arrangement. | Pending |
 | Store the occupied cabinet. Cancel first, then use Guardar tudo and Desfazer. | Cancel preserves the group. Confirmation returns both pieces once. Undo restores the occupied cabinet. | Pending |
 | Pinch, pan, switch to Ver sala and return. Rotate during a drag. | The controls stay fixed, overview fits, editing restores zoom and the interrupted drag does not commit. | Pending |
 | In Decorar → Cores, preview and cancel a wall color, then apply and reload. | Only the confirmed color persists. Window, trim, ceiling, floor and furniture keep their colors. | Pending |
 
-Check thumb reach on the outer buttons, view of the rug and clearance above the bottom system gesture. Swipe a tray containing more than five items, then drag one up to the room. Verify that scrolling and placing never trigger one another.
+Check thumb reach on the outer buttons, view of the last row and clearance above the bottom system gesture. Swipe a tray containing more than five items, then drag one up to the room. Verify that scrolling and placing never trigger one another.
 
 For any failure, record the step, expected and observed behavior, screenshot and reproducibility. Keep the physical assessment separate from the automated results and the approved illustration.
 
@@ -190,3 +190,10 @@ For any failure, record the step, expected and observed behavior, screenshot and
     - On a phone compare precision at 1×, visibility under a finger, front corner reach, floorboard alignment, overlap and support movement. Record the preferred pitch, guide density and depth strength before changing runtime geometry. Leave persistence and v1–v4 migration decisions pending.
 
 33. **Owner feedback on 97bdf05.** The owner approved the placement prototype and selected the 20 cm grid. Remove the baked rug and put the newly visible boards to use. Preserve the option of a future movable rug. The owner heard music stutters while moving objects, particularly in the 10 cm comparison. Keep 10 cm subdivisions only for small support surfaces. Measure audio starvation during sustained drags, reduce repeated work and check the front edge at phone size. This supersedes the 10 cm recommendation and the old decorative-only foreground constraint. Keep the shipping coordinate and save contracts unchanged during this refinement.
+
+34. **Open foreground and music check.** Runtime assets and study changes are at ff87eb3. Captures and the reproducible audio diagnostic are at e69a2a0. The approved 20 cm floor now has 28 × 24 cells, up from 28 × 10. The study frames 240 × 254 and projects the extended floor through y=247.4. The catalog and existing 240 × 180 save mapping are untouched. Both supports retain their 10 cm slots. The sofa has 350 valid origins in the furnished example and grows 9.9% over its full travel.
+
+    - Removed only the rug group from the furnished master. Verified the continuous boards and derived floor and menu outputs. The art review checked 26 SVGs. The revised master and floor remain marked draft for review. Future rugs are separate decoration. Keep the ceiling decorative.
+    - Retain the architecture and grid between pointer moves. Refresh cell feedback when the snapped target changes. The Web music setting requests 150 ms of buffering. Godot selected a 16,384-sample stereo output buffer at 44.1 kHz here. Leave the original loop, SFX backend and lifecycle intact. The previous local diagnostic counted 432 starved blocks at 20 cm and 1,270 at 10 cm over 120 moves each. The updated study had zero in three local runs including the committed diagnostic with nonzero samples. Browser emulation cannot certify phone sound or frame rate.
+    - Local validation passed. The study exercised 11,942 geometry and input checks and Chromium touch and mouse interactions, including placement on the last row and undo at 320 × 568. The separate game export passed 1,160 native checks and the 14 camera and export scenarios on desktop and mobile with the packaged local artifact and Portuguese OCR data. No CI or Hosting release for this study. No changes to #89.
+    - Offline ZIP SHA-256 `5911d864c3bf6a05b291b1cf00eeabc6ce49050572104495ccb1690a13c3b5cb`. Packed HTML SHA-256 `7041d92359d69bd234405da85e38506faf97859f9bfa0841da9aed3bdfd6bb6c`. Rebuild from the linked README if the workspace changes. Check rapid dragging, music pause and resume, small supports and front corners on the target phone. Review legacy position mapping and integrated controls separately before changing persistence.
