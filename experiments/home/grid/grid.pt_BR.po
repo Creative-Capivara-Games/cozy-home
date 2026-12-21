@@ -1,0 +1,52 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: pt_BR\n"
+
+msgid "GRID_DEPTH"
+msgstr "Perspectiva"
+
+msgid "GRID_FLAT"
+msgstr "Escala fixa"
+
+msgid "GRID_FREE"
+msgstr "Encaixe livre"
+
+msgid "GRID_WINDOW"
+msgstr "A janela precisa ficar livre"
+
+msgid "GRID_TRIM"
+msgstr "Sem altura para o objeto"
+
+msgid "GRID_OUTSIDE"
+msgstr "Fora da área de apoio"
+
+msgid "GRID_CONFLICT"
+msgstr "Espaço ocupado · %s"
+
+msgid "GRID_HELP"
+msgstr "Arraste um objeto ou escolha abaixo"
+
+msgid "GRID_UNIT"
+msgstr "%d cm"
+
+msgid "GRID_FLOOR"
+msgstr "Piso"
+
+msgid "GRID_WALL"
+msgstr "Parede"
+
+msgid "GRID_SHELF"
+msgstr "Prateleira"
+
+msgid "GRID_CABINET"
+msgstr "Tampo"
+
+msgid "GRID_HINT"
+msgstr "Toque no destino ou arraste"
+
+msgid "GRID_DONE"
+msgstr "Pronto"
+
+msgid "GRID_STUDY"
+msgstr "Decorar a sala"
