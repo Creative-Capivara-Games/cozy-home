@@ -1,6 +1,6 @@
 # Vila do Ipê · Portrait living room plan and progress
 
-**Status** — [#88](https://github.com/Creative-Capivara-Games/cozy-home/pull/88) landed at 7614324. The [live build](https://cozy-home-b3df0.web.app/build-info.json) matches 7614324 and passed all eight HTTPS checks. The new [Home controls](../../experiments/home/ui-review/README.md) are in [draft #89](https://github.com/Creative-Capivara-Games/cozy-home/pull/89) for [#41](https://github.com/Creative-Capivara-Games/cozy-home/issues/41).
+**Status** — [#88](https://github.com/Creative-Capivara-Games/cozy-home/pull/88) landed at 7614324. The [live build](https://cozy-home-b3df0.web.app/build-info.json) matches 7614324 and passed all eight HTTPS checks. The new [Home controls](../../experiments/home/ui-review/README.md) are in [PR #89](https://github.com/Creative-Capivara-Games/cozy-home/pull/89) for [#41](https://github.com/Creative-Capivara-Games/cozy-home/issues/41).
 
 ## Resume here
 
@@ -120,7 +120,8 @@ Measurements in projected CSS pixels from the native scene. All three fields exp
 - [x] Implement the approved controls and check interactions in Godot and Web.
 - [x] Merge the authorized protected tests in #88 and open #89 on the updated baseline.
 - [x] Verify main deployment and the independent Web checks for #89.
-- [ ] Obtain explicit owner approval before a public #89 preview. Keep merge approval separate.
+- [x] Obtain owner authorization for the public #89 preview.
+- [ ] Verify the #89 preview against the fresh CI artifact and HTTPS checks.
 - [ ] Check thumb reach, rug clearance and tray navigation on a physical phone.
 
 - [x] Confirm the published commit, current direction, issue scope, projection and placement model.
@@ -184,3 +185,4 @@ Measurements in projected CSS pixels from the native scene. All three fields exp
 | 28 · Protected coverage integrated | Owner authorized #88 and automatic main deployment. Main 7614324 matches the tested tree. [Draft #89](https://github.com/Creative-Capivara-Games/cozy-home/pull/89) at 7703e96 passed local native checks and export. Both CI builds passed. | See guide checkpoint 25. Verify main HTTPS and the draft checks separately. Keep #89 in draft. |
 | 29 · Production verified | [Main CI](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50774420732) passed. [Hosting](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50776137883) published 7614324. All eight HTTPS checks passed. | See guide checkpoint 26. The old #86 preview still served 9f4ff72. |
 | 30 · UI draft verified | [#89 CI](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50774640825) passed 1,237 native checks, 35 desktop and 50 mobile scenarios, and the release gate. Hosting skipped publication. | Guide checkpoint 27. Keep #89 in draft pending preview authorization. The phone check and merge need separate review. |
+| 31 · Public preview authorized | The owner authorized a preview for #89 at 7703e96. Marked ready for review. [Web CI](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50779159465) started. | Guide checkpoint 28. Verify the PR channel, then review on a phone. No merge authorization. |
