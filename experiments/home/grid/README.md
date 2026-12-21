@@ -1,16 +1,16 @@
 # Surface grid and depth study · #41
 
-Isolated Godot scene based on main `7614324`. It uses the room art and catalog with seven objects already placed, a comparison toolbar and an in-memory layout. The scene never opens a player save. The shipping scene and Firebase configuration are unchanged. The separate controls review in #89 is independent.
+Isolated Godot scene based on main `7614324`. It uses the room art and catalog with seven objects already placed, a comparison toolbar and an in-memory layout. The scene never opens a player save. The branch also updates the common floor artwork and Web audio setting. The shipping scene entry point and Firebase configuration are unchanged. The separate controls review in #89 is independent.
 
 ## Try it in portrait
 
 Select an item below and tap its destination or drag the item in the room. Look for the outlined footprint, check mark, hatched cells and crosses. Try the poster over the window, the sofa against the cabinet and the plant next to the figure on the shelf. Move the support and check both objects. **Pronto** clears selection. **Desfazer** reverts the last move. Drag empty space to pan, pinch or use +/− to zoom.
 
-The top buttons show the current settings. Each cell size retains its own layout and undo history until reload. Toggle **Perspectiva** / **Escala fixa** on the same layout to compare scale without moving anything. Check the front corners, the alignment with the floorboards and how easily a finger can select one row at default zoom.
+**Perspectiva** and **Escala fixa** show the same arrangement. Check the front corners, plank alignment and the last row above the tray at 1×. The owner chose 20 cm for the floor and wall after the [two-pitch comparison](https://github.com/Creative-Capivara-Games/cozy-home/tree/97bdf05/experiments/home/grid). The 10 cm comparison layout is retired. A future rug would be a separate decoration.
 
-| 20 cm | 10 cm | Narrow viewport |
+| Open boards | Sofa at the front | Narrow viewport |
 | --- | --- | --- |
-| ![Sofa footprint at 20 cm](proofs/grid-sofa.png) | ![Sofa footprint at 10 cm](proofs/grid-fine.png) | ![Touch selection, 320 × 568](proofs/grid-compact.png) |
+| ![Room at 1×](proofs/grid-start.png) | ![20 cm floor grid](proofs/grid-sofa.png) | ![Last row at 320 × 568](proofs/grid-small-front.png) |
 
 | Window reserved | Floor conflict | Shared shelf |
 | --- | --- | --- |
@@ -22,24 +22,24 @@ The top buttons show the current settings. Each cell size retains its own layout
 
 ## Measurements
 
-The 240 × 180 room keeps an inset floor from y=131 to 179.5. Its 5.6 × 2.0 m contact grid has 28 × 10 or 56 × 20 cells. The wall has 30 × 12 or 60 × 24 cells before reserved areas. Shelf and cabinet each carry a local row of eleven 10 cm slots in both modes. The pot takes six slots and the figure five. The ceiling and rug remain scenery. Dimensions are study assumptions.
+The legacy room resource and persisted coordinates still use 240 × 180. Only the study camera frames 240 × 254. Its 5.6 × 4.8 m contact grid runs from y=131 to 247.4. The 28 × 24 floor has 672 cells, up from 280. The wall has 30 × 12 cells before exclusions. Shelf and cabinet each retain a local row of eleven 10 cm slots. The pot takes six and the figure five. The ceiling remains scenery.
 
-Each entry counts valid origins / origins that fit inside the grid for a single move from the same furnished layout. The moving object's previous position is free. Every valid origin was reachable by targeting its projected anchor. A finger may still have trouble hitting a small target.
+Each entry counts valid origins / in-bounds origins for one move from the same furnished layout. The moving object's previous position is free. Every valid origin was reachable by targeting its projected anchor. The figures measure placement choices for one object at a time.
 
-| Object and surface | 20 cm | 10 cm |
+| Floor item | Original 20 cm study | Extended 20 cm study |
 | --- | ---: | ---: |
-| Sofa on floor | 70/140 | 231/507 |
-| Lamp on floor | 147/234 | 494/867 |
-| Cabinet on floor | 74/176 | 276/688 |
-| Plant on floor | 149/243 | 479/901 |
-| Shelf on wall | 105/264 | 377/1008 |
-| Poster on wall | 87/216 | 283/795 |
-| Plant on shelf / cabinet | 1/6 and 6/6 | 1/6 and 6/6 |
-| Figure on shelf / cabinet | 7/7 and 1/7 | 7/7 and 1/7 |
+| Sofa | 70/140 | 350/420 |
+| Lamp | 147/234 | 511/598 |
+| Cabinet | 74/176 | 382/484 |
+| Plant | 149/243 | 527/621 |
 
-A finer grid gives more possible origins even when capacity stays constant. As a separate check, a regular array of identical unrotated sofas on an empty floor fits 3 × 2 in either mode. Cabinet depth rounds from 50 to 60 cm on the coarse grid, reducing theoretical capacity from 4 × 4 to 4 × 3. Try **10 cm placement with stronger guides every 20 cm** during phone review.
+The projected front contact drives the scale of each floor group. Reference depth and slope follow total floor depth, limiting sofa growth to 9.9% over its full travel. Input uses the inverse projection. Zoom remains independent.
 
-The front contact row drives magnification, with row 9 at 1× and a slope of 0.0075 per 10 cm. The sofa grows 9.8% between its backmost and frontmost positions. Its footprint stays 1.8 × 0.8 m. Items on a support inherit its scale. Input uses the inverse projection. Camera zoom is independent.
+## Music while dragging
+
+The original Web stream ran short during repeated moves, especially at the finer pitch. The backdrop now retains grid lines and occupancy shading between moves. Moving within a snapped cell reuses its feedback. The Web output latency request is 150 ms, up from the engine default of 50 ms. This gives the continuous music more time to survive a long frame. Effects still use the Web sample backend. Listen for delayed pause, resume or feedback on actual devices.
+
+The local diagnostic counts output blocks the pinned Godot worklet could not supply. It observes the packed file in a temporary Chromium context and checks for nonzero samples. It does not change the file. Use the Playwright version from the repository and run independently of other browser jobs. The measured count is specific to the browser and host. Check speaker output on a physical phone as well.
 
 ## Reproduce from the repository root
 
@@ -51,6 +51,7 @@ Use Linux, the pinned Godot editor and Web templates, and Node.js. Use a fresh o
 .tools/godot/godot --path . --resolution 390x844 res://experiments/home/grid/study.tscn
 web_dir="$(experiments/home/grid/export_local.sh)"
 node experiments/home/grid/pack.mjs "$web_dir" build/grid-study.html
+node experiments/home/grid/profile_audio.mjs build/grid-study.html
 ```
 
 The script changes the entry scene in a disposable snapshot under build. Open the packed file locally in a recent Chromium browser with WebGL 2 and DecompressionStream support. Captures use Chromium with emulated touch. Physical-phone review, final dimensions, live controls and legacy save behavior remain separate checks before integration.
