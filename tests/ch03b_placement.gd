@@ -205,27 +205,44 @@ func _empty_inventory(tree: SceneTree, expect: Callable) -> void:
 	await _frames(tree)
 	var tray: Control = home.get_node("%Inventory")
 	var slots: Control = home.get_node("%Slots")
-	var control: Control = tray.get_node("Empty")
+	var dock := GEOMETRY_FIXTURE.has_dock()
+	var control: Control = tray.get_node_or_null("Empty")
 	var room: Control = home.get_node("%Room")
-	var lamp_name: Button = slots.get_child(0).get_child(1)
-	lamp_name.pressed.emit()
+	var lamp_name := GEOMETRY_FIXTURE.item_button(slots.get_child(0))
+	if dock:
+		home.get_node("%InventoryButton").button_pressed = true
+		await _frames(tree)
+		_click(home, lamp_name.get_global_rect().get_center(), true)
+	else:
+		lamp_name.pressed.emit()
 	await _frames(tree)
 	_click(home, room.canvas_point(Vector2(120, 149)), false)
 	await _frames(tree)
-	expect.call(session.snapshot().placements.size() == 3 and slots.get_child_count() == 0 and control.visible
-			and tray.size.y <= 76.0 and not tray.covers(home.size / 2.0),
-			"Placing the last movable object displays a compact empty tray instead of covering the room")
+	var compact := slots.get_child_count() == 3 if dock else slots.get_child_count() == 0 and control.visible
+	expect.call(session.snapshot().placements.size() == 3 and GEOMETRY_FIXTURE.stored_keys(home).is_empty()
+			and compact and tray.size.y <= 76.0 and not tray.covers(home.size / 2.0),
+			"Placing the last movable object leaves the room clear and no items in storage")
 	var reloaded := GameSession.new(CATALOG, SaveRepository.new(CATALOG, directory))
 	await reloaded.continue_game()
 	home.present(CATALOG, reloaded)
 	GEOMETRY_FIXTURE.at_historical_scale(home)
 	await _frames(tree)
-	expect.call(control.visible and tray.size.y <= 76.0 and not tray.covers(home.size / 2.0),
-			"Reloading keeps the empty tray compact in portrait")
+	if dock:
+		home.get_node("%InventoryButton").button_pressed = true
+		await _frames(tree)
+	compact = tray.visible and slots.get_child_count() == 3 if dock else control.visible
+	expect.call(compact and GEOMETRY_FIXTURE.stored_keys(home).is_empty()
+			and tray.size.y <= 76.0 and not tray.covers(home.size / 2.0),
+			"Reloading keeps the tray compact in portrait when all furniture is in the room")
 	home.get_parent().size = Vector2(844, 390)
 	await _frames(tree)
-	expect.call(control.visible and tray.size.y <= 164.0 and not tray.covers(home.size / 2.0),
-			"Rotation keeps the empty tray compact in landscape")
+	if dock:
+		compact = tray.visible and slots.get_child_count() == 3 and tray.size.x <= 70.0 \
+				and not tray.get_global_rect().intersects(room.image_rect())
+	else:
+		compact = control.visible and tray.size.y <= 164.0
+	expect.call(compact and not tray.covers(home.size / 2.0),
+			"Rotation keeps the tray compact in landscape when all furniture is in the room")
 	if reloaded.has_method("return_item"):
 		_click(home, room.canvas_point(Vector2(120, 133)), true)
 		await _frames(tree)
@@ -233,10 +250,11 @@ func _empty_inventory(tree: SceneTree, expect: Callable) -> void:
 		expect.call(store.is_visible_in_tree(), "Selecting a placed item offers an explicit inventory-return action")
 		store.pressed.emit()
 		await _frames(tree)
-		expect.call(not control.visible and slots.get_child_count() == 1
-				and slots.get_child(0).get_child(1).text == "ITEM_FLOOR_LAMP"
+		expect.call((dock or not control.visible) and slots.get_child_count() == (3 if dock else 1)
+				and GEOMETRY_FIXTURE.stored_keys(home) == ["ITEM_FLOOR_LAMP"]
+				and GEOMETRY_FIXTURE.item_key(slots.get_child(0)) == "ITEM_FLOOR_LAMP"
 				and reloaded.snapshot().placements.size() == 2,
-				"Returning one item replaces the empty notice with exactly one inventory entry")
+				"Returning one item puts exactly one object in storage at the start of the tray")
 	home.get_parent().queue_free()
 	await _frames(tree)
 
@@ -344,10 +362,13 @@ func _gestures(tree: SceneTree, expect: Callable) -> void:
 	hud.set_status("DECOR_INVALID")
 	await _frames(tree)
 	var panel: Control = hud.get_node("Feedback")
-	panel.position = room.canvas_point(Vector2(119, 80))
 	start = room.canvas_point(Vector2(141, 77))
 	mouse_target = room.canvas_point(Vector2(118, 77))
 	_press(home, start, true, false)
+	# The dock retracts on pickup. Move the obstruction into the resulting
+	# layout so the snap test exercises a genuinely covered destination.
+	_move(home, start - Vector2(12, 0), false)
+	panel.position = room.canvas_point(Vector2(119, 80))
 	_move(home, mouse_target, false)
 	expect.call(home._stage_is_open_at(mouse_target) and home._anchor_is_open(Vector2(118, 84))
 			and not home._anchor_is_open(Vector2(120, 84)) and room.preview != null
@@ -436,6 +457,8 @@ func _adaptive_matrix(tree: SceneTree, expect: Callable) -> void:
 			var surface := CATALOG.room.find_surface(pair[1])
 			home.present(CATALOG, session)
 			GEOMETRY_FIXTURE.at_historical_scale(home)
+			if GEOMETRY_FIXTURE.has_dock():
+				home.get_node("%InventoryButton").button_pressed = true
 			var only_item: Array[ItemDefinition] = [item]
 			inventory.show_items(only_item)
 			await _frames(tree)
@@ -594,8 +617,9 @@ func _adaptive_reposition(tree: SceneTree, expect: Callable) -> void:
 	for x: float in [118.0, 120.0]:
 		hud.set_status("X")
 		await _frames(tree)
-		panel.position = room.canvas_point(Vector2(119, 83.5))
 		_press(home, figure_source, true, true)
+		_move(home, figure_source - Vector2(12, 0), true)
+		panel.position = room.canvas_point(Vector2(119, 83.5))
 		var target := _seek_touch(home, room, Vector2(x, 84), Vector2(0, 7))
 		expect.call(home._stage_is_open_at(target) and not home._anchor_is_open(Vector2(120, 84))
 				and home._anchor_is_open(Vector2(x, 84)) == (x < 120.0)

@@ -60,3 +60,36 @@ static func at_historical_scale(home: Control) -> void:
 		return
 	var room: Variant = home.get_node("%Room")
 	room.zoom_at(1.0 / room.camera.zoom, room.get_global_rect().get_center())
+
+
+# Both contracts run during the protected-test rollout. On the new HUD a
+# single illustrated card replaces the separate drag grip and name button.
+static func has_dock() -> bool:
+	return ResourceLoader.exists("res://assets/ui/home/decorate.svg")
+
+
+static func item_button(row: Node) -> Button:
+	return row.get_child(0 if has_dock() else 1) as Button
+
+
+static func item_key(row: Node) -> String:
+	var button := item_button(row)
+	return button.tooltip_text if has_dock() else button.text
+
+
+# A mounted item remains selectable after all stored items in the new tray.
+# Keep the existing assertions about the exact set of unplaced items.
+static func stored_keys(home: Control) -> Array[String]:
+	var keys: Array[String] = []
+	var inventory: Control = home.get_node("%Inventory")
+	var catalog: ContentCatalog = home.get_node("%Room").catalog
+	var placed := {}
+	if has_dock():
+		for item: ItemDefinition in catalog.items:
+			if inventory.call("is_placed", item):
+				placed[String(item.name_key)] = true
+	for row in home.get_node("%Slots").get_children():
+		var key := item_key(row)
+		if not placed.has(key):
+			keys.append(key)
+	return keys

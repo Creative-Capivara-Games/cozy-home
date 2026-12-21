@@ -42,6 +42,10 @@ func _run() -> void:
 		home.call("present", CATALOG, session)
 		await process_frame
 		await process_frame
+		if preload("res://tests/room_geometry_fixture.gd").has_dock():
+			home.get_node("%InventoryButton").button_pressed = true
+			await process_frame
+			await process_frame
 		_measure(home, screen, "open")
 		home.get_node("%InventoryButton").button_pressed = false
 		await process_frame
@@ -85,11 +89,10 @@ func _measure(home: Control, screen: Vector2, mode: String) -> void:
 	var shelf_rect := _project(room, shelf)
 	var regions := anchor_regions.duplicate()
 	regions.append_array([window_rect, shelf_rect, projected_room])
-	var header := home.get_node("HUD/Header") as Control
-	for node in header.get_children():
-		if node is Control and node.is_visible_in_tree():
-			regions.append(node.get_global_rect())
-	for path: NodePath in ["HUD/Feedback", "HUD/EditRoom", "HUD/ReturnItem", "Inventory"]:
+	for action: Button in home.get_node("HUD").find_children("*", "Button", true, false):
+		if action.is_visible_in_tree():
+			regions.append(action.get_global_rect())
+	for path: NodePath in ["HUD/Feedback", "Inventory"]:
 		var overlay := home.get_node(path) as Control
 		if overlay.is_visible_in_tree():
 			regions.append(overlay.get_global_rect())

@@ -1,4 +1,4 @@
-import { gameArea, portrait } from './portrait-fixture.mjs';
+import { gameArea, homeDock, portrait } from './portrait-fixture.mjs';
 import { portraitSprites, portraitTextures } from './portrait-art.mjs';
 import { existsSync } from 'node:fs';
 import { expect } from '@playwright/test';
@@ -104,7 +104,10 @@ function artScales(frame, size, inventory, zoom) {
   const area = gameArea(frame);
   const room = (portrait ? area.width / 960 : Math.min(frame.width / 480, frame.height / 360)) * zoom;
   const ui = portrait ? Math.min(area.width / 360, area.height / 640) : Math.min(area.width, area.height) / 360;
-  const grip = ui * Math.min(32 / size[0], 34 / size[1]);
+  const trayWidth = Math.min(448, area.width / ui);
+  const tileWidth = Math.floor((trayWidth - 18) / 5) - 6;
+  const grip = ui * (homeDock ? Math.min((tileWidth - 12) / size[0], 48 / size[1])
+    : Math.min(32 / size[0], 34 / size[1]));
   // Small objects like the lake figure are larger in the tray than in
   // the room. Carry the role explicitly instead of comparing scale factors.
   const projections = [{ scale: room, tray: false }, { scale: grip, tray: true }];
@@ -124,8 +127,8 @@ function locateSprite(frame, id, area, inventory, zoom = 1) {
         if (pixel(frame, x, y) !== wanted) continue;
         if (portrait) {
           if (x < game.x || x >= game.x + game.width) continue;
-          const inTray = y > game.height - 86 * game.width / 360;
-          if (inventory === undefined && tray !== inTray) continue;
+          const inTray = y > game.height - (homeDock ? 95 : 86) * game.width / 360;
+          if ((inventory === undefined || tray) && tray !== inTray) continue;
           // The curtain and figurine share the lagoon paint. Only the shelf
           // can support a placed figurine. The shelf trim shares wall colors.
           if (!inTray && (id === 'figure' || id === 'shelf')
@@ -175,7 +178,7 @@ function currentRoomImage(frame) {
     if (continuousRoom) {
       // Sample solid paint away from the cornice grain and the board highlight at x=220.
       if (pixelAt(80, -30) !== 0xb1c8b1 || pixelAt(80, -7) !== 0xaf6740
-          || pixelAt(231, 182) !== 0xeaaa70) return null;
+          || pixelAt(231, homeDock ? 181 : 182) !== 0xeaaa70) return null;
     } else {
       const paper = [0xe9efdb, 0xfff9e6, 0xc8dcbf, 0xd4debd, 0xffcc61];
       if (!paper.includes(pixel(frame, game.x + 6, Math.round(top * 0.75)))) return null;
@@ -228,8 +231,18 @@ function colorBounds(frame, value) {
 
 function artProbe(frame, key) {
   if (key === '@stage') return currentRoomImage(frame);
-  if (key.startsWith('@')) return locateSprite(frame, key.slice(1),
-    { x: 0, y: 0, width: frame.width, height: frame.height });
+  if (key.startsWith('@')) {
+    const area = { x: 0, y: 0, width: frame.width, height: frame.height };
+    // The dock repeats placed pieces as thumbnails. Disambiguate their
+    // projection and location when the scenario requires a particular role.
+    const [id, role] = key.slice(1).split(':');
+    if (role === 'room') {
+      const game = gameArea(frame);
+      area.height -= Math.round(95 * Math.min(game.width / 360, game.height / 640));
+    }
+    if (role) return locateSprite(frame, id, area, role === 'tray');
+    return locateSprite(frame, id, area);
+  }
   return colorBounds(frame, key);
 }
 

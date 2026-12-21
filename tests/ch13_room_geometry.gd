@@ -213,7 +213,7 @@ func _check_support_save(tree: SceneTree, session: Variant, directory: String, r
 			and stored.placements.is_empty() and stored.owned_item_ids == original.owned_item_ids
 			and stored.revision == moved.revision + 1 and _slots(directory)[1] == slots[0]
 			and room.catalog.room.find_surface(&"shelf") == null
-			and home.get_node("%Slots").get_child_count() == 4 + int(CATALOG.find_item(&"cabinet") != null), "confirmed group returns to inventory once")
+			and FIXTURE.stored_keys(home).size() == 4 + int(CATALOG.find_item(&"cabinet") != null), "confirmed group returns to inventory once")
 	var bad := stored.duplicate(true)
 	bad.placements = moved.placements
 	_check(SaveState.decode(bad, CATALOG) == null, "stored shelf cannot have floating decorations")
@@ -302,6 +302,9 @@ func _check_cabinet(tree: SceneTree) -> void:
 	await _frames(tree)
 	var room: Variant = home.get_node("%Room")
 	var slots: Control = home.get_node("%Slots")
+	if FIXTURE.has_dock():
+		_check(slots.get_child_count() == 5 and FIXTURE.item_key(slots.get_child(4)) == "ITEM_FIXED_SHELF",
+				"mounted shelf follows all four available objects")
 	var floor_area := CATALOG.room.find_surface(&"floor")
 	var wall := CATALOG.room.find_surface(&"wall")
 	var pivot := Vector2(172, 152)
@@ -311,7 +314,7 @@ func _check_cabinet(tree: SceneTree) -> void:
 	# the next pointer event while its hidden container is being laid out.
 	var preview: Variant = home._resolve_target(room.canvas_point(pivot))
 	home.cancel_interaction()
-	_check(slots.get_child_count() == 4 and preview.is_valid()
+	_check(FIXTURE.stored_keys(home).size() == 4 and preview.is_valid()
 			and room.catalog.room.find_surface(&"cabinet_top") == null
 			and await session.place_item(&"plant", &"cabinet_top", Vector2(0.5, 0.5)) == ERR_INVALID_PARAMETER
 			and await session.place_item(&"cabinet", &"wall", Vector2(0.5, 0.5)) == ERR_INVALID_PARAMETER
@@ -325,7 +328,8 @@ func _check_cabinet(tree: SceneTree) -> void:
 	var mounted: Dictionary = session.snapshot()
 	_check(mounted.schema_version == 4 and mounted.owned_item_ids.count(&"cabinet") == 1
 			and mounted.revision == seed.revision + 1 and _slots(directory)[1] == raw
-			and slots.get_child_count() == 3 and room.find_item(Vector2(172, 136)) == cabinet,
+			and FIXTURE.stored_keys(home) == ["ITEM_SOFA", "ITEM_PLANT", "ITEM_FLOOR_LAMP"]
+			and room.find_item(Vector2(172, 136)) == cabinet,
 			"first cabinet placement grants exactly one piece and keeps the v3 backup")
 	_check(await session.place_item(&"plant", &"shelf", Vector2(0.25, 0.5)) == OK, "place on the mounted shelf")
 	home.present(CATALOG, session)
@@ -381,7 +385,7 @@ func _check_cabinet(tree: SceneTree) -> void:
 	_check(await session.start_new_game(session.replacement_token()) == OK, "start fresh with cabinet available")
 	home.present(CATALOG, session)
 	await _frames(tree)
-	_check(slots.get_child_count() == 4 and room.catalog.room.find_surface(&"cabinet_top") == null
+	_check(FIXTURE.stored_keys(home).size() == 4 and room.catalog.room.find_surface(&"cabinet_top") == null
 			and session.snapshot().schema_version == 4, "reset retains backup version and restores the stored cabinet")
 	host.queue_free()
 	await _frames(tree)
@@ -457,11 +461,8 @@ func _check_legacy(tree: SceneTree) -> void:
 		home.present(CATALOG, session)
 		await _frames(tree)
 		var room: Variant = home.get_node("%Room")
-		var slots: Control = home.get_node("%Slots")
 		var saved := session.snapshot()
-		var available: Array[String] = []
-		for slot in slots.get_children():
-			available.append(slot.get_child(1).text)
+		var available := FIXTURE.stored_keys(home)
 		var expected := ["ITEM_SOFA", "ITEM_PLANT"]
 		if CATALOG.find_item(&"cabinet") != null:
 			expected.append("ITEM_CABINET")
@@ -520,6 +521,19 @@ func _check_legacy(tree: SceneTree) -> void:
 		await _frames(tree)
 
 
+func _check_actions(home: Control, paths: Array, scale_factor: float, context: String) -> void:
+	var targets: Array[Rect2] = []
+	for path: String in paths:
+		var action := home.get_node(path) as Button
+		var rect := action.get_global_rect()
+		var clear := action.is_visible_in_tree() and home.get_global_rect().encloses(rect)
+		for previous in targets:
+			clear = clear and not rect.intersects(previous)
+		_check(clear and minf(rect.size.x, rect.size.y) * scale_factor >= 44.0,
+				"%s has a visible, separate 44 px touch target %s" % [path, context])
+		targets.append(rect)
+
+
 func _check_camera_and_access(tree: SceneTree) -> void:
 	var directory := "user://ch13-camera"
 	DirAccess.make_dir_recursive_absolute(directory)
@@ -537,6 +551,11 @@ func _check_camera_and_access(tree: SceneTree) -> void:
 	var inventory: Button = home.get_node("%InventoryButton")
 	var nav: Button = home.get_node("%ToNeighborhood")
 	var tray: Control = home.get_node("%Inventory")
+	var dock := FIXTURE.has_dock()
+	if dock:
+		_check(not inventory.button_pressed and not tray.visible and not home.get_node("HUD/Zoom").visible
+				and not home.get_node("%Personalize").visible and not home.get_node("HUD/Feedback").visible,
+				"Home starts with contextual controls and passive feedback hidden")
 	for screen: Vector2 in VIEWPORTS:
 		host.size = screen * (360.0 / minf(screen.x, screen.y))
 		await _frames(tree)
@@ -561,6 +580,25 @@ func _check_camera_and_access(tree: SceneTree) -> void:
 			_check(edit_access[0] == edit_access[1] and edit_access[2][&"window"] == "9/9"
 					and edit_access[2][&"fixed_shelf"] == "9/9",
 					"initial portrait fit exposes all sampled anchors and both landmarks at %s" % screen)
+		if dock:
+			var scale_factor := minf(screen.x, screen.y) / 360.0
+			_check_actions(home, ["%ToNeighborhood", "%InventoryButton", "%RoomViewButton", "%SettingsButton"],
+					scale_factor, "at rest on %s" % screen)
+			if screen.x < screen.y:
+				_check(hud_rect.end.x <= inventory.position.x and inventory.get_rect().end.x <= view.position.x
+						and inventory.position.y > home.size.y / 2,
+						"Vila, Decorar and Ver sala are ordered at the bottom on %s" % screen)
+			inventory.button_pressed = true
+			await _frames(tree)
+			_check_actions(home, ["%Done", "%Personalize", "%FurnitureTab", "HUD/Zoom/ZoomIn", "HUD/Zoom/ZoomOut"],
+					scale_factor, "while decorating on %s" % screen)
+			_check(tray.is_visible_in_tree() and not nav.is_visible_in_tree() and room.image_rect() == initial
+					and session.snapshot() == original, "opening the drawer preserves framing and save at %s" % screen)
+			if screen in [Vector2(320, 568), Vector2(390, 844)]:
+				var exposed := _coverage(home, room)
+				_check(exposed[0] == exposed[1] and exposed[2][&"window"] == "9/9"
+						and exposed[2][&"fixed_shelf"] == "9/9",
+						"drawer leaves all sampled anchors and landmarks visible at %s" % screen)
 		inventory.button_pressed = false
 		await _frames(tree)
 		_check(room.image_rect() == initial and nav.get_global_rect() == hud_rect and not tray.visible,
@@ -635,8 +673,9 @@ func _check_camera_and_access(tree: SceneTree) -> void:
 		await _frames(tree)
 		_check(room.image_rect() == remembered and nav.get_global_rect() == hud_rect,
 				"edit restores the remembered camera and unchanged HUD at %s" % screen)
-		inventory.button_pressed = true
-		await _frames(tree)
+		if not dock:
+			inventory.button_pressed = true
+			await _frames(tree)
 	# Native input path for two contacts, cancel during orientation, and stale
 	# releases. An actual browser CDP test also covers pinch input and wheel.
 	host.size = Vector2(390, 844)
@@ -694,8 +733,11 @@ func _check_camera_and_access(tree: SceneTree) -> void:
 	# so a later release under an overlay cannot navigate or place.
 	room.zoom_at(1.8, room.get_global_rect().get_center())
 	var covered := nav.get_global_rect().get_center()
-	var open := covered + Vector2(0, 100)
+	var open := covered + Vector2(0, -100 if dock else 100)
 	var pan_before: Rect2 = room.image_rect()
+	if dock:
+		_check(home._stage_is_open_at(open) and not home._stage_is_open_at(covered),
+				"pan starts on stage and ends over the dock")
 	_press(home, open, true)
 	_move(home, covered)
 	_press(home, covered, false)
@@ -846,6 +888,10 @@ func _check_paint_panel(tree: SceneTree) -> void:
 	var panel: Variant = home.get_node("%Paint")
 	var open: Button = home.get_node("%Personalize")
 	var room: Variant = home.get_node("%Room")
+	if FIXTURE.has_dock():
+		home.get_node("%InventoryButton").button_pressed = true
+		await _frames(tree)
+		_check(open.is_visible_in_tree(), "color tab is reachable from the drawer")
 	open.pressed.emit()
 	await _frames(tree)
 	_check(panel.visible and host.get_global_rect().encloses(panel.get_global_rect()),

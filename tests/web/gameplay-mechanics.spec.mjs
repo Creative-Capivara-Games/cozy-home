@@ -1,10 +1,10 @@
-import { portrait, resumePortrait, playfield } from './portrait-fixture.mjs';
+import { homeDock, portrait, resumePortrait, playfield } from './portrait-fixture.mjs';
 import { getArtifactResource } from './artifact-probe.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
 import { PNG } from 'playwright-core/lib/utilsBundle';
 import { packedEntryScene } from '../../tools/hosting/entry-scene.mjs';
-import { decorationHudClip, tapOrClick } from './canvas-input.mjs';
+import { contextualClip, decorationHudClip, homeClip, returnLabel, storageLabel, tapOrClick, toggleTray, villageLabel } from './canvas-input.mjs';
 import { readSaveSlot, seedSaveSlots, starterItems } from './ch02-storage.mjs';
 import { test } from './canvas-frames.mjs';
 import { checkPackedMechanicsArt, hasAzulejo, hasMechanicsArt, mechanicsSpriteBounds, withMechanicsArt } from './mechanics-art-probes.mjs';
@@ -163,7 +163,10 @@ test('paint previews a wall swatch before committing and restoring it on reload'
   const errors = [];
   await start(page, errors);
   const initial = await newGame(page, visual, isMobile);
-  await action(page, visual, isMobile, 'Personalizar');
+  if (homeDock) {
+    await toggleTray(page, visual, isMobile, true);
+    await action(page, visual, isMobile, 'Cores', homeClip(page, 85, -145, 115, 44));
+  } else await action(page, visual, isMobile, 'Personalizar');
   const field = playfield(page);
   const depth = Math.ceil(186 * field.width / 360);
   const panel = { ...field, y: field.height - depth, height: depth };
@@ -192,6 +195,7 @@ mechanicsTest('room persists a valid mouse or touch drop across reload', async (
   const errors = [];
   await visual.step('Load the shell', () => start(page, errors));
   const current = await newGame(page, visual, isMobile);
+  if (homeDock) await toggleTray(page, visual, isMobile, true);
   const roomAndSofa = async name => {
     if (!roomFirst) return visual.bounds(name, [placeholderColors.roomFrame, renderedColors.sofa]);
     const { matches } = await visual.bounds(name, [...stageColors, renderedColors.sofa], {
@@ -249,14 +253,26 @@ mechanicsTest('room scrolls on touch outside the drag grips', async ({ page, vis
   test.skip(!isMobile || !runtime('scenes/home/decoration_home.gd'), 'CH-03 touch scroll needs a mobile runtime');
   const errors = [];
   if (!roomFirst) await page.setViewportSize({ width: 844, height: 390 });
-  await visual.step('Load the shell', () => start(page, errors));
-  const untouched = await newGame(page, visual, true);
+  // Five starter thumbnails fit across the new tray. Add earned items to
+  // exercise the same overflow gesture and require the save to stay intact.
+  let original;
+  if (homeDock) {
+    original = {
+      schema_version: 1, revision: 5, owned_item_ids: [...starterItems, 'framed_show_poster', 'vintage_figure'],
+      completed_activity_ids: ['davi_show_poster', 'nataliana_lake_creature'], placements: [],
+    };
+    await resumeFixture(page, visual, true, original, errors);
+    await toggleTray(page, visual, true, true);
+  } else {
+    await visual.step('Load the shell', () => start(page, errors));
+    original = await newGame(page, visual, true);
+  }
   const { sofa, lamp, plant } = renderedColors;
   const gripColors = roomFirst ? [sofa, plant] : [sofa];
   const { matches: [initialGrip, initialPlant] } = await visual.bounds('Locate inventory grips', gripColors);
   if (roomFirst) {
-    const name = at(initialGrip, 2.25, 0.5);
-    await drag(page, visual, true, name, { x: name.x - 135, y: name.y });
+    const name = homeDock ? at(initialPlant, 0.5, 0.5) : at(initialGrip, 2.25, 0.5);
+    await drag(page, visual, true, name, { x: name.x - (homeDock ? 52 : 135), y: name.y });
     await visual.bounds('Verify the portrait tray scrolled horizontally', [plant], {
       matchesFrame: ([grip]) => grip.left < initialPlant.left - 5,
     });
@@ -266,7 +282,7 @@ mechanicsTest('room scrolls on touch outside the drag grips', async ({ page, vis
       // The tray stays horizontal. Swipe it back to the first item after
       // resuming to prove the interrupted scroll did not capture new taps.
       const { matches: [afterTurn] } = await visual.bounds('Find second grip after rotation', [plant]);
-      const from = at(afterTurn, 2.25, 0.5);
+      const from = at(afterTurn, homeDock ? 0.5 : 2.25, 0.5);
       await drag(page, visual, true, from, { x: from.x + 135, y: from.y });
       await visual.bounds('Recover the original tray order', [sofa, plant], {
         matchesFrame: ([a, b]) => traySide(page, a) && b.left > a.left + a.width
@@ -290,7 +306,7 @@ mechanicsTest('room scrolls on touch outside the drag grips', async ({ page, vis
     await drag(page, visual, true, name, { x: name.x, y: name.y - 135 });
     await visual.bounds('Verify the lamp scrolled into view', [renderedColors.lamp]);
   }
-  expect(await readState(page)).toEqual(untouched);
+  expect(await readState(page)).toEqual(original);
   expect(errors).toEqual([]);
 });
 
@@ -301,7 +317,7 @@ const edgeZoom = 1.15 ** 5;
 
 async function magnifyPortrait(page, visual, isMobile, furniture) {
   for (let i = 0; i < 5; ++i) {
-    await tapOrClick(page, isMobile, { x: 274, y: 438 });
+    await tapOrClick(page, isMobile, homeDock ? { x: 329, y: 31 } : { x: 274, y: 438 });
     await visual.paint();
   }
   resetExpectedCamera(page, edgeZoom);
@@ -343,10 +359,11 @@ mechanicsTest('seamless room stays fixed and blocks a covered effective anchor',
   await seedSaveSlots(page, { current: JSON.stringify(save), backup: JSON.stringify(save) });
   await start(page, errors);
   await action(page, visual, isMobile, 'Continuar');
+  if (homeDock) await toggleTray(page, visual, isMobile, true);
   const { roomFrame, shelf, poster, sofa, lamp } = renderedColors;
   const valid = validCue;
   const rejected = rejectedCue;
-  const landmarks = [...stageColors, shelf, poster, sofa];
+  const landmarks = [...stageColors, ...[shelf, poster, sofa].map(id => homeDock ? id + ':room' : id)];
   const { matches: expanded } = await visual.bounds('Observe seamless decoration and expanded tray', [...landmarks, lamp], {
     absent: [roomFrame], matchesFrame: matches => stageMatches(page, matches),
   });
@@ -358,18 +375,21 @@ mechanicsTest('seamless room stays fixed and blocks a covered effective anchor',
     });
   // The controls are anchored in the HUD. Each input is checked against the rendered state.
   const controls = ['Inventário', 'Ver sala'];
-  const inventoryButton = portrait
+  const inventoryButton = homeDock ? null : portrait
     ? (await visual.labels(controls, controls, 'por', { clip: decorationHudClip(page) }))('Inventário')
     : hasHomePresentation ? { x: 707, y: 36 } : overlayPoint(page, 210, 33);
-  await tapOrClick(page, isMobile, inventoryButton);
+  if (homeDock) await toggleTray(page, visual, isMobile, false);
+  else await tapOrClick(page, isMobile, inventoryButton);
   await visual.bounds('Collapsed tray keeps the wall, shelf and furniture stationary', landmarks, {
     absent: [roomFrame, lamp], matchesFrame: sameGeometry,
   });
-  await tapOrClick(page, isMobile, inventoryButton);
+  if (homeDock) await toggleTray(page, visual, isMobile, true);
+  else await tapOrClick(page, isMobile, inventoryButton);
   await visual.bounds('Reopened tray keeps the stage fixed', [...landmarks, lamp], { matchesFrame: sameGeometry });
 
   // This legal wall point is covered by the header in edit mode and exposed in overview.
-  const target = portrait ? roomPoint(page, 96, 13) : hasHomePresentation ? { x: 547, y: 36 } : overlayPoint(page, 323, 33);
+  const wallX = homeDock ? 164 : 96;
+  const target = portrait ? roomPoint(page, wallX, 13) : hasHomePresentation ? { x: 547, y: 36 } : overlayPoint(page, 323, 33);
   const placement = logicalRoom(page);
   const savedAnchor = at(placement, 0.52, 0.5 * floorTop / roomSize.height);
   const grab = at(geometry[stageColors.length + 1], 0.52, 0.77);
@@ -386,7 +406,7 @@ mechanicsTest('seamless room stays fixed and blocks a covered effective anchor',
     const origin = exactRoomPoint(page, 0.52 * roomSize.width, floorTop * 0.5);
     const offset = { x: 0, y: 55 };
     coveredGrab = { x: origin.x, y: origin.y + offset.y };
-    coveredRelease = pointerForAnchor(page, { x: 96, y: 13 }, offset, 'poster', isMobile);
+    coveredRelease = pointerForAnchor(page, { x: wallX, y: 13 }, offset, 'poster', isMobile);
   }
   await drag(page, visual, isMobile, coveredGrab, coveredRelease, {
     beforeRelease: () => visual.bounds('Exposed pointer previews a rejected anchor beneath the HUD', [rejected], {
@@ -398,6 +418,7 @@ mechanicsTest('seamless room stays fixed and blocks a covered effective anchor',
   if (portrait) {
     // A native touch drag has no hover target. Require a unique rendered
     // label and verify each tap through the resulting tray and room state.
+    if (homeDock) await toggleTray(page, visual, isMobile, false);
     const overview = await visual.labels(['Ver sala'], isMobile ? [] : ['Ver sala'], 'por', {
       clip: decorationHudClip(page),
     });
@@ -419,11 +440,12 @@ mechanicsTest('seamless room stays fixed and blocks a covered effective anchor',
   expect(moved.placements.find(entry => entry.item_id === 'sofa')).toEqual(save.placements[0]);
 
   if (portrait) {
-    const edit = await visual.labels(['Editar sala'], isMobile ? [] : ['Editar sala'], 'por', {
-      clip: { x: 10, y: 500, width: 66, height: 27 },
+    const edit = await visual.labels([returnLabel], isMobile ? [] : [returnLabel], 'por', {
+      clip: homeDock ? contextualClip(page) : { x: 10, y: 500, width: 66, height: 27 },
     });
-    await tapOrClick(page, isMobile, edit('Editar sala'));
+    await tapOrClick(page, isMobile, edit(returnLabel));
   } else await tapOrClick(page, isMobile, overlayPoint(page, 35, 33, true));
+  if (homeDock) await toggleTray(page, visual, isMobile, true);
   await visual.bounds('Leaving room view restores the expanded tray', [lamp]);
   expect(errors).toEqual([]);
 });
@@ -437,6 +459,7 @@ mechanicsTest('decoration cancels active drags on orientation and visibility cha
   const { sofa, plant } = renderedColors;
   const valid = validCue;
   const rejected = rejectedCue;
+  if (homeDock) await toggleTray(page, visual, isMobile, true);
   const stageAndGrip = async () => {
     const { matches } = await visual.bounds('Locate inventory sofa and the continuous environment', [...stageColors, sofa], {
       matchesFrame: matches => stageMatches(page, matches),
@@ -446,10 +469,11 @@ mechanicsTest('decoration cancels active drags on orientation and visibility cha
   let source = await stageAndGrip();
   let destination = (hasRoomCamera ? pointerForAnchor(page, { x: roomSize.width * 0.49, y: 142 }, { x: 0, y: 0 }, 'sofa', isMobile) : at(logicalRoom(page), 0.49, 0.84));
   if (!isMobile) {
-    const inventoryButton = overlayPoint(page, 210, 33);
-    await tapOrClick(page, false, inventoryButton);
+    const setOpen = open => homeDock ? toggleTray(page, visual, false, open)
+      : tapOrClick(page, false, overlayPoint(page, 210, 33));
+    await setOpen(false);
     await visual.bounds('Inventory button hides the tray before the drag', stageColors, { absent: [sofa, plant] });
-    await tapOrClick(page, false, inventoryButton);
+    await setOpen(true);
     source = await stageAndGrip();
     await drag(page, visual, false, source, destination, {
       beforeRelease: async () => {
@@ -461,7 +485,7 @@ mechanicsTest('decoration cancels active drags on orientation and visibility cha
       },
     });
     expect(await readState(page)).toEqual(before);
-    await tapOrClick(page, false, inventoryButton);
+    await setOpen(true);
     source = await stageAndGrip();
   }
   await drag(page, visual, isMobile, source, destination, {
@@ -660,8 +684,10 @@ mechanicsTest('touch reaches the lower floor and a top grab clears the tall lamp
   const { matches: [grip] } = await visual.bounds('Find the sofa before approaching the floor edge', [sofa]);
   let source = at(grip, 0.5, 0.5);
   if (portrait) {
-    await action(page, visual, true, 'Inventário', decorationHudClip(page));
+    if (homeDock) await toggleTray(page, visual, true, true);
+    else await action(page, visual, true, 'Inventário', decorationHudClip(page));
     await magnifyPortrait(page, visual, true, { sofa: save.placements[1], lamp: lampBefore });
+    if (homeDock) await toggleTray(page, visual, true, false);
     const bottom = exactRoomPoint(page, 0.44 * roomSize.width, floorTop + 0.48 * floorHeight);
     source = { x: bottom.x, y: bottom.y - 4 };
   }
@@ -771,6 +797,7 @@ mechanicsTest('touch keeps the full top-anchored poster clear of the finger', as
     ],
   };
   await resumeFixture(page, visual, true, save, errors);
+  if (homeDock) await toggleTray(page, visual, true, true);
   const { poster } = renderedColors;
   const { matches: [grip] } = await visual.bounds('Find the poster inventory grip', [poster]);
   const pointer = { x: 205, y: 449 };
@@ -806,7 +833,31 @@ mechanicsTest('touch keeps the full top-anchored poster clear of the finger', as
   });
 });
 
+// Stored items appear first. Their teal plus badge is absent once everything
+// is placed, even though the same thumbnails remain available for selection.
+function firstStoredBadge(page, png) {
+  const badge = cropScreenshot(png, homeClip(page, 55, -90, 18, 18));
+  const [disc, plus] = screenshotColorBounds(badge, ['23656e', 'fff5d9']);
+  return disc.count > 65 && plus.count > 2;
+}
+
 async function compactEmptyTray(page, visual, info, name) {
+  if (homeDock) {
+    const { png } = await visual.bounds('The last item is on the shelf, and the tray shows placed items',
+      ['@figure:room', '@sofa:tray', '@plant:tray'], {
+        matchesFrame: ([figure, sofa, plant]) => !traySide(page, figure) && traySide(page, sofa)
+          && traySide(page, plant) && Math.abs(sofa.top + sofa.height / 2 - plant.top - plant.height / 2) < 4,
+      });
+    expect(firstStoredBadge(page, png)).toBe(false);
+    const row = await visual.labels(['Móveis', 'Cores', 'Pronto'], [], 'por', {
+      clip: homeClip(page, 10, -146, 340, 46), frame: png,
+    });
+    const room = logicalRoom(page);
+    expect(row('Móveis').y).toBeGreaterThan(room.top + room.height);
+    await recordFrame(info, name, png);
+    return;
+  }
+
   const { width, height } = page.viewportSize();
   const landscape = width > height;
   const clipHeight = landscape ? 194 : 100;
@@ -865,7 +916,9 @@ mechanicsTest('placing the last object keeps the empty tray compact through relo
       save.furniture = { cabinet: { surface_id: 'floor', x: 209 / 240, y: 28 / 53 } };
     }
     await resumeFixture(page, visual, isMobile, save, errors);
+    if (homeDock) await toggleTray(page, visual, isMobile, true);
     const { matches: [grip] } = await visual.bounds('Find the final inventory grip', [figure]);
+    if (homeDock) expect(firstStoredBadge(page, visual.lastFrame())).toBe(true);
     const shelf = roomPoint(page, shelfCenter.x, shelfCenter.y);
     await drag(page, visual, isMobile, at(grip, 0.5, 0.5), hasRoomCamera
       ? pointerForAnchor(page, shelfCenter, {x: 0, y: 0}, 'figure', isMobile)
@@ -879,6 +932,7 @@ mechanicsTest('placing the last object keeps the empty tray compact through relo
     await page.reload();
     resetExpectedCamera(page);
     await action(page, visual, isMobile, 'Continuar');
+    if (homeDock) await toggleTray(page, visual, isMobile, true);
     await compactEmptyTray(page, visual, info, 'empty-tray-restored');
     expect(await readState(page)).toEqual(placed);
     await page.setViewportSize({ width: 844, height: 390 });
@@ -928,29 +982,39 @@ mechanicsTest('a small placed reward can be selected and returned to the invento
         },
       });
     }
-    const contextual = portrait ? { x: 0, y: 665, width: 390, height: 96 } : hasHomePresentation ? { x: 10, y: 338, width: 177, height: 34 }
+    const contextual = homeDock ? contextualClip(page) : portrait ? { x: 0, y: 665, width: 390, height: 96 } : hasHomePresentation ? { x: 10, y: 338, width: 177, height: 34 }
       : { x: 10, y: 75, width: 177, height: 34 };
-    const find = await visual.labels(['Guardar no inventário'], isMobile ? [] : ['Guardar no inventário'], 'por', {
+    const find = await visual.labels([storageLabel], isMobile ? [] : [storageLabel], 'por', {
       clip: contextual, fullFrame: true,
     });
     await recordFrame(info, 'tolerant-selection-and-return-action', visual.lastFrame());
     expect(await readState(page)).toEqual(save);
-    await tapOrClick(page, isMobile, find('Guardar no inventário'));
+    await tapOrClick(page, isMobile, find(storageLabel));
     let returned;
     await expect.poll(async () => (returned = await readState(page)).revision).toBe(save.revision + 1);
     expect(returned).toEqual(afterSuccessfulMutation({ ...save, revision: save.revision + 1, placements: save.placements.slice(0, -1) }));
-    const { png: tray } = await visual.bounds('Only the returned figurine remains visible in the side tray', [figureProbe], {
+    if (homeDock) await toggleTray(page, visual, isMobile, true);
+    const { png: tray, matches: [storedFigure] } = await visual.bounds('The returned figurine is visible in the inventory', [figureProbe], {
       matchesFrame: ([item]) => traySide(page, item),
     });
-    const inventoryName = await visual.labels(['Estatueta'], [], 'por', {
-      clip: portrait ? { x: 0, y: 745, width: 390, height: 99 } : hasHomePresentation ? { x: 14, y: 141, width: 64, height: 46 }
-        : { x: 692, y: 206, width: 136, height: 67 }, frame: tray,
-    });
-    expect(traySide(page, { left: inventoryName('Estatueta').x, top: inventoryName('Estatueta').y, width: 1 })).toBe(true);
+    if (homeDock) {
+      expect(firstStoredBadge(page, tray)).toBe(true);
+      // Selecting the stored figurine identifies it and leaves the save unchanged.
+      await tapOrClick(page, isMobile, at(storedFigure, .5, .5));
+      await visual.labels(['Estatueta'], [], 'por', { clip: homeClip(page, 12, 66, 336, 105) });
+      expect(await readState(page)).toEqual(returned);
+    } else {
+      const inventoryName = await visual.labels(['Estatueta'], [], 'por', {
+        clip: portrait ? { x: 0, y: 745, width: 390, height: 99 } : hasHomePresentation ? { x: 14, y: 141, width: 64, height: 46 }
+          : { x: 692, y: 206, width: 136, height: 67 }, frame: tray,
+      });
+      expect(traySide(page, { left: inventoryName('Estatueta').x, top: inventoryName('Estatueta').y, width: 1 })).toBe(true);
+    }
     await recordFrame(info, 'reward-back-in-inventory', tray);
     await page.reload();
     resetExpectedCamera(page);
     await action(page, visual, isMobile, 'Continuar');
+    if (homeDock) await toggleTray(page, visual, isMobile, true);
     const { matches: [item] } = await visual.bounds('Returned reward is still in the tray after reload', [figureProbe]);
     expect(traySide(page, item)).toBe(true);
     expect(await readState(page)).toEqual(returned);
@@ -959,7 +1023,7 @@ mechanicsTest('a small placed reward can be selected and returned to the invento
 
 async function enterActivity(page, visual, isMobile, encounter) {
   await newGame(page, visual, isMobile);
-  await action(page, visual, isMobile, 'Vizinhança', roomFirst ? decorationHudClip(page) : undefined);
+  await action(page, visual, isMobile, villageLabel, roomFirst ? decorationHudClip(page) : undefined);
   const { width, height } = page.viewportSize();
   const cards = portrait ? playfield(page) : isMobile ? { x: 0, y: 0, width, height: Math.ceil(height * 0.47) } : undefined;
   await action(page, visual, isMobile, encounter, cards);
@@ -1081,7 +1145,7 @@ mechanicsTest('dialogue keeps the ordered introduction across rotation and Back 
   await start(page, errors);
   const initial = await newGame(page, visual, isMobile);
   const slots = [await readSaveSlot(page), await readSaveSlot(page, 'backup')];
-  await action(page, visual, isMobile, 'Vizinhança', decorationHudClip(page));
+  await action(page, visual, isMobile, villageLabel, decorationHudClip(page));
   await action(page, visual, isMobile, 'espetáculo');
   const firstWords = ['Davi', 'ajudar', 'Avançar'];
   const first = await visual.labels(firstWords, ['Avançar'], 'por');
@@ -1129,7 +1193,7 @@ mechanicsTest('a completed search can replay its resolution from a reloaded save
     completed_activity_ids: ['nataliana_lake_creature'], placements: [] };
   await resumeFixture(page, visual, isMobile, completed, errors);
   const slots = [await readSaveSlot(page), await readSaveSlot(page, 'backup')];
-  await action(page, visual, isMobile, 'Vizinhança', decorationHudClip(page));
+  await action(page, visual, isMobile, villageLabel, decorationHudClip(page));
   await action(page, visual, isMobile, 'criatura');
   // The localized line wraps between these two words at phone width.
   // Require both in the same observed frame without requiring one OCR line.
@@ -1181,8 +1245,8 @@ mechanicsTest('occupied shelf keeps its local plant position and upgrades only o
       expect(await readState(page)).toEqual(seed);
     } else {
       await tapOrClick(page, isMobile, roomPoint(page, 199, 66));
-      const clip = { x: 0, y: 665, width: 390, height: 96 };
-      await visual.labels(['Guardar no inventário'], [], 'por', { clip });
+      const clip = homeDock ? contextualClip(page) : { x: 0, y: 665, width: 390, height: 96 };
+      await visual.labels([storageLabel], [], 'por', { clip });
       expect(await readState(page)).toEqual(seed);
       await tapOrClick(page, isMobile, roomPoint(page, 160, 78));
       const { png } = await visual.bounds('Both shelf and plant moved', probes, { matchesFrame: atShelf(160, 78) });
@@ -1221,12 +1285,14 @@ mechanicsTest('a plant transfers from a shelf to a cabinet and stays mounted aft
       await compactEmptyTray(page, visual, info, 'before-cabinet-starter');
       expect(await readState(page)).toEqual(seed);
     } else {
+      if (homeDock) await toggleTray(page, visual, isMobile, true);
       const doors = '629e90';
       const { matches: [grip] } = await visual.bounds('Cabinet available in the inventory', [doors], {
         matchesFrame: ([item]) => traySide(page, item),
       });
       await tapOrClick(page, isMobile, at(grip, 0.5, 0.5));
       await tapOrClick(page, isMobile, roomPoint(page, 192, 152));
+      if (homeDock) await toggleTray(page, visual, isMobile, false);
       const inRoom = ([item]) => Math.abs(item.left + item.width / 2 - roomPoint(page, 192, 152).x) < 3
         && Math.abs(item.top + item.height - roomPoint(page, 192, 143).y) < 3;
       await visual.bounds('Cabinet doors appear at the selected floor position', [doors], { matchesFrame: inRoom });
@@ -1239,7 +1305,7 @@ mechanicsTest('a plant transfers from a shelf to a cabinet and stays mounted aft
       expect(mounted.furniture.cabinet.x).toBeCloseTo(192 / 240, 2);
       expect(mounted.furniture.cabinet.y).toBeCloseTo(25 / 53, 1);
       await tapOrClick(page, isMobile, roomPoint(page, 172, 50));
-      await visual.labels(['Guardar no inventário'], [], 'por', { clip: { x: 0, y: 665, width: 390, height: 96 } });
+      await visual.labels([storageLabel], [], 'por', { clip: homeDock ? contextualClip(page) : { x: 0, y: 665, width: 390, height: 96 } });
       await tapOrClick(page, isMobile, roomPoint(page, 182, 118));
       const transferred = ([item, pot]) => inRoom([item])
         && Math.abs(pot.left + pot.width / 2 - roomPoint(page, 182, 118).x) < 3

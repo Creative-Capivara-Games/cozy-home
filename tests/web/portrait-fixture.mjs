@@ -1,25 +1,36 @@
 import { existsSync } from 'node:fs';
 import { expect } from '@playwright/test';
 
+const controlsMarker = 'assets/ui/home/decorate.svg';
+export const homeDock = existsSync(new URL('../../' + controlsMarker, import.meta.url));
 const marker = 'assets/art/v02/sofa.svg';
 export const portrait = existsSync(new URL('../../' + marker, import.meta.url));
 
 // Hosted previews may be verified from a different main. Select their contract
 // from the exact entry in the previously validated Godot directory.
 const packedRuntime = new WeakMap();
-export function usePackedPresentation(page, pack) {
+function packedPresentation(pack) {
   let cursor = Number(pack.readBigUInt64LE(32));
   const count = pack.readUInt32LE(cursor);
   cursor += 4;
-  let found = false;
+  let found = false, dock = false;
   for (let i = 0; i < count; i++) {
     const length = pack.readUInt32LE(cursor);
     cursor += 4;
     const path = pack.toString('utf8', cursor, cursor + length).replace(/\0+$/, '').replace(/^res:\/\//, '');
     if (path === marker + '.import') found = true;
+    if (path === controlsMarker + '.import') dock = true;
     cursor += length + 36;
   }
   expect(cursor).toBeLessThanOrEqual(pack.length);
+  if (!process.env.HOSTING_URL) expect(dock, 'Packed Home controls match the checkout').toBe(homeDock);
+  return { found, dock };
+}
+
+export const hasPackedHomeDock = pack => packedPresentation(pack).dock;
+
+export function usePackedPresentation(page, pack) {
+  const { found } = packedPresentation(pack);
   if (!process.env.HOSTING_URL) expect(found, 'Packed portrait art matches the checkout').toBe(portrait);
   packedRuntime.set(page, found);
 }

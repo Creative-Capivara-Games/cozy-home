@@ -2,7 +2,7 @@ import { playfield, portrait, resumePortrait } from './portrait-fixture.mjs';
 import { expect } from '@playwright/test';
 import { getArtifactResource } from './artifact-probe.mjs';
 import { test } from './canvas-frames.mjs';
-import { decorationHudClip, tapOrClick } from './canvas-input.mjs';
+import { decorationHudClip, tapOrClick, villageLabel } from './canvas-input.mjs';
 import { readSaveSlot, seedSaveSlots, starterItems } from './ch02-storage.mjs';
 import { afterSuccessfulMutation, hasNarrative, hasPackedNarrative } from './narrative-fixture.mjs';
 import { packedEntryScene } from '../../tools/hosting/entry-scene.mjs';
@@ -44,7 +44,7 @@ async function load(page, visual, isMobile, saved) {
   await page.goto('/');
   await page.waitForURL('**/' + info.entrypoint);
   await action(page, visual, isMobile, 'Continuar');
-  await action(page, visual, isMobile, 'Vizinhança', ['Vizinhança'], decorationHudClip(page));
+  await action(page, visual, isMobile, villageLabel, [villageLabel], decorationHudClip(page));
   expect(await readSlots(page)).toEqual([body, body]);
   return { errors, body };
 }

@@ -1,11 +1,11 @@
 import { afterSuccessfulMutation } from './narrative-fixture.mjs';
-import { portrait, resumePortrait } from './portrait-fixture.mjs';
+import { homeDock, portrait, resumePortrait } from './portrait-fixture.mjs';
 import { cropScreenshot } from './screenshot-bounds.mjs';
 import { expect } from '@playwright/test';
 import { test } from './canvas-frames.mjs';
 import { getArtifactResource } from './artifact-probe.mjs';
 import { packedEntryScene } from '../../tools/hosting/entry-scene.mjs';
-import { decorationHudClip, tapOrClick } from './canvas-input.mjs';
+import { contextualClip, decorationHudClip, returnLabel, storageLabel, tapOrClick, toggleTray, villageLabel } from './canvas-input.mjs';
 import { seedSaveSlots, readSaveSlot, starterItems } from './ch02-storage.mjs';
 import { hasRoomCamera, hasPackedRoomCamera, hasHomePresentation, hasPackedHomePresentation } from './room-geometry-fixture.mjs';
 import { hasCameraArt, assertPackedCameraArt, cameraArtFullFit, expectCameraBounds } from './camera-art-probes.mjs';
@@ -73,10 +73,11 @@ test('portrait room starts fully framed; manual zoom and pan preserve the HUD, o
       && Math.abs(shelf.width - 65) < 6;
     const { png, matches: [initial] } = await expectCameraBounds(page, visual, 'Initial portrait edit fits both landmarks',
       [windowColor, horizonColor, shelfColor], { matchesFrame: initialFit });
-    const labels = ['Vizinhança', 'Inventário', 'Ver sala'];
+    const labels = [villageLabel, homeDock ? 'Decorar' : 'Inventário', 'Ver sala'];
     // This case fixes the viewport at 390 × 844. Isolate the three text
     // interiors so moving artwork between buttons cannot change OCR boxes.
-    const interiors = [[25, 84], [215, 78], [318, 60]].map(([x, width]) =>
+    const interiors = homeDock ? [[40, 60], [145, 100], [275, 84]].map(([x, width]) =>
+      ({ x, width, y: 796, height: 25 })) : [[25, 84], [215, 78], [318, 60]].map(([x, width]) =>
       ({ x, width, y: 18, height: 34 }));
     const readHud = async frame => {
       const positions = new Map();
@@ -136,12 +137,11 @@ test('portrait room starts fully framed; manual zoom and pan preserve the HUD, o
       [windowColor, horizonColor], { matchesFrame: ([w, h]) => hasCameraArt ? cameraArtFullFit(page, w, h)
         : Math.abs(w.left - 35.75) < 4 && Math.abs(w.width - 65) < 5 && Math.abs(h.top - 480) < 5 });
     await info.attach('camera-overview', { body: overview.png, contentType: 'image/png' });
-    // The button is at the bottom left, against a lined floor. Reuse the
-    // verified overview frame and isolate the interior of the actual button.
-    const edit = await visual.labels(['Editar sala'], isMobile ? [] : ['Editar sala'], 'por', {
-      clip: { x: 11, y: 783, width: 90, height: 48 }, frame: overview.png,
+    // Reuse the verified overview frame and isolate the return control.
+    const edit = await visual.labels([returnLabel], isMobile ? [] : [returnLabel], 'por', {
+      clip: homeDock ? contextualClip(page) : { x: 11, y: 783, width: 90, height: 48 }, frame: overview.png,
     });
-    await tapOrClick(page, isMobile, edit('Editar sala'));
+    await tapOrClick(page, isMobile, edit(returnLabel));
     const restored = await expectCameraBounds(page, visual, 'Editing restores the panned camera exactly', [windowColor, horizonColor], {
       matchesFrame: ([w, h]) => Math.abs(w.left - pan.matches[0].left) < 2
         && Math.abs(w.width - pan.matches[0].width) < 2 && h.top === pan.matches[1].top,
@@ -211,6 +211,7 @@ test('compact tray and zoom controls preserve the landmarks and save',
     await page.setViewportSize(portrait ? { width: 320, height: 568 } : { width: 568, height: 320 });
     const { raw, errors } = await open(page, visual, isMobile, fresh);
     const landmarks = [windowColor, horizonColor, shelfColor];
+    if (homeDock) await toggleTray(page, visual, isMobile, true);
     const openTray = await expectCameraBounds(page, visual, 'Initial tray is clear of the room with full window and shelf',
       [...landmarks, sofaColor], { matchesFrame: ([window, horizon, shelf, grip]) =>
         (hasCameraArt ? cameraArtFullFit(page, window, horizon, shelf)
@@ -218,18 +219,20 @@ test('compact tray and zoom controls preserve the landmarks and save',
             && Math.abs(horizon.top - 223) < 3 && Math.abs(shelf.left - 360) < 3)
         && grip.left + grip.width < 70 });
     await info.attach(portrait ? 'compact-portrait-open-tray' : 'compact-landscape-open-tray', { body: openTray.png, contentType: 'image/png' });
-    await choose(page, visual, isMobile, 'Inventário', decorationHudClip(page));
+    if (homeDock) await toggleTray(page, visual, isMobile, false);
+    else await choose(page, visual, isMobile, 'Inventário', decorationHudClip(page));
     const fit = await expectCameraBounds(page, visual, 'Collapsing the tray leaves all landmarks in the same place', landmarks, {
       absent: [sofaColor],
     });
     expect(fit.matches.slice(0, landmarks.length)).toEqual(openTray.matches.slice(0, landmarks.length));
 
-    await tapOrClick(page, isMobile, portrait ? { x: 244, y: 434 } : { x: 538, y: 90 });
+    if (homeDock) await toggleTray(page, visual, isMobile, true);
+    await tapOrClick(page, isMobile, homeDock ? { x: 287, y: 33 } : portrait ? { x: 244, y: 434 } : { x: 538, y: 90 });
     await expectCameraBounds(page, visual, 'Plus magnifies the rendered room', [windowColor, horizonColor], {
       matchesFrame: ([window, horizon]) => window.height >= fit.matches[0].height * 1.12
         && horizon.top > fit.matches[1].top + 6,
     });
-    await tapOrClick(page, isMobile, portrait ? { x: 292, y: 434 } : { x: 538, y: 140 });
+    await tapOrClick(page, isMobile, homeDock ? { x: 240, y: 33 } : portrait ? { x: 292, y: 434 } : { x: 538, y: 140 });
     await expectCameraBounds(page, visual, 'Minus returns the room to the identical complete fit', landmarks, {
       matchesFrame: matches => matches.every((match, index) =>
         ['left', 'top', 'width', 'height'].every(key => match[key] === fit.matches[index][key])),
@@ -244,13 +247,17 @@ test('incompatible legacy support stays byte-exact until its explicit inventory 
     const save = { ...fresh, placements: [{ item_id: 'sofa', room_id: 'living_room', surface_id: 'floor',
       x: 0.5, y: 0, order: 3 }] };
     const { errors, raw } = await open(page, visual, isMobile, save);
+    if (homeDock) await toggleTray(page, visual, isMobile, true);
     const visible = await expectCameraBounds(page, visual, 'Old sofa is in inventory, not silently relocated into the room', [sofaColor], {
       absent: hasCameraArt ? ['sofaInRoom'] : [],
       matchesFrame: ([item]) => item.top > 740,
     });
     await info.attach('legacy-item-in-inventory', { body: visible.png, contentType: 'image/png' });
     await expectUntouched(page, raw);
-    if (hasCameraArt) {
+    if (homeDock) {
+      const [grip] = visible.matches;
+      await tapOrClick(page, isMobile, { x: grip.left + grip.width / 2, y: grip.top + grip.height / 2 });
+    } else if (hasCameraArt) {
       // Read the name button from the frame that already proved the sofa
       // is in this tray. Crop away the artwork and neighboring item's name.
       const sofa = await visual.labels(['Sofá'], isMobile ? [] : ['Sofá'], 'por', {
@@ -263,13 +270,13 @@ test('incompatible legacy support stays byte-exact until its explicit inventory 
     }
     await expectUntouched(page, raw);
     // Isolate the contextual action from the legacy warning and inventory names.
-    const returned = await visual.labels(['Guardar no inventário'], isMobile ? [] : ['Guardar no inventário'], 'por', {
-      clip: portrait ? { x: 0, y: 665, width: 390, height: 96 }
+    const returned = await visual.labels([storageLabel], isMobile ? [] : [storageLabel], 'por', {
+      clip: homeDock ? contextualClip(page) : portrait ? { x: 0, y: 665, width: 390, height: 96 }
         : hasHomePresentation ? { x: 11, y: 701, width: 176, height: 43 }
         : { x: 11, y: 70, width: 176, height: 43 }, fullFrame: true,
     });
     await info.attach('legacy-item-return-action', { body: visual.lastFrame(), contentType: 'image/png' });
-    await tapOrClick(page, isMobile, returned('Guardar no inventário'));
+    await tapOrClick(page, isMobile, returned(storageLabel));
     let current;
     await expect.poll(async () => (current = JSON.parse(await readSaveSlot(page))).revision).toBe(save.revision + 1);
     expect(current).toEqual(afterSuccessfulMutation({ ...save, revision: save.revision + 1, placements: [] }));
