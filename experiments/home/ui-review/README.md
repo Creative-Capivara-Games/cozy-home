@@ -2,6 +2,8 @@
 
 ## Godot Web · [fa6539a](https://github.com/Creative-Capivara-Games/cozy-home/tree/fa6539ab287fdc62f3cdd3ab578a7084ba2f4252)
 
+[Draft #89](https://github.com/Creative-Capivara-Games/cozy-home/pull/89) at 7703e96 produced the same local Web content checksum after the protected tests landed. [Independent Web CI](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/50774640825) passed. The phone review remains open.
+
 These six images show the same furnished v4 save in the local Web export with emulated touch. The scene uses the approved room, a sofa and lamp on the floor, a shelf on the wall and a plant on the cabinet. The images are captures of the game canvas at the indicated CSS dimensions.
 
 | Viewport | Resting room | Furniture | Wall preview |
