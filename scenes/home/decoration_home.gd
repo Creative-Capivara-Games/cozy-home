@@ -489,7 +489,10 @@ func _move_pointer(id: int, point: Vector2) -> void:
 	if _drag_source:
 		if began_drag:
 			GameAudio.play_cue("pickup")
-			_hud.set_dragging(true)
+			# Keep Pronto focused for keyboard cancellation unless the toolbar
+			# would cover an actual drop or the finger below the preview.
+			var floor_edge := _room.image_rect().end.y
+			_hud.clear_drop_area(floor_edge + (touch_drag_offset if id >= 0 else 0.0))
 		get_viewport().set_input_as_handled()
 		if _moved:
 			_room.set_preview(_item, _resolve_target(point), _placed_source)
@@ -610,7 +613,7 @@ func _cancel_gestures() -> void:
 func _reset_pointer() -> void:
 	_pointer = INACTIVE
 	_scrolling = false
-	_hud.set_dragging(false)
+	_hud.restore_controls()
 	_grab_offset = Vector2.ZERO
 	_drag_source = false
 	_pan_source = false

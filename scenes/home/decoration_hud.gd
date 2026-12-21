@@ -28,7 +28,7 @@ const STORE := preload("res://assets/ui/icons/archive.svg")
 var _saving := false
 var _room_zoom := RoomCamera.MIN_ZOOM
 var _drawer := false
-var _dragging := false
+var _retracted := false
 var _dock_rect: Rect2
 var _dock_style := HomeSkin.box(HomeSkin.PAPER, 28, HomeSkin.INK, 2, 3)
 var _trim := HomeSkin.box(Color.TRANSPARENT, 24, HomeSkin.GOLD, 1)
@@ -93,9 +93,18 @@ func set_drawer(open: bool) -> void:
 	_position_overlays()
 
 
-func set_dragging(active: bool) -> void:
-	if _dragging != active:
-		_dragging = active
+func clear_drop_area(edge: float) -> void:
+	if size.x > size.y or edit.visible:
+		return
+	var toolbar_top := HomeSkin.tray_rect(size).position.y if _drawer else inventory.position.y
+	if edge >= toolbar_top:
+		_retracted = true
+		_position_overlays()
+
+
+func restore_controls() -> void:
+	if _retracted:
+		_retracted = false
 		_position_overlays()
 
 
@@ -148,11 +157,11 @@ func covers(point: Vector2) -> bool:
 func _position_overlays() -> void:
 	if not is_node_ready():
 		return
-	_header.visible = not edit.visible and not _drawer and not _dragging
+	_header.visible = not edit.visible and not _drawer and not _retracted
 	_header.size = size
 	_zoom.visible = _drawer
 	var wide := size.x > size.y
-	furniture.visible = _drawer and not _dragging
+	furniture.visible = _drawer and not _retracted
 	personalize.visible = furniture.visible and paint_available
 	done.visible = furniture.visible
 	var width := minf(360.0, size.x - MARGIN * 2.0)
@@ -212,7 +221,7 @@ func _draw() -> void:
 		var tray := HomeSkin.tray_rect(size)
 		if size.x > size.y:
 			tray = Rect2(6, header_end(), 82, size.y - header_end())
-		elif _dragging:
+		elif _retracted:
 			tray.position.y += 68
 			tray.size.y -= 68
 		draw_style_box(_tray_style, tray)
