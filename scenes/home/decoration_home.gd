@@ -38,9 +38,9 @@ var _pinching := false
 var _draining_pinch := false
 var _saving := false
 var _confirm_store := false
-var _inventory_open := true
+var _inventory_open := false
 var _room_view := false
-var _inventory_toggled := false
+var _scrolling := false
 var _web_canvas: JavaScriptObject
 var _web_cancel: JavaScriptObject
 
@@ -55,6 +55,8 @@ func _ready() -> void:
 	_inventory.item_selected.connect(_select_item)
 	_inventory.scrolled.connect(_cancel_room_gesture_for_scroll)
 	_hud.inventory.toggled.connect(_set_inventory_open)
+	_hud.done.pressed.connect(_set_inventory_open.bind(false))
+	_hud.furniture.pressed.connect(cancel_interaction)
 	_hud.room_view.pressed.connect(_set_room_view.bind(true))
 	_hud.edit.pressed.connect(_set_room_view.bind(false))
 	_hud.return_item.pressed.connect(_return_selected)
@@ -82,6 +84,7 @@ func present(catalog: ContentCatalog, session: GameSession) -> void:
 	_session = session
 	_hud.paint_available = catalog.room.wall_mask != null
 	cancel_interaction()
+	_inventory_open = false
 	_set_room_view(false)
 	_refresh()
 	if first_room:
@@ -102,16 +105,19 @@ func _refresh() -> void:
 	for entry in _room.placements:
 		placed.append(entry["item_id"])
 	var available: Array[ItemDefinition] = []
+	var displayed: Array[ItemDefinition] = []
 	# Room starters in storage become persisted inventory on their first move.
 	var stock: Array = snapshot.get("owned_item_ids", []).duplicate()
 	for fixture in _catalog.room.fixed_fixtures:
-		if fixture.starts_stored and not stock.has(fixture.item_id):
+		if not fixture.mount_surface_id.is_empty() and not stock.has(fixture.item_id):
 			stock.append(fixture.item_id)
 	for id: StringName in stock:
-		if not placed.has(id) and not _room.catalog.room.fixed_item_ids.has(id):
+		if placed.has(id) or _room.catalog.room.movable_fixture(id) != null:
+			displayed.append(_catalog.find_item(id))
+		elif not _room.catalog.room.fixed_item_ids.has(id):
 			available.append(_catalog.find_item(id))
 	_inventory.sofa_color = _room.sofa_color
-	_inventory.show_items(available)
+	_inventory.show_items(available, displayed)
 	_update_return_action()
 	_layout_inventory()
 
@@ -123,22 +129,17 @@ func _layout_overlays() -> void:
 
 func _layout_inventory() -> void:
 	var landscape := size.x > size.y
-	var fit := _room.overview_rect() if _catalog != null else Rect2()
-	var compact := landscape and fit.has_area() and fit.position.x \
-			< DecorationHud.MARGIN + DecorationInventory.LANDSCAPE_WIDTH
-	# Follow the available gutter until the player chooses a tray state.
-	if not _inventory_toggled:
-		_inventory_open = not compact
-		_hud.inventory.set_pressed_no_signal(_inventory_open)
 	_inventory.layout_for(size, landscape, DecorationHud.MARGIN, _hud.header_end())
 	_inventory.visible = _inventory_open and not _room_view and not _paint.visible
-	var inventory_top := _inventory.position.y if _inventory.visible else size.y
-	var floor_top := size.y
-	if fit.has_area():
-		var room_bounds := _catalog.room.bounds
-		var floor_fraction := (_catalog.room.horizon_y - room_bounds.position.y) / room_bounds.size.y
-		floor_top = fit.position.y + fit.size.y * floor_fraction
-	_hud.fit_layout(fit, inventory_top, floor_top)
+	_hud.inventory.set_pressed_no_signal(_inventory_open)
+	_hud.set_drawer(_inventory.visible)
+	_paint.layout_for(size)
+	if _paint.visible:
+		_fit_paint()
+
+
+func _fit_paint() -> void:
+	_room.position.y = minf(0.0, _paint.position.y - _room.overview_rect().end.y - 6.0)
 
 
 func _start_paint() -> void:
@@ -150,7 +151,7 @@ func _start_paint() -> void:
 	_inventory.hide()
 	_room.set_overview(true)
 	# Keep the entire floor visible above the editor, even on shorter phones.
-	_room.position.y = minf(0.0, _paint.position.y - _room.overview_rect().end.y - 6.0)
+	_fit_paint()
 	_paint.present(_session.snapshot(), target)
 
 
@@ -189,9 +190,10 @@ func _zoom_from_hud(factor: float) -> void:
 
 func _set_inventory_open(open: bool) -> void:
 	_cancel_gestures()
-	_inventory_toggled = true
 	_inventory_open = open
 	_layout_inventory()
+	if is_visible_in_tree():
+		(_hud.done if open else _hud.inventory).grab_focus()
 
 
 func _set_room_view(enabled: bool) -> void:
@@ -235,13 +237,11 @@ func _input(event: InputEvent) -> void:
 		elif _room_touches.has(event.index):
 			_move_touch(event.index, event.position)
 			get_viewport().set_input_as_handled()
-		elif _inventory.handle_drag(event):
-			get_viewport().set_input_as_handled()
 		else:
 			_move_pointer(event.index, event.position)
 	elif event is InputEventMouse:
 		if event.device == InputEvent.DEVICE_ID_EMULATION:
-			if _pointer >= 0 or not _room_touches.is_empty() or _inventory.owns_touch() or _inventory.covers(event.position):
+			if _pointer >= 0 or not _room_touches.is_empty() or _inventory.covers(event.position):
 				get_viewport().set_input_as_handled()
 		elif event is InputEventMouseButton:
 			if _inventory.handle_wheel(event):
@@ -274,8 +274,6 @@ func _handle_room_touch(event: InputEventScreenTouch) -> void:
 		if _room_touches.has(id) or _pointer == id:
 			cancel_interaction()
 			get_viewport().set_input_as_handled()
-		elif _inventory.handle_touch(event):
-			get_viewport().set_input_as_handled()
 		return
 	if event.pressed:
 		if _hud_touch != INACTIVE:
@@ -306,9 +304,6 @@ func _handle_room_touch(event: InputEventScreenTouch) -> void:
 		if _pointer == INACTIVE and _hud.covers(event.position):
 			_hud_touch = id
 			return
-		if _pointer == INACTIVE and _inventory.handle_touch(event):
-			get_viewport().set_input_as_handled()
-			return
 		_pointer_button(id, event.position, true, false)
 		if _pointer == id:
 			_room_touches[id] = event.position
@@ -323,8 +318,6 @@ func _handle_room_touch(event: InputEventScreenTouch) -> void:
 				get_viewport().set_input_as_handled()
 				return
 			_pointer_button(id, event.position, false, false)
-		elif _inventory.handle_touch(event):
-			get_viewport().set_input_as_handled()
 		else:
 			_pointer_button(id, event.position, false, false)
 
@@ -352,12 +345,12 @@ func _move_touch(id: int, point: Vector2) -> void:
 
 
 func _pointer_button(id: int, point: Vector2, pressed: bool, cancelled: bool) -> void:
-	if pressed and not cancelled and _pointer == INACTIVE and not _inventory.owns_touch():
+	if pressed and not cancelled and _pointer == INACTIVE:
 		_start_pointer(id, point)
 	elif not pressed and _pointer == id:
 		get_viewport().set_input_as_handled()
 		_moved = _moved or _start.distance_to(point) >= TAP_SLOP
-		if cancelled:
+		if cancelled or _scrolling:
 			cancel_interaction()
 		elif _drag_source and not _moved:
 			if _inventory_origin_at(point) == _item or _room_is_open_at(point):
@@ -403,6 +396,8 @@ func _start_pointer(id: int, point: Vector2) -> void:
 		return
 	if grip_item != null:
 		_item = grip_item
+		if _inventory.is_placed(grip_item):
+			_placed_source = grip_item
 	elif _placed_source != null:
 		_item = _placed_source
 		var fixture := _room.catalog.room.movable_fixture(_item.item_id)
@@ -483,9 +478,21 @@ func _move_pointer(id: int, point: Vector2) -> void:
 		return
 	var began_drag := not _moved and _start.distance_to(point) >= TAP_SLOP
 	_moved = _moved or began_drag
+	if began_drag and _inventory.wants_scroll(_start, point):
+		_scrolling = true
+		_clear_selection()
+	if _scrolling:
+		get_viewport().set_input_as_handled()
+		_inventory.scroll_by(point - _last_pointer)
+		_last_pointer = point
+		return
 	if _drag_source:
 		if began_drag:
 			GameAudio.play_cue("pickup")
+			# Keep Pronto focused for keyboard cancellation unless the toolbar
+			# would cover an actual drop or the finger below the preview.
+			var floor_edge := _room.image_rect().end.y
+			_hud.clear_drop_area(floor_edge + (touch_drag_offset if id >= 0 else 0.0))
 		get_viewport().set_input_as_handled()
 		if _moved:
 			_room.set_preview(_item, _resolve_target(point), _placed_source)
@@ -587,6 +594,8 @@ func _cancel_room_pointer() -> void:
 
 
 func _cancel_room_gesture_for_scroll() -> void:
+	if _scrolling:
+		return
 	_room_touches.clear()
 	_pinching = false
 	_draining_pinch = false
@@ -597,12 +606,14 @@ func _cancel_room_gesture_for_scroll() -> void:
 func _cancel_gestures() -> void:
 	_hud_touch = INACTIVE
 	_suppressed_hud_touches.clear()
-	_inventory.cancel_touch()
+	_scrolling = false
 	_cancel_room_gesture_for_scroll()
 
 
 func _reset_pointer() -> void:
 	_pointer = INACTIVE
+	_scrolling = false
+	_hud.restore_controls()
 	_grab_offset = Vector2.ZERO
 	_drag_source = false
 	_pan_source = false
