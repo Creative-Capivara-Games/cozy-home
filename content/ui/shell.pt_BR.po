@@ -29,7 +29,7 @@ msgid "DECOR_ROOM_NOTE"
 msgstr "Sala de estar"
 
 msgid "DECOR_INVENTORY_HELP"
-msgstr "Arraste pelo ícone ou toque no nome e depois na sala."
+msgstr "Arraste o móvel ou toque nele e depois na sala."
 
 msgid "DECOR_EMPTY"
 msgstr "Todos os seus objetos já estão na sala. Arraste um deles para mudar de lugar."
@@ -525,3 +525,27 @@ msgstr "Guardar também %s?"
 
 msgid "DECOR_UNDO"
 msgstr "Desfazer"
+
+msgid "HOME_VILLAGE"
+msgstr "Vila"
+
+msgid "HOME_DECORATE"
+msgstr "Decorar"
+
+msgid "HOME_FURNITURE"
+msgstr "Móveis"
+
+msgid "HOME_COLORS"
+msgstr "Cores"
+
+msgid "HOME_DONE"
+msgstr "Pronto"
+
+msgid "HOME_BACK"
+msgstr "Voltar"
+
+msgid "HOME_IN_STORAGE"
+msgstr "%s no inventário"
+
+msgid "HOME_IN_ROOM"
+msgstr "%s na sala"

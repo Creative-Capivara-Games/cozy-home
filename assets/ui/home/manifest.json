@@ -1,0 +1,37 @@
+{
+  "origin": "Original illustrated navigation icons from the owner-approved portrait mockup",
+  "reference": "784fc5a:experiments/home/ui-review/screen.html#dock",
+  "recipe": "Extract the inline SVGs without the button labels. Preserve their viewBox and export at 4x.",
+  "tool": "Codex, direct SVG source and Node.js extraction",
+  "seed": null,
+  "status": "Visual design approved. Commercial rights review separate.",
+  "assets": [
+    {
+      "file": "village.svg",
+      "logical": [
+        52,
+        42
+      ],
+      "density": 4,
+      "sha256": "a8f5a0229ae553f3ab75e8787ac9fb3d8925194ea2edc45783f32a9e97bec4e8"
+    },
+    {
+      "file": "decorate.svg",
+      "logical": [
+        58,
+        48
+      ],
+      "density": 4,
+      "sha256": "780fb122afde13bd4d6de2639d7c22dc65463b0ba1e23f3e42d80fcb2d6f3d24"
+    },
+    {
+      "file": "view.svg",
+      "logical": [
+        52,
+        42
+      ],
+      "density": 4,
+      "sha256": "c5a2ee62f8d4cf35fced8fdde73b201912c5a76788aefcdf12f6890560a026e9"
+    }
+  ]
+}
