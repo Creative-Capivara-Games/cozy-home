@@ -6,7 +6,7 @@ Isolated Godot scene based on main `7614324`. It uses the room art and catalog w
 
 Select an item below and tap its destination or drag the item in the room. Look for the outlined footprint, check mark, hatched cells and crosses. Try the poster over the window, the sofa against the cabinet and the plant next to the figure on the shelf. Move the support and check both objects. **Pronto** clears selection. **Desfazer** reverts the last move. Drag empty space to pan, pinch or use +/− to zoom.
 
-**Fixa**, **10%**, **20%** and **30%** project the same layout. The study starts at **20%** for comparison. The final strength is open. Drag the sofa between the back and front limits, then switch strengths while it is at the back. The highlighted button shows the active setting. The +/− buttons zoom independently. Check the front corners, plank alignment and the last row above the tray at 1×. The owner chose 20 cm for the floor and wall after the [two-pitch comparison](https://github.com/Creative-Capivara-Games/cozy-home/tree/97bdf05/experiments/home/grid). The 10 cm comparison layout is retired. A future rug would be a separate decoration.
+**Fixa**, **10%**, **20%** and **30%** project the same layout. The owner selected **20%** for the game after reviewing the comparison at `2eb6177`. This is already the default in the study. Keep the strength selector exclusive to this comparison scene. Drag the sofa between the back and front limits, then switch strengths while it is at the back. The highlighted button shows the active setting. The +/− buttons zoom independently. Check the front corners, plank alignment and the last row above the tray at 1×. The owner chose 20 cm for the floor and wall after the [two-pitch comparison](https://github.com/Creative-Capivara-Games/cozy-home/tree/97bdf05/experiments/home/grid). The 10 cm comparison layout is retired. A future rug would be a separate decoration.
 
 | Open boards | Sofa at the front | Narrow viewport |
 | --- | --- | --- |
@@ -66,7 +66,7 @@ The script changes the entry scene in a disposable snapshot under build. Open th
 
 ## Comparison checkpoint
 
-The depth setting remains open for review. In a 390 × 844 Chromium viewport, the sofa outline measured approximately 109 → 109 px at fixed scale, 106 → 116 px at 10%, 97 → 117 px at 20% and 90 → 117 px at 30%. These pixel estimates include rasterization. The unrounded projection is reported by measure.gd. All four modes retained the same 350 legal sofa origins and 672 floor cells.
+The approved setting uses the sofa as the reference for 20% growth. The same projection gives the cabinet 21% growth and the plant and lamp 22% across their longer travel. In a 390 × 844 Chromium viewport, the sofa outline measured approximately 109 → 109 px at fixed scale, 106 → 116 px at 10%, 97 → 117 px at 20% and 90 → 117 px at 30%. These pixel estimates include rasterization. The unrounded projection is reported by measure.gd. All four modes retained the same 350 legal sofa origins and 672 floor cells.
 
 A local 120-move drag lost seven output blocks in the first 20% build. The revised renderer batches the highlight of a valid footprint and only resolves conflicts per cell on invalid placements. The four final drag measurements counted zero missed blocks at 20%, 10% and 30%, and three in fixed mode. Keep the residual risk open for device checks. Transfers, invalid placements, zoom, rotation cancellation, undo and narrow-screen reach passed locally. No claim of physical-device acceptance or production integration.
 
