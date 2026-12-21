@@ -1,6 +1,6 @@
 # Vila do Ipê · Portrait living room plan and progress
 
-**Placement review** — The isolated [study, captures and reproduction steps](https://github.com/Creative-Capivara-Games/cozy-home/tree/97bdf05de7d39dcd031aca3096570f90b4c8ae8f/experiments/home/grid) are ready for physical-phone comparison on `study/surface-grids` at 97bdf05. Review this separately from #89.
+**Placement review** — The isolated [study, captures and reproduction steps](https://github.com/Creative-Capivara-Games/cozy-home/tree/97bdf05de7d39dcd031aca3096570f90b4c8ae8f/experiments/home/grid) record the first approved prototype on `study/surface-grids` at 97bdf05. Review this separately from #89.
 
 **Status** — [#88](https://github.com/Creative-Capivara-Games/cozy-home/pull/88) landed at 7614324. The [live build](https://cozy-home-b3df0.web.app/build-info.json) matches 7614324 and passed all eight HTTPS checks. The new [Home controls](../../experiments/home/ui-review/README.md) are in [PR #89](https://github.com/Creative-Capivara-Games/cozy-home/pull/89) for [#41](https://github.com/Creative-Capivara-Games/cozy-home/issues/41). The [verified preview](https://cozy-home-b3df0--pr-89-hv8xz3j1.web.app/) awaits phone review and expires on 2026-12-24 at 10:33 UTC.
 
@@ -192,10 +192,11 @@ Measurements in projected CSS pixels from the native scene. All three fields exp
 | 33 · Placement diagnosis | [Guide checkpoint 30](room-art-handoff.md#checkpoints) records three reproduced cases on 7703e96. The owner requested analysis. | Evaluate the study below before changing production rules. #89 remains separate. |
 | 34 · Study approved | Owner approved the proposal. Isolate the Godot prototype on study/surface-grids from main 7614324. | Compare usable placements and depth cues before integrating. No release or merge. |
 | 35 · Godot comparison ready | Study 97bdf05 passed 1,160 local native checks. See guide checkpoint 32 for offline evidence. | Compare 10 cm and 20 cm on a physical phone with both scale modes. Review before integration. |
+| 36 · Owner review | Approved prototype, 20 cm pitch. Remove the baked rug and extend usable floor. Music stutters while dragging, particularly at 10 cm. | Measure Web audio under load, cache occupancy and validate the enlarged floor before production integration. |
 
 ## Surface grids and depth study
 
-**Recommendation for review.** Try 10 cm placement with stronger guides every 20 cm. A regular empty floor fits six sofas with either pitch. At 10 cm it fits sixteen identical cabinets versus twelve at 20 cm because the coarser pitch consumes an extra 10 cm per row. These are hypothetical arrays. The furnished trial uses one of each item. A sofa grows 9.8% between its back and front limits with its world footprint unchanged. Check touch precision and the apparent scale against the room before adopting these settings.
+**Superseded comparison at checkpoint 35.** Try 10 cm placement with stronger guides every 20 cm. A regular empty floor fits six sofas with either pitch. At 10 cm it fits sixteen identical cabinets versus twelve at 20 cm because the coarser pitch consumes an extra 10 cm per row. These are hypothetical arrays. The furnished trial uses one of each item. A sofa grows 9.8% between its back and front limits with its world footprint unchanged. Check touch precision and the apparent scale against the room before adopting these settings.
 
 **Study approved.** The owner approved the grid and perspective proposal. Compare the prototype on a phone before changing the live game. Keep the 240 × 180 logical room, v1–v4 saves, current art and default 1× framing as the comparison baseline. The playable floor spans y=127 to 180 with an inset 234 × 49 contact area. The rug and ceiling are scenery. Expanding the floor or adding a ceiling mounting surface is separate scope.
 
