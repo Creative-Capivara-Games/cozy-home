@@ -19,14 +19,18 @@ const WALL_ORIGIN := Vector2(6, 31)
 const DEPTH := 48
 const RISE := DEPTH * 2.425
 const FRAME := Rect2(0, 0, 240, 254)
-# Calibrated against the widest overhang at the two front corners (pot leaves).
-const REFERENCE_ROW := DEPTH * 0.45
-const SLOPE := 0.112 / DEPTH
+# Percentage growth over the sofa's full travel. One depth projection
+# drives every floor object. The plant leaves set the front corner limit.
+const LEVELS := [0, 10, 20, 30]
+const MAX_FRONT_SCALE := 1.08
 const GRID := {&"floor": Vector2i(56, DEPTH), &"wall": Vector2i(60, 24)}
 const RAIL := Vector2i(11, 1)
 
 
-var perspective := true
+var growth_percent := 20
+var _slope: float:
+	get:
+		return growth_percent * 0.01 / (DEPTH - ENVELOPES[&"sofa"].y)
 var poses := {
 	&"sofa": pose(&"floor", 18, 4),
 	&"floor_lamp": pose(&"floor", 6, 8),
@@ -70,7 +74,11 @@ func footprint(id: StringName, at: Dictionary) -> Rect2i:
 
 
 func magnification(row: float) -> float:
-	return 1.0 / (1.0 - SLOPE * (row - REFERENCE_ROW)) if perspective else 1.0
+	var slope := _slope
+	# Preserve the original neutral row until the near corners run out
+	# of space. Shift the reference plane instead of cropping the grid.
+	var front := minf(1.0 + 0.55 * DEPTH * slope, MAX_FRONT_SCALE)
+	return front / (1.0 + (DEPTH - row) * slope)
 
 
 func scale_at(id: StringName, scene: Dictionary) -> float:
@@ -96,8 +104,9 @@ func project(surface: StringName, v: Vector2, scene: Dictionary) -> Vector2:
 
 func unproject(surface: StringName, p: Vector2) -> Vector2:
 	if surface == &"floor":
-		var t := (p.y - 131) * DEPTH * magnification(DEPTH) / RISE
-		var row := t * (1 + SLOPE * REFERENCE_ROW) / (1 + SLOPE * t) if perspective else t
+		var t := (p.y - 131) * DEPTH / RISE
+		var slope := _slope
+		var row := t * (1.0 + DEPTH * slope) / maxf(0.01, 1.0 + t * slope)
 		return Vector2(28 + (p.x - 120) / (PITCH * magnification(row)), row)
 	if surface == &"wall":
 		return (p - WALL_ORIGIN) / PITCH

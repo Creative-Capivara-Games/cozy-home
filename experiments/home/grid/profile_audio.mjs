@@ -6,7 +6,8 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const file = process.argv[2];
-assert(file, 'Usage: node profile_audio.mjs PACKED_STUDY.html');
+const level = Number(process.argv[3] ?? 20);
+assert(file && [0, 10, 20, 30].includes(level), 'Usage: node profile_audio.mjs PACKED_STUDY.html [0|10|20|30]');
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
 try {
   const page = await browser.newPage({
@@ -55,6 +56,7 @@ try {
   });
   await page.goto(pathToFileURL(resolve(file)).href);
   await page.waitForFunction(() => document.querySelector('#cozy-rotate'));
+  if (level !== 20) await page.touchscreen.tap(35 + 64 * level / 10, 39);
   await page.touchscreen.tap(31, 802);
   await page.waitForFunction(() => window.audioReports.some(report => report.peak > 0));
   const session = await page.context().newCDPSession(page);
@@ -73,7 +75,7 @@ try {
   const end = reports.at(-1);
   assert.deepEqual(errors, []);
   assert(reports.some(r => r.time > start.time && r.peak > 0), 'Expected audible samples during the drag');
-  console.log({ seconds: end.time - start.time, rate: end.rate, samples: end.samples,
+  console.log({ level, seconds: end.time - start.time, rate: end.rate, samples: end.samples,
     missedBlocks: end.misses - start.misses });
 } finally {
   await browser.close();

@@ -93,17 +93,24 @@ func _highlight(at: Dictionary, scene: Dictionary, valid: bool) -> void:
 	var area := layout.footprint(active, at)
 	var unit := layout.step(at.surface)
 	var cue := TEAL if valid else RED
-	for y in range(area.position.y, area.end.y, unit):
-		for x in range(area.position.x, area.end.x, unit):
-			var slot := Rect2i(x, y, unit, unit)
-			var polygon := layout.polygon(at.surface, slot, scene)
-			var conflict := layout.obstacle(at.surface, slot, active) != &""
-			draw_colored_polygon(polygon, Color(RED if conflict else TEAL, 0.65 if conflict else 0.42))
-			polygon.append(polygon[0])
-			draw_polyline(polygon, Color(LIGHT, 0.8), 0.36)
-			if conflict:
-				_mark((polygon[0] + polygon[2]) * 0.5, unit * 0.65)
 	var outline := layout.polygon(at.surface, area, scene)
+	# A free footprint only needs one fill and a batch of internal lines.
+	# Resolve individual obstructions only when a drop is invalid.
+	if valid:
+		draw_colored_polygon(outline, Color(TEAL, 0.42))
+		var lines := PackedVector2Array()
+		for axis in 2:
+			for i in range(area.position[axis] + unit, area.end[axis], unit):
+				var start := Vector2(area.position)
+				var end := Vector2(area.end)
+				start[axis] = i
+				end[axis] = i
+				lines.append(layout.project(at.surface, start, scene))
+				lines.append(layout.project(at.surface, end, scene))
+		if not lines.is_empty():
+			draw_multiline(lines, Color(LIGHT, 0.94), 0.4)
+	else:
+		_draw_conflicts(at.surface, area, unit, scene)
 	outline.append(outline[0])
 	draw_polyline(outline, cue, 1.0, true)
 	var rect := layout.visual(active, scene)
@@ -114,6 +121,19 @@ func _highlight(at: Dictionary, scene: Dictionary, valid: bool) -> void:
 				center + Vector2(2.7, -2)]), LIGHT, 1.4, true)
 	else:
 		_mark(center, 2)
+
+
+func _draw_conflicts(surface: StringName, area: Rect2i, unit: int, scene: Dictionary) -> void:
+	for y in range(area.position.y, area.end.y, unit):
+		for x in range(area.position.x, area.end.x, unit):
+			var slot := Rect2i(x, y, unit, unit)
+			var polygon := layout.polygon(surface, slot, scene)
+			var conflict := layout.obstacle(surface, slot, active) != &""
+			draw_colored_polygon(polygon, Color(RED if conflict else TEAL, 0.65 if conflict else 0.42))
+			polygon.append(polygon[0])
+			draw_polyline(polygon, Color(LIGHT, 0.8), 0.36)
+			if conflict:
+				_mark((polygon[0] + polygon[2]) * 0.5, unit * 0.65)
 
 
 func _mark(center: Vector2, radius: float) -> void:

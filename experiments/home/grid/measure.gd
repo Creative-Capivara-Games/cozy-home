@@ -5,10 +5,13 @@ const Layout := preload("res://experiments/home/grid/layout.gd")
 
 func _initialize() -> void:
 	var study := Layout.new()
-	for id: StringName in Layout.ITEMS:
-		for surface: StringName in [&"floor", &"wall", &"shelf", &"cabinet_top"]:
-			if study.compatible(id, surface):
-				_measure(study, id, surface)
+	for percent: int in Layout.LEVELS:
+		study.growth_percent = percent
+		print("Depth ", percent, "%")
+		for id: StringName in Layout.ITEMS:
+			for surface: StringName in [&"floor", &"wall", &"shelf", &"cabinet_top"]:
+				if study.compatible(id, surface):
+					_measure(study, id, surface)
 	quit()
 
 

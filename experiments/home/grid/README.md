@@ -6,7 +6,7 @@ Isolated Godot scene based on main `7614324`. It uses the room art and catalog w
 
 Select an item below and tap its destination or drag the item in the room. Look for the outlined footprint, check mark, hatched cells and crosses. Try the poster over the window, the sofa against the cabinet and the plant next to the figure on the shelf. Move the support and check both objects. **Pronto** clears selection. **Desfazer** reverts the last move. Drag empty space to pan, pinch or use +/− to zoom.
 
-**Perspectiva** and **Escala fixa** show the same arrangement. Check the front corners, plank alignment and the last row above the tray at 1×. The owner chose 20 cm for the floor and wall after the [two-pitch comparison](https://github.com/Creative-Capivara-Games/cozy-home/tree/97bdf05/experiments/home/grid). The 10 cm comparison layout is retired. A future rug would be a separate decoration.
+**Fixa**, **10%**, **20%** and **30%** project the same layout. The study starts at **20%** for comparison. The final strength is open. Drag the sofa between the back and front limits, then switch strengths while it is at the back. The highlighted button shows the active setting. The +/− buttons zoom independently. Check the front corners, plank alignment and the last row above the tray at 1×. The owner chose 20 cm for the floor and wall after the [two-pitch comparison](https://github.com/Creative-Capivara-Games/cozy-home/tree/97bdf05/experiments/home/grid). The 10 cm comparison layout is retired. A future rug would be a separate decoration.
 
 | Open boards | Sofa at the front | Narrow viewport |
 | --- | --- | --- |
@@ -33,7 +33,13 @@ Each entry counts valid origins / in-bounds origins for one move from the same f
 | Cabinet | 74/176 | 382/484 |
 | Plant | 149/243 | 527/621 |
 
-The projected front contact drives the scale of each floor group. Reference depth and slope follow total floor depth, limiting sofa growth to 9.9% over its full travel. Input uses the inverse projection. Zoom remains independent.
+## Comparing depth
+
+The percentage is the apparent width and height increase for a sofa moved from the backmost to frontmost row. It always occupies 9 × 4 cells. The front contact row controls the scale of the entire floor group, including its shadow and anything on top. Wall dimensions stay fixed. All floor items share the same projection. Smaller items can travel farther so their total growth is slightly larger.
+
+The model divides the chosen front scale by `1 + slope × remaining depth`, with slope equal to the selected fractional growth divided by sofa travel. The front scale is capped at 1.08× to keep the plant leaves in frame at both corners. At 20% and 30% the nearest sofa is the same size. Compare the back row to see the difference. Project the grid and invert the same transform for pointer input. Switching settings keeps cell coordinates and undo history.
+
+![Sofa width at both limits in the four modes](proofs/depth.png)
 
 ## Music while dragging
 
@@ -51,7 +57,17 @@ Use Linux, the pinned Godot editor and Web templates, and Node.js. Use a fresh o
 .tools/godot/godot --path . --resolution 390x844 res://experiments/home/grid/study.tscn
 web_dir="$(experiments/home/grid/export_local.sh)"
 node experiments/home/grid/pack.mjs "$web_dir" build/grid-study.html
-node experiments/home/grid/profile_audio.mjs build/grid-study.html
+for level in 20 10 30 0; do
+  node experiments/home/grid/profile_audio.mjs build/grid-study.html "$level"
+done
 ```
 
 The script changes the entry scene in a disposable snapshot under build. Open the packed file locally in a recent Chromium browser with WebGL 2 and DecompressionStream support. Captures use Chromium with emulated touch. Physical-phone review, final dimensions, live controls and legacy save behavior remain separate checks before integration.
+
+## Comparison checkpoint
+
+The depth setting remains open for review. In a 390 × 844 Chromium viewport, the sofa outline measured approximately 109 → 109 px at fixed scale, 106 → 116 px at 10%, 97 → 117 px at 20% and 90 → 117 px at 30%. These pixel estimates include rasterization. The unrounded projection is reported by measure.gd. All four modes retained the same 350 legal sofa origins and 672 floor cells.
+
+A local 120-move drag lost seven output blocks in the first 20% build. The revised renderer batches the highlight of a valid footprint and only resolves conflicts per cell on invalid placements. The four final drag measurements counted zero missed blocks at 20%, 10% and 30%, and three in fixed mode. Keep the residual risk open for device checks. Transfers, invalid placements, zoom, rotation cancellation, undo and narrow-screen reach passed locally. No claim of physical-device acceptance or production integration.
+
+Offline ZIP SHA-256 `a3b6d004f31302c9e494acd175cb8481434a4114e09c9e73d0ae783de5e4bb4c`. Packed HTML SHA-256 `2e41758f86077cd1192335da30f7c36027a13eb7350e5d4e4df72f6cb445e240`.

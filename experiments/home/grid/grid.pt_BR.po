@@ -4,10 +4,13 @@ msgstr ""
 "Language: pt_BR\n"
 
 msgid "GRID_DEPTH"
-msgstr "Perspectiva"
+msgstr "%d%%"
+
+msgid "GRID_DEPTH_NAME"
+msgstr "Perspectiva · %s"
 
 msgid "GRID_FLAT"
-msgstr "Escala fixa"
+msgstr "Fixa"
 
 msgid "GRID_FREE"
 msgstr "Encaixe livre"
@@ -25,7 +28,7 @@ msgid "GRID_CONFLICT"
 msgstr "Espaço ocupado · %s"
 
 msgid "GRID_HELP"
-msgstr "Arraste um objeto ou escolha abaixo"
+msgstr "Arraste o sofá do fundo até a frente"
 
 msgid "GRID_FLOOR"
 msgstr "Piso"
