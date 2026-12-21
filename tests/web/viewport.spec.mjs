@@ -1,8 +1,8 @@
-import { expectRotationPrompt, gameArea, playfield, portrait, resumePortrait } from './portrait-fixture.mjs';
+import { expectRotationPrompt, gameArea, homeDock, playfield, portrait, resumePortrait } from './portrait-fixture.mjs';
 import { getArtifactResource } from './artifact-probe.mjs';
 import { existsSync } from 'node:fs';
 import { expect } from '@playwright/test';
-import { decorationHudClip, homeLabelOptions, settingsPanelClip, tapOrClick } from './canvas-input.mjs';
+import { decorationHudClip, dockClip, homeClip, homeLabelOptions, settingsPanelClip, tapOrClick, toggleTray, villageLabel } from './canvas-input.mjs';
 import { test } from './canvas-frames.mjs';
 import { advanceSetup, dialogueActionClip, hasDialogue } from './dialogue-fixture.mjs';
 import { hasAzulejo, withMechanicsArt } from './mechanics-art-probes.mjs';
@@ -61,6 +61,7 @@ async function continueSavedGame(page, visual) {
 }
 
 function neighborhoodClip(page) {
+  if (homeDock) return homeClip(page, 29, -45, 70, 25);
   // On the smallest phone the map pin and first letter form one OCR token.
   // Keep the entire word inside the first button, excluding the icon.
   const field = playfield(page);
@@ -153,7 +154,18 @@ async function openSavedHome(page, isMobile, visual) {
   return errors;
 }
 
+// The icon-only action has three ink lines inside a paper disc. Check its
+// rendered interior at every size and activate that observed target.
+async function settingsIcon(page, visual) {
+  const clip = homeClip(page, -52, 22, 30, 30, await gameCanvasClip(page));
+  const { matches: [ink] } = await visual.bounds('Find Home settings sliders', ['593c38'], {
+    clip, matchesFrame: ([box]) => box.width > clip.width * .4 && box.height > clip.height * .4,
+  });
+  return { x: clip.x + ink.left + ink.width / 2, y: clip.y + ink.top + ink.height / 2 };
+}
+
 async function openHomeSettings(page, isMobile, visual) {
+  if (homeDock) return tapOrClick(page, isMobile, await settingsIcon(page, visual));
   const hud = await scan(visual, ['Ajustes'], decorationHudClip(page));
   await tapOrClick(page, isMobile, hud('Ajustes'));
 }
@@ -184,6 +196,7 @@ async function gameCanvasClip(page) {
 
 async function sofaGripClip(page) {
   const canvas = await gameCanvasClip(page);
+  if (homeDock) return homeClip(page, 10, -92, 65, 72, canvas);
   if (!hasSofaArt) return canvas;
   const { x, y, width, height } = canvas;
   const scale = Math.min(width, height) / 360;
@@ -206,15 +219,22 @@ async function chooseOpenInventory(page, isMobile, visual) {
     x: field.x + Math.round(215 * scale), y: Math.round(18 * scale),
     width: Math.round(78 * scale), height: Math.round(34 * scale),
   } : decorationHudClip(page);
-  await press(page, isMobile, visual, 'Inventário', hud);
+  if (homeDock) {
+    await toggleTray(page, visual, isMobile, true);
+    await visual.bounds('The opened tray shows the sofa', [sofaColor], { clip: () => sofaGripClip(page) });
+    await toggleTray(page, visual, isMobile, false);
+  } else await press(page, isMobile, visual, 'Inventário', hud);
   // The house seen through the window has a coral roof. Check for the
   // actual sofa at both scales, including the inventory, in the same frame.
   const view = portrait ? withMechanicsArt(visual) : visual;
   const collapsed = await view.bounds('The player collapses the eligible tray', [stageColor], {
     absent: [portrait ? '@sofa' : sofaColor],
   });
-  const reopen = await scan(visual, ['Inventário'], hud, { frame: collapsed.png });
-  await tapOrClick(page, isMobile, reopen('Inventário'));
+  if (homeDock) await toggleTray(page, visual, isMobile, true);
+  else {
+    const reopen = await scan(visual, ['Inventário'], hud, { frame: collapsed.png });
+    await tapOrClick(page, isMobile, reopen('Inventário'));
+  }
   await visual.bounds('The player opens the tray before changing display mode', [sofaColor],
     hasSofaArt ? { clip: () => sofaGripClip(page) } : {});
 }
@@ -235,6 +255,7 @@ const fullscreenTest = test.extend({
 fullscreenTest('Settings toggles browser fullscreen and reflects both states', async ({ page, visual, isMobile }, info) => {
   const errors = await openSavedHome(page, isMobile, visual);
   await chooseOpenInventory(page, isMobile, visual);
+  if (homeDock) await toggleTray(page, visual, isMobile, false);
   await openHomeSettings(page, isMobile, visual);
   const entry = await fullscreenSettings(page, visual, ['Tela cheia']);
   await tapOrClick(page, isMobile, entry('Tela cheia'));
@@ -251,6 +272,7 @@ fullscreenTest('Settings toggles browser fullscreen and reflects both states', a
   await expect.poll(() => fullscreen(page)).toBe(true);
   const reopened = await fullscreenSettings(page, visual, ['Fechar']);
   await tapOrClick(page, isMobile, reopened('Fechar'));
+  if (homeDock) await press(page, isMobile, visual, 'Decorar', dockClip(page, await gameCanvasClip(page)));
   await visual.bounds('Find the inventory sofa after closing Settings in fullscreen', [sofaColor], {
     clip: () => sofaGripClip(page),
   });
@@ -307,6 +329,7 @@ fullscreenTest('Browser exits fullscreen during a drag and cancels placement', a
   if (isMobile) await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   else await page.mouse.up();
 
+  if (homeDock) await toggleTray(page, visual, isMobile, false);
   await openHomeSettings(page, isMobile, visual);
   await fullscreenSettings(page, visual, ['Tela cheia', 'Fechar']);
   expect(JSON.parse(await readSaveSlot(page))).toEqual(startingSave);
@@ -328,7 +351,7 @@ test('unsupported and rejected fullscreen leave Settings and Continue usable', a
   const openSettings = async () => {
     if (isMobile) {
       await continueSavedGame(page, visual);
-      await press(page, true, visual, 'Ajustes', decorationHudClip(page));
+      await openHomeSettings(page, true, visual);
     } else {
       await press(page, false, visual, 'Configurações');
     }
@@ -346,9 +369,9 @@ test('unsupported and rejected fullscreen leave Settings and Continue usable', a
     await tapOrClick(page, isMobile, controls('Fechar'));
   };
   const playFromHome = async () => {
-    await press(page, true, visual, 'Vizinhança', neighborhoodClip(page));
+    await press(page, true, visual, villageLabel, neighborhoodClip(page));
     await press(page, true, visual, 'Casa', stageHeaderClip(page, 90));
-    await scan(visual, ['Vizinhança'], neighborhoodClip(page));
+    await scan(visual, [villageLabel], neighborhoodClip(page));
   };
   await openSettings();
   await press(page, isMobile, visual, 'Tela cheia', await settingsPanelClip(page));
@@ -368,7 +391,7 @@ test('unsupported and rejected fullscreen leave Settings and Continue usable', a
   if (isMobile) await playFromHome();
   else {
     await press(page, false, visual, 'Continuar');
-    await scan(visual, ['Vizinhança'], neighborhoodClip(page));
+    await scan(visual, [villageLabel], neighborhoodClip(page));
   }
   expect(JSON.parse(await readSaveSlot(page))).toEqual(startingSave);
   expect(errors).toEqual([]);
@@ -409,7 +432,7 @@ async function expectMatrixState(page, errors) {
 
 async function openNeighborhood(page, visual) {
   const errors = await openSavedHome(page, true, visual);
-  await press(page, true, visual, 'Vizinhança', neighborhoodClip(page));
+  await press(page, true, visual, villageLabel, neighborhoodClip(page));
   return errors;
 }
 
@@ -457,7 +480,7 @@ for (const group of groups) {
     if (group.navigate) {
       await tapOrClick(page, true, settings('Fechar'));
       await continueSavedGame(page, visual);
-      await scan(visual, ['Vizinhança'], neighborhoodClip(page));
+      await scan(visual, [villageLabel], neighborhoodClip(page));
     }
     await expectMatrixState(page, errors);
   });
@@ -465,13 +488,14 @@ for (const group of groups) {
   test('Home exposes its essential controls at ' + group.name, async ({ page, visual, isMobile }) => {
     test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
     const errors = await openSavedHome(page, true, visual);
-    const labels = ['Ver sala', 'Inventário', 'Vizinhança', 'Ajustes'];
+    const labels = homeDock ? ['Ver sala', 'Decorar', villageLabel] : ['Ver sala', 'Inventário', villageLabel, 'Ajustes'];
     let hud;
     await atEachViewport(page, visual, async () => {
       hud = await visual.labels(labels, [], 'por', homeLabelOptions(page, labels));
+      if (homeDock) await settingsIcon(page, visual);
     }, group.sizes);
     if (group.navigate) {
-      await tapOrClick(page, true, hud('Vizinhança'));
+      await tapOrClick(page, true, hud(villageLabel));
       await scanHub(page, visual, ['Casa', 'espetáculo', 'do lago']);
     }
     await expectMatrixState(page, errors);
@@ -486,7 +510,7 @@ test('Neighborhood exposes its essential controls ' + matrix, async ({ page, vis
     neighborhood = await scanHub(page, visual, ['Casa', 'espetáculo', 'do lago']);
   }, sizes);
   await tapOrClick(page, true, neighborhood('Casa'));
-  await scan(visual, ['Vizinhança'], neighborhoodClip(page));
+  await scan(visual, [villageLabel], neighborhoodClip(page));
   await expectMatrixState(page, errors);
 });
 
@@ -587,10 +611,10 @@ test('canvas follows browser chrome and safe insets through dialog and activitie
 
   // Read the text just inside the first button without its location pin.
   // Coordinates are relative to the already verified safe area.
-  const safeHud = portrait ? { x: safe.x + 24, y: safe.y + 15, width: 76, height: 34 } : hasAzulejo ? { x: 44, y: 20, width: 753, height: 45 }
+  const safeHud = homeDock ? dockClip(page, safe) : portrait ? { x: safe.x + 24, y: safe.y + 15, width: 76, height: 34 } : hasAzulejo ? { x: 44, y: 20, width: 753, height: 45 }
     : hasHomePresentation ? { x: 506, y: 20, width: 82, height: 42 }
       : { x: 48, y: 20, width: 92, height: 42 };
-  await press(page, true, visual, 'Vizinhança', safeHud);
+  await press(page, true, visual, villageLabel, safeHud);
   await press(page, true, visual, 'espetáculo');
   await advanceSetup(page, visual, true);
   await press(page, true, visual, 'Jogar');

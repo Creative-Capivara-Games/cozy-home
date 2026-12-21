@@ -61,9 +61,10 @@ async function settingsFlow(page, visual, isMobile, menu, labels, hasFullscreen)
 async function shellFlow(page, visual, isMobile, testInfo, menu, labels, timings, homeLabels, dialogue) {
   const scan = (words, actions, options) => visual.labels(words, actions, labels.language, options);
   await tapOrClick(page, isMobile, menu(labels.newGame));
+  const neighborhoodLabel = homeLabels[2];
   const home = await measuredStep(timings, 'Find Home navigation',
-    () => scan(homeLabels, [labels.neighborhood], homeLabelOptions(page, homeLabels)));
-  await tapOrClick(page, isMobile, home(labels.neighborhood));
+    () => scan(homeLabels, [neighborhoodLabel], homeLabelOptions(page, homeLabels)));
+  await tapOrClick(page, isMobile, home(neighborhoodLabel));
   const encounterLabels = ['Davi', dialogue ? 'Dona Natalina' : 'Dona Nataliana', labels.home];
   if (isMobile) {
     await measuredStep(timings, 'Verify portrait Neighborhood and rotate', async () => {

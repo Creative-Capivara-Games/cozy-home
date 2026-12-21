@@ -10,6 +10,15 @@ The headless assertions cover placement, navigation during a suspended save, con
 
 Each worker keeps at most 256 Tesseract word maps, keyed by language, segmentation mode and the SHA-256 digest of the complete OCR input. A repeated crop can reuse the same words. Every observation still checks the newly captured pixels or a crop of the same confirmed frame, matches all requested labels again and verifies the actual interaction. Timings count Tesseract invocations.
 
+## Illustrated Home controls
+
+The approved dock is identified by the exact Godot directory entry `assets/ui/home/decorate.svg.import`. Local checks require the pack and source to agree. Hosted checks follow the served pack, including previews and older deployments. The previous header, inventory and bootstrap paths remain testable from the protected branch.
+
+* Read Vila, Decorar and Ver sala inside the bottom bar. Check the slider icon at the top right, then open Settings to verify its effect. All crops follow the portrait playfield and safe insets.
+* Open the tray explicitly before using inventory, colors or zoom. At five visible items, the scroll test uses both earned rewards to exercise overflow, swipes a tile, rotates and verifies the original order and unchanged save.
+* The tray also displays placed items. Check the stored plus badge, the projection of each thumbnail, the item in the room and the corresponding save. A room landmark must never resolve to a thumbnail.
+* Preserve both covered-anchor rejection under the zoom controls and placement at that same point in overview. Use Pronto to close the tray while retaining zoom for the lower-floor test.
+
 ## Placeholder dependencies for CH-06
 
 `gameplay-mechanics.spec.mjs` uses exact RGB samples to locate canvas geometry. It does not compare whole-screen screenshots. Keep these probes in sync with the visible art when replacing the placeholders. Screenshots use CSS-pixel coordinates and are decoded and scanned in the Node test worker with the PNG decoder bundled by the pinned Playwright version. Room and sofa bounds come from the same screenshot. Each required color must match more than 20 exact pixels. The five-second visual convergence budget governs additional observations, while an in-flight observation is governed by the scenario deadline. When upgrading Playwright, verify the bundled decoder import and rerun the canvas mechanics scenarios.

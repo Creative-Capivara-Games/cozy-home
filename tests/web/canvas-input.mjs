@@ -1,4 +1,4 @@
-import { playfield, isPortraitGame } from './portrait-fixture.mjs';
+import { playfield, isPortraitGame, hasPackedHomeDock, homeDock } from './portrait-fixture.mjs';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { expect } from '@playwright/test';
@@ -149,13 +149,49 @@ function azulejoActionInteriors(png, viewport) {
   return areas;
 }
 
+export const villageLabel = homeDock ? 'Vila' : 'Vizinhança';
+export const storageLabel = homeDock ? 'Guardar' : 'Guardar no inventário';
+export const returnLabel = homeDock ? 'Voltar' : 'Editar sala';
+
 export function portugueseHomeLabels(pack) {
   // Read the actual artifact. A hosted PR can run against a verifier from an older main.
+  if (hasPackedHomeDock(pack)) return ['Ver sala', 'Decorar', 'Vila'];
   const roomFirst = pack.includes(Buffer.from('msgid "DECOR_ROOM_VIEW"'));
   return [roomFirst ? 'Ver sala' : 'Casa', 'Inventário', 'Vizinhança'];
 }
 
+// Godot expands the short portrait canvas horizontally. Keep all OCR regions
+// relative to its own coordinates, including safe insets and desktop gutters.
+export function homeClip(page, x, y, w, h, area = playfield(page)) {
+  const unit = Math.min(area.width / 360, area.height / 640);
+  const left = x < 0 ? area.width + x * unit : x * unit;
+  const top = y < 0 ? area.height + y * unit : y * unit;
+  return { x: area.x + Math.round(left), y: area.y + Math.round(top),
+    width: Math.round(w * unit), height: Math.round(h * unit) };
+}
+
+export function dockClip(page, area = playfield(page)) {
+  const unit = Math.min(area.width / 360, area.height / 640);
+  const h = Math.ceil(42 * unit);
+  return { x: area.x, y: area.y + area.height - h - Math.round(16 * unit), width: area.width, height: h };
+}
+
+export function contextualClip(page) {
+  return homeClip(page, 10, 15, 142, 42);
+}
+
+export async function toggleTray(page, visual, isMobile, open) {
+  const label = open ? 'Decorar' : 'Pronto';
+  const clip = open ? dockClip(page) : homeClip(page, -118, -145, 110, 44);
+  const find = await visual.labels([label], isMobile ? [] : [label], 'por', { clip });
+  await tapOrClick(page, isMobile, find(label));
+}
+
 export function decorationHudClip(page) {
+  return homeDock ? dockClip(page) : legacyHeaderClip(page);
+}
+
+function legacyHeaderClip(page) {
   const { width, height } = playfield(page);
   const scale = Math.min(width, height) / 360;
   return { x: playfield(page).x, y: Math.floor(16 * scale), width, height: Math.ceil(33 * scale) };
@@ -163,7 +199,8 @@ export function decorationHudClip(page) {
 
 export function homeLabelOptions(page, labels) {
   if (labels[0] !== 'Ver sala') return {};
-  const clip = decorationHudClip(page);
+  if (labels.includes('Decorar')) return { clip: dockClip(page) };
+  const clip = legacyHeaderClip(page);
   const { width, height } = playfield(page);
   const scale = Math.min(width, height) / 360;
   const widthOfHud = Math.floor(331 * scale);
