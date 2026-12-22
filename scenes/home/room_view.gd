@@ -119,6 +119,14 @@ func show_snapshot(content: ContentCatalog, snapshot: Dictionary) -> void:
 
 func set_preview(item: ItemDefinition, result: PlacementResolver.Result = null,
 		source: ItemDefinition = null) -> void:
+	# Sub-cell motion changes the desired anchor but not the projected scene.
+	# Outside the grid the ghost follows the pointer on every move.
+	if grid != null and selected == item and drag_source == source \
+			and preview != null and result != null and not result.candidate.is_empty() \
+			and result.candidate.reason != &"outside" and preview.candidate == result.candidate \
+			and preview.is_valid() == result.is_valid():
+		preview = result
+		return
 	if grid != null and selected != item:
 		_backdrop.show_grid(grid, item)
 	selected = item
