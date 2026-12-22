@@ -1,3 +1,4 @@
+import { playfield, portrait } from './portrait-fixture.mjs';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { tapOrClick } from './canvas-input.mjs';
@@ -24,6 +25,17 @@ export function hasPackedDialogue(pack) {
   }
   assert(cursor <= pack.length, 'Expected the verified Godot pack directory');
   return found;
+}
+
+export function speechPanelClip(page) {
+  // The full speech panel, including speaker and action, occupies the bottom
+  // of the illustrated stage. Exclude the unrelated poster and header above.
+  const area = playfield(page);
+  const scale = area.width / 360;
+  const height = Math.ceil(260 * scale);
+  const inset = Math.floor(26 * scale);
+  return portrait ? { x: area.x + inset, y: area.height - Math.ceil(20 * scale) - height,
+    width: area.width - 2 * inset, height } : undefined;
 }
 
 // CH-10 uses the shared, vertically expanding stage. Observe the action in

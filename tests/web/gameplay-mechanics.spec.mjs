@@ -8,7 +8,7 @@ import { contextualClip, decorationHudClip, homeClip, returnLabel, storageLabel,
 import { readSaveSlot, seedSaveSlots, starterItems } from './ch02-storage.mjs';
 import { test } from './canvas-frames.mjs';
 import { checkPackedMechanicsArt, hasAzulejo, hasMechanicsArt, mechanicsSpriteBounds, withMechanicsArt } from './mechanics-art-probes.mjs';
-import { advanceSetup, dialogueActionClip, hasDialogue, hasPackedDialogue } from './dialogue-fixture.mjs';
+import { advanceSetup, dialogueActionClip, speechPanelClip, hasDialogue, hasPackedDialogue } from './dialogue-fixture.mjs';
 import { hasPaint, afterSuccessfulMutation, hasNarrative, hasPackedNarrative } from './narrative-fixture.mjs';
 import { cropScreenshot, screenshotColorBounds } from './screenshot-bounds.mjs';
 import { hasSurfaceGrid, gridFloorAnchor, hasRoomCamera, hasPackedRoomCamera, hasHomePresentation, hasPackedHomePresentation, roomSize, floorTop, floorHeight, sofaEdge, shelfCenter, items as cameraItems,
@@ -343,6 +343,23 @@ mechanicsTest('room scrolls on touch outside the drag grips', async ({ page, vis
 // overlap any part of a legal wall or floor.
 const edgeZoom = 1.15 ** 5;
 
+// The floor grain can contain isolated pixels of plinth paint. Follow
+// the horizontal band, including the parts beside the zoomed sofa, and
+// require at least four full rows' worth of ink in that same band.
+function plinthBottom(png) {
+  const { data, width, height } = PNG.sync.read(png);
+  let ink = 0, bottom = -1;
+  for (let y = 0; y < height; y++) {
+    let row = 0;
+    for (let x = 0; x < width; x++) {
+      if (data.readUInt32BE(4 * (y * width + x)) >>> 8 === 0xb46a45) row++;
+    }
+    ink = row >= width / 3 ? ink + row : 0;
+    if (ink >= width * 4) bottom = y + 1;
+  }
+  return bottom;
+}
+
 async function magnifyPortrait(page, visual, isMobile, furniture) {
   // At maximum zoom a legal wall cell projects beneath ZoomIn. The
   // lower-floor test keeps five increments to frame the near edge.
@@ -370,7 +387,8 @@ async function magnifyPortrait(page, visual, isMobile, furniture) {
     await visual.bounds('The magnified plinth reaches its projected Y', ['b46a45'], {
       clip: band,
       matchesFrame: ([board]) => board.width === band.width && board.count >= band.width * 4
-        && Math.abs(band.y + board.top + board.height - seam.y) < 4,
+        && Math.abs(band.y + (hasSurfaceGrid ? plinthBottom(visual.lastFrame())
+          : board.top + board.height) - seam.y) < 4,
     });
   }
 }
@@ -999,7 +1017,10 @@ mechanicsTest('placing the last object keeps the empty tray compact through relo
       save.personalization = {};
       save.owned_item_ids.push('cabinet');
       save.placements[1].x = 0.69;
-      save.furniture = { cabinet: { surface_id: 'floor', x: 209 / 240, y: 28 / 53 } };
+      // Match Godot's v4 JSON representation of the (209, 155) anchor.
+      // The new save must retain both coordinates exactly.
+      save.furniture = { cabinet: { surface_id: 'floor',
+        x: Number((209 / 240).toFixed(15)), y: Number((28 / 53).toFixed(15)) } };
     }
     await resumeFixture(page, visual, isMobile, save, errors);
     if (homeDock) await toggleTray(page, visual, isMobile, true);
@@ -1012,6 +1033,7 @@ mechanicsTest('placing the last object keeps the empty tray compact through relo
     let placed;
     await expect.poll(async () => (placed = await readState(page)).revision).toBe(save.revision + 1);
     if (hasSurfaceGrid) {
+      expect(await readSaveSlot(page, 'backup')).toBe(JSON.stringify(save));
       expect(placed).toEqual({ ...save, revision: 8, schema_version: 5,
         grid: { vintage_figure: { surface_id: 'shelf', column: 3, row: 0 } } });
     } else {
@@ -1185,7 +1207,7 @@ mechanicsTest('poster puzzle completes by dragging its six pieces', async ({ pag
     const committed = await readState(page);
     const reward = await visual.labels(['Cartaz emoldurado', 'Continuar conversa'], ['Continuar conversa'], 'por');
     await tapOrClick(page, isMobile, reward('Continuar conversa'));
-    const closing = await visual.labels(['Davi', 'anunciado', 'Concluir'], ['Concluir'], 'por');
+    const closing = await visual.labels(['Davi', 'anunciado', 'Concluir'], ['Concluir'], 'por', { clip: speechPanelClip(page) });
     await tapOrClick(page, isMobile, closing('Concluir'));
     await visual.labels(['Casa', 'do lago'], [], 'por');
     expect(await readState(page)).toEqual(committed);
@@ -1239,7 +1261,7 @@ mechanicsTest('dialogue keeps the ordered introduction across rotation and Back 
   await action(page, visual, isMobile, villageLabel, decorationHudClip(page));
   await action(page, visual, isMobile, 'espetáculo');
   const firstWords = ['Davi', 'ajudar', 'Avançar'];
-  const first = await visual.labels(firstWords, ['Avançar'], 'por');
+  const first = await visual.labels(firstWords, ['Avançar'], 'por', { clip: speechPanelClip(page) });
   const point = first('Avançar');
   // Hold a real input over the advance control. Resize before release; both
   // rendered checkpoints must still show the first line, not the Play line.
@@ -1247,23 +1269,23 @@ mechanicsTest('dialogue keeps the ordered introduction across rotation and Back 
     const client = await visual.session();
     await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
     await client.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
-    const cancelled = await visual.labels(firstWords, ['Avançar'], 'por');
+    const cancelled = await visual.labels(firstWords, ['Avançar'], 'por', { clip: speechPanelClip(page) });
     expect(await readState(page)).toEqual(initial);
     await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [cancelled('Avançar')] });
     await page.setViewportSize({ width: 844, height: 390 });
     await resumePortrait(page, { width: 360, height: 640 });
-    const rotated = await visual.labels(firstWords, [], 'por');
+    const rotated = await visual.labels(firstWords, [], 'por', { clip: speechPanelClip(page) });
     await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [rotated('Avançar')] });
     await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   } else {
     await page.mouse.move(point.x, point.y);
     await page.mouse.down();
     await page.setViewportSize({ width: 1040, height: 640 });
-    const resized = await visual.labels(firstWords, [], 'por');
+    const resized = await visual.labels(firstWords, [], 'por', { clip: speechPanelClip(page) });
     await page.mouse.move(resized('Avançar').x, resized('Avançar').y);
     await page.mouse.up();
   }
-  const unchanged = await visual.labels(firstWords, ['Avançar'], 'por');
+  const unchanged = await visual.labels(firstWords, ['Avançar'], 'por', { clip: speechPanelClip(page), fullFrame: true });
   await info.attach('dialogue-after-resize-and-release', { body: visual.lastFrame(), contentType: 'image/png' });
   expect(await readState(page)).toEqual(initial);
   await tapOrClick(page, isMobile, unchanged('Avançar'));
@@ -1272,7 +1294,7 @@ mechanicsTest('dialogue keeps the ordered introduction across rotation and Back 
   await visual.labels(['Casa', 'espetáculo', 'do lago'], [], 'por');
   expect([await readSaveSlot(page), await readSaveSlot(page, 'backup')]).toEqual(slots);
   await action(page, visual, isMobile, 'espetáculo');
-  await visual.labels(firstWords, ['Avançar'], 'por');
+  await visual.labels(firstWords, ['Avançar'], 'por', { clip: speechPanelClip(page) });
   expect(await readState(page)).toEqual(initial);
   expect(errors).toEqual([]);
 });
@@ -1288,9 +1310,9 @@ mechanicsTest('a completed search can replay its resolution from a reloaded save
   await action(page, visual, isMobile, 'criatura');
   // The localized line wraps between these two words at phone width.
   // Require both in the same observed frame without requiring one OCR line.
-  const first = await visual.labels(['Dona Natalina', 'sombra', 'enorme', 'Avançar'], ['Avançar'], 'por');
+  const first = await visual.labels(['Dona Natalina', 'sombra', 'enorme', 'Avançar'], ['Avançar'], 'por', { clip: speechPanelClip(page) });
   await tapOrClick(page, isMobile, first('Avançar'));
-  const second = await visual.labels(['Dona Natalina', 'lampião', 'Jogar'], ['Jogar'], 'por');
+  const second = await visual.labels(['Dona Natalina', 'lampião', 'Jogar'], ['Jogar'], 'por', { clip: speechPanelClip(page) });
   await tapOrClick(page, isMobile, second('Jogar'));
   const { matches: [image] } = await visual.bounds('Replay starts a new search', hasMechanicsArt
     ? [placeholderColors.searchFrame, portrait ? 'f9cb95' : '787c08', portrait ? 'bc7751' : 'a5643c'] : [placeholderColors.searchFrame]);
@@ -1300,7 +1322,7 @@ mechanicsTest('a completed search can replay its resolution from a reloaded save
   const result = await visual.labels(['Você já ganhou', 'Continuar conversa'], ['Continuar conversa'], 'por');
   expect(await readState(page)).toEqual(completed);
   await tapOrClick(page, isMobile, result('Continuar conversa'));
-  const closing = await visual.labels(['Dona Natalina', 'sombra', 'Concluir'], ['Concluir'], 'por');
+  const closing = await visual.labels(['Dona Natalina', 'sombra', 'Concluir'], ['Concluir'], 'por', { clip: speechPanelClip(page) });
   await tapOrClick(page, isMobile, closing('Concluir'));
   await visual.labels(['Casa', 'espetáculo'], [], 'por');
   expect([await readSaveSlot(page), await readSaveSlot(page, 'backup')]).toEqual(slots);

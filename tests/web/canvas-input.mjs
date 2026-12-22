@@ -253,18 +253,37 @@ export async function canvasLabels(page, { capture, observe, recordOcr }, labels
     const png = region && (fullFrame || frame) ? cropScreenshot(whole, region) : whole;
     frame = undefined;
     const waitingForLine = isPortraitGame(page) && actions.some(a => ['Avançar', 'Concluir', 'Jogar'].includes(a));
+    let dialogueButton, buttonLabels;
     if (waitingForLine) {
       // Check the primary button first. In the middle of a reveal the
       // speaker's sentence is incomplete and cannot yet be asserted.
       const controls = azulejoActionInteriors(png, playfield(page));
-      const button = controls.find(area => area.primary && area.width > 160);
-      if (button && scan(button.png, ['Mostrar fala'], '11').get('Mostrar fala').length) return labels;
+      const buttons = controls.filter(area => area.primary && area.width > 160);
+      if (buttons.length) {
+        const read = scan(buttons[0].png, ['Mostrar fala', ...actions], '11');
+        if (read.get('Mostrar fala').length) return labels;
+        if (buttons.length === 1) {
+          dialogueButton = buttons[0];
+          buttonLabels = read;
+        }
+      }
     }
     const observedLabels = waitingForLine ? [...labels, 'Mostrar fala'] : labels;
     matches = scan(png, observedLabels, '11');
     // Reobserve an unfinished typewriter line instead of trying to read it
     // with every OCR mode. A match still requires all final words and actions.
     if (waitingForLine && matches.get('Mostrar fala').length) return labels;
+    // Sparse page OCR can miss light type on the dark dialogue button.
+    // Reuse its exact interior from this same frame before enlarging the
+    // whole illustration. Keep every match and the cursor checks below.
+    if (dialogueButton) {
+      const { x, y, scale } = dialogueButton;
+      for (const label of actions) {
+        if (matches.get(label)?.length === 0) {
+          matches.set(label, buttonLabels.get(label).map(p => ({ x: x + p.x / scale, y: y + p.y / scale })));
+        }
+      }
+    }
     const missing = labels.filter(label => matches.get(label).length === 0);
     if (missing.length) {
       // Sparse OCR may omit legible controls next to a dense illustration.
