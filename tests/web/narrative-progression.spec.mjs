@@ -1,4 +1,5 @@
-import { playfield, portrait, resumePortrait } from './portrait-fixture.mjs';
+import { speechPanelClip } from './dialogue-fixture.mjs';
+import { playfield, resumePortrait } from './portrait-fixture.mjs';
 import { expect } from '@playwright/test';
 import { getArtifactResource } from './artifact-probe.mjs';
 import { test } from './canvas-frames.mjs';
@@ -77,14 +78,7 @@ function activityBackClip(page) {
 }
 
 async function completeRehearsal(page, visual, isMobile) {
-  // The full speech panel, including speaker and action, occupies the bottom
-  // of the illustrated stage. Exclude the unrelated poster and header above.
-  const area = playfield(page);
-  const scale = area.width / 360;
-  const height = Math.ceil(260 * scale);
-  const inset = Math.floor(26 * scale);
-  const clip = portrait ? { x: area.x + inset, y: area.height - Math.ceil(20 * scale) - height,
-    width: area.width - 2 * inset, height } : undefined;
+  const clip = speechPanelClip(page);
   await action(page, visual, isMobile, 'Avançar', ['Davi', 'figurinos', 'Avançar'], clip);
   await action(page, visual, isMobile, 'Avançar', ['Tita', 'Fantasia', 'Avançar'], clip);
   await action(page, visual, isMobile, 'Avançar', ['Roberto', 'refrão', 'Avançar'], clip);

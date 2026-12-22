@@ -8,7 +8,7 @@ import { advanceSetup, dialogueActionClip, hasDialogue } from './dialogue-fixtur
 import { hasAzulejo, withMechanicsArt } from './mechanics-art-probes.mjs';
 import { readSaveSlot, seedSaveSlots, starterItems } from './ch02-storage.mjs';
 import { hasNarrative } from './narrative-fixture.mjs';
-import { hasHomePresentation } from './room-geometry-fixture.mjs';
+import { hasHomePresentation, hasSurfaceGrid } from './room-geometry-fixture.mjs';
 import { cropScreenshot, screenshotColorBounds } from './screenshot-bounds.mjs';
 
 const available = existsSync(new URL('../../scripts/services/web_viewport.js', import.meta.url));
@@ -309,7 +309,8 @@ fullscreenTest('Browser exits fullscreen during a drag and cancels placement', a
     await page.mouse.down();
     await page.mouse.move(to.x, to.y, { steps: 3 });
   }
-  const active = await visual.bounds('Confirm the valid placement preview while holding the pointer', ['3c6448'], {
+  const validCue = hasSurfaceGrid ? '086559' : '3c6448';
+  const active = await visual.bounds('Confirm the valid placement preview while holding the pointer', [validCue], {
     clip: () => gameCanvasClip(page),
   });
   await info.attach('fullscreen-active-drag', { body: active.png, contentType: 'image/png' });
@@ -317,7 +318,7 @@ fullscreenTest('Browser exits fullscreen during a drag and cancels placement', a
   await page.evaluate(() => document.exitFullscreen());
   await expect.poll(() => fullscreen(page)).toBe(false);
   const cancelled = await visual.bounds('Find the inventory sofa with no placement preview after exit', [sofaColor], {
-    absent: ['3c6448'],
+    absent: [validCue],
   });
   if (hasSofaArt) {
     // Keep preview absence over the entire frame and localize the sofa in that

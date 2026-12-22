@@ -185,20 +185,29 @@ test('camera zoom uses the native wheel or two touches and a display transition 
       await page.mouse.move(w.left + w.width / 2, w.top + w.height - 10);
       await page.mouse.wheel(0, -60);
     }
+    const beforeResize = hasSurfaceGrid && gridFrame(page.viewportSize());
     const zoomed = await expectCameraBounds(page, visual, 'Gesture enlarges the rendered landmark at the edit camera focus',
-      [windowColor], { matchesFrame: ([w]) => w.width > initial.matches[0].width * 1.12 });
+      hasSurfaceGrid ? [windowColor, horizonColor] : [windowColor], {
+        matchesFrame: ([w]) => w.width > initial.matches[0].width * 1.12,
+      });
     await info.attach(portrait ? 'camera-zoomed-portrait' : 'camera-zoomed-landscape', { body: zoomed.png, contentType: 'image/png' });
     await expectUntouched(page, raw);
     if (portrait && isMobile) {
       await page.setViewportSize({ width: 844, height: 390 });
       await resumePortrait(page);
     } else await page.setViewportSize({ width: 390, height: 844 });
-    // Verify the rotated renderer, rather than just waiting for an arbitrary animation frame.
+    // These gestures leave the plinth visible and the focus inside the
+    // new pan limits. Its offset from the edit center must survive a
+    // resize, scaled by the change in fit, regardless of wheel granularity.
+    let expectedHorizon;
+    if (hasSurfaceGrid) {
+      const after = gridFrame(page.viewportSize());
+      const offset = zoomed.matches[1].top - (beforeResize.top + beforeResize.height / 2);
+      expectedHorizon = after.top + after.height / 2 + offset * after.width / beforeResize.width;
+    }
     const rotated = await expectCameraBounds(page, visual, 'Rotated camera renders the new portrait horizon', [horizonColor], {
-      // The expanded camera keeps the previous edit center, bounded
-      // by the new portrait fit. The two gestures have different foci.
       matchesFrame: ([h]) => h.width === 390 && (hasSurfaceGrid
-        ? Math.abs(h.top - gridHorizon(page) - (isMobile ? 14 : 5)) < 4
+        ? Math.abs(h.top - expectedHorizon) < 4
         : h.top > 450 && h.top < 600),
     });
     if (isMobile) {
