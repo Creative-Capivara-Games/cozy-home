@@ -107,6 +107,18 @@ func _check_home(tree: SceneTree, check: Callable) -> void:
 			check.call(home._room_is_open_at(point) and room.ghost_valid
 					and room.preview.candidate.at == at and room.ghost.is_equal_approx(target),
 					"Tray drag reaches front column %d at %s" % [col, extent])
+			var nearby := target + Vector2(0, -0.25)
+			home._move_pointer(-1, room.canvas_point(nearby))
+			check.call(room.ghost_valid and room.ghost.is_equal_approx(target)
+					and room.preview.desired_anchor.distance_to(nearby) < 0.001,
+					"Sub-cell motion keeps the snapped preview and updates the pointer")
+			for outside in [Vector2(120, 54), Vector2(121, 54)]:
+				home._move_pointer(-1, room.canvas_point(outside))
+				check.call(not room.ghost_valid and room.ghost.distance_to(outside) < 0.001,
+						"An out-of-bounds preview follows every motion over the wall")
+			home._move_pointer(-1, point)
+			check.call(room.ghost_valid and room.preview.candidate.at == at,
+					"Returning from the wall restores the snapped floor preview")
 			home._pointer_button(-1, point, false, true)
 			check.call(room.preview == null and FileAccess.get_file_as_string(path) == before,
 					"Cancel clears the preview without writing")
