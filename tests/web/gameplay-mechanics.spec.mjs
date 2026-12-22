@@ -63,6 +63,16 @@ test.skip(Boolean(process.env.HOSTING_URL), 'Mechanics checks run against the lo
 
 async function action(page, visual, isMobile, label, clip) {
   await visual.step('Activate ' + label, async () => {
+    // The menu moves its enabled primary action to the first row. Read
+    // that button directly so the illustration does not trigger repeated
+    // full-screen OCR passes during save/reload scenarios.
+    if (hasSurfaceGrid && !clip && ['Novo jogo', 'Continuar'].includes(label)) {
+      const area = playfield(page);
+      const unit = Math.min(area.width / 360, area.height / 640);
+      clip = { x: Math.round(area.x + area.width / 2 - 92 * unit),
+        y: Math.round(area.height / 2 - 49 * unit),
+        width: Math.round(184 * unit), height: Math.round(40 * unit) };
+    }
     const find = await visual.labels([label], [label], 'por', { clip });
     await tapOrClick(page, isMobile, find(label));
   });
@@ -245,7 +255,12 @@ mechanicsTest('room persists a valid mouse or touch drop across reload', async (
   await visual.step('Rotate and reload the game', async () => {
     if (isMobile) await page.setViewportSize({ width: 844, height: 390 });
     await page.reload();
-    if (isMobile) await resumePortrait(page);
+    if (isMobile) {
+      // Godot installs the rotation overlay when the game starts. Observe
+      // the loader's completion before testing the overlay on a fresh page.
+      await expect(page.locator('#status')).toHaveCount(0, { timeout: 20_000 });
+      await resumePortrait(page);
+    }
     resetExpectedCamera(page);
     await expect(page.locator('canvas')).toBeVisible();
   });
