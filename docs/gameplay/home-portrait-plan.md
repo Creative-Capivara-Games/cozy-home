@@ -205,6 +205,7 @@ Measurements in projected CSS pixels from the native scene. All three fields exp
 | 40 · Perspective selected | The owner chose 20% after comparing the four modes at 2eb6177. Guide checkpoint 37. | Preserve the 28 × 24 floor, 20 cm wall and floor pitch, 10 cm supports and 1.08× foreground cap. Integrate without a strength selector. |
 | 41 · Home preview in local checkout | Guide checkpoint 38. Projection, drawing, inventory and pointer previews run in the #89 Home scene under the grid fixture. The default placement path and v1–v4 format remain unchanged. | Obtain the save-format decision before committing new cells. Retain the original floor mapping, add reload, undo and conflict tests, then enable and verify the grid on Web and phone. |
 | 42 · Grid active in Home with v5 | Owner authorized incremental v5. Guide checkpoint 39. Combined local candidate 3d6ca30 uses the #89 drawer, approved projection and v1–v4 restoration. | Complete browser and phone acceptance. Keep protected tests separate and avoid publishing the open interface PR. |
+| 43 · Desktop coverage and camera checks | Guide checkpoint 40. Local combined candidate dca2298, protected tests 723d7ad. | Complete the mobile suite, repeat the serial gates on one candidate and verify reach, rotation and music on a phone. |
 
 ## Surface grids and depth study
 
