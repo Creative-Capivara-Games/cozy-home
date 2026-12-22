@@ -1,8 +1,10 @@
-import { playfield, isPortraitGame } from './portrait-fixture.mjs';
+import { gameArea, playfield, isPortraitGame } from './portrait-fixture.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 
 const cameraPath = 'scripts/domain/room_camera.gd';
+const gridPath = 'scripts/domain/surface_grid.gd';
+export const hasSurfaceGrid = existsSync(new URL('../../' + gridPath, import.meta.url));
 export const hasRoomCamera = existsSync(new URL('../../' + cameraPath, import.meta.url));
 export const hasHomePresentation = hasRoomCamera
   && readFileSync(new URL('../../scenes/home/home.tscn', import.meta.url), 'utf8').includes('[node name="ZoomIn"');
@@ -17,23 +19,26 @@ export function hasPackedRoomCamera(pack) {
   let cursor = Number(pack.readBigUInt64LE(32));
   const count = pack.readUInt32LE(cursor);
   cursor += 4;
-  let found = false;
+  let found = false, grid = false;
   for (let index = 0; index < count; index++) {
     const pathBytes = pack.readUInt32LE(cursor);
     cursor += 4;
     const path = pack.toString('utf8', cursor, cursor + pathBytes)
       .replace(/\0+$/, '').replace(/^res:\/\//, '');
     if (path === cameraPath || path === cameraPath + '.remap') found = true;
+    if (path === gridPath || path === gridPath + '.remap') grid = true;
     cursor += pathBytes + 36;
   }
   assert(cursor <= pack.length, 'Expected verified Godot pack directory');
+  if (!process.env.HOSTING_URL) assert.equal(grid, hasSurfaceGrid, 'Packed surface grid must match the checkout');
   return found;
 }
 
 // Independent expectations for the owner-approved room and the explicitly
 // approved item geometry. Keep these expectations independent of runtime resources.
-export const roomSize = { width: hasRoomCamera ? 240 : 180, height: 180 };
+export const roomSize = { width: hasRoomCamera ? 240 : 180, height: hasSurfaceGrid ? 254 : 180 };
 export const floorTop = hasRoomCamera ? 127 : 115;
+// Legacy floor positions remain normalized to the original rectangle.
 export const floorHeight = 180 - floorTop;
 export const sofaEdge = hasRoomCamera ? 34 : 26;
 export const shelfCenter = hasRoomCamera ? { x: 184, y: 66 } : { x: 141, y: 84 };
@@ -49,6 +54,34 @@ export const items = hasRoomCamera ? {
   figure: { width: 12, height: 14, pivotX: 6, pivotY: 14 },
 };
 
+// Origins are saved as 10 cm indices. Perspective is measured at the
+// footprint's front edge and shared by every object carried on its top.
+export function gridFloorAnchor(column, row, itemId) {
+  const [width, depth] = { sofa: [18, 8], floor_lamp: [6, 4], cabinet: [14, 6], plant: [4, 4] }[itemId];
+  const front = row + depth;
+  const scale = 1.08 / (1 + (48 - front) / 200);
+  return { x: 120 + (column + width / 2 - 28) * 3.8 * scale,
+    y: 131 + front * 2.425 * scale / 1.08, scale };
+}
+
+// The drawer keeps the same reserved area whether open or collapsed. A
+// compact portrait expands horizontally when it is shorter than 16:9.
+// The zoom buttons focus on the canvas center, not the drawer-free center.
+export function gridFrame(viewport, zoom = 1) {
+  const { x, width, height } = gameArea(viewport);
+  const unit = Math.min(width / 360, height / 640);
+  const bottom = height - 158 * unit;
+  const origin = Math.max(68 * unit, Math.min(216 * unit, bottom - width * 254 / 240 - 48 * unit));
+  const available = bottom - origin;
+  const fit = Math.min(width / 240, available / 254);
+  const w = 240 * fit * zoom;
+  const h = 254 * fit * zoom;
+  const fullTop = origin + (available - 254 * fit) / 2;
+  const focused = height / 2 + (fullTop - height / 2) * zoom;
+  const top = h <= available ? origin + (available - h) / 2 : Math.min(origin, Math.max(bottom - h, focused));
+  return { left: x + (width - w) / 2, top, width: w, height: h };
+}
+
 const initialScales = new WeakMap();
 export function resetExpectedCamera(page, scale = 1) {
   initialScales.set(page, scale);
@@ -57,6 +90,7 @@ export function resetExpectedCamera(page, scale = 1) {
 // The app preserves relative zoom during a resize; a fresh navigation/reload
 // initializes it to the complete fit in either orientation. Existing placement scenarios never pan or zoom.
 export function logicalRoom(page, zoom=initialScales.get(page) ?? 1) {
+  if (hasSurfaceGrid) return gridFrame(page.viewportSize(), zoom);
   const { width, height } = playfield(page);
   const scale = Math.min(width / roomSize.width, height / roomSize.height) * zoom;
   const w = roomSize.width * scale;
