@@ -114,7 +114,7 @@ function scanHub(page, visual, labels, area = playfield(page)) {
       Casa: line(49, 19, 55, 31),
       espetáculo: line(187, 180, 129, 24),
       'do lago': line(52, 362, 139, 28),
-      criatura: line(52, 362, 139, 28),
+      criatura: line(65, 362, 71, 28),
     } });
   }
   if (portrait) return scan(visual, labels, area);
@@ -692,8 +692,14 @@ test('canvas follows browser chrome and safe insets through dialog and activitie
   await press(page, true, visual, villageLabel, safeHud);
   const davi = await scanHub(page, visual, ['espetáculo'], safe);
   await tapOrClick(page, true, davi('espetáculo'));
-  await advanceSetup(page, visual, true);
-  await press(page, true, visual, 'Jogar', activityPlayClip(page));
+  // Wait for the actual primary action after the typewriter reveal.
+  // Check its interactive cursor as well as the visible label.
+  const startActivity = async () => {
+    await advanceSetup(page, visual, true);
+    const play = await visual.labels(['Jogar'], ['Jogar'], 'por', { clip: activityPlayClip(page) });
+    await tapOrClick(page, true, play('Jogar'));
+  };
+  await startActivity();
   const safePuzzle = await visual.bounds('Both puzzle boards fit inside the safe area', puzzleColors, {
     matchesFrame: boxes => boxes.every(box => box.left >= 44 && box.top >= 14
       && box.left + box.width <= safe.x + safe.width && box.top + box.height <= safe.y + safe.height),
@@ -711,11 +717,10 @@ test('canvas follows browser chrome and safe insets through dialog and activitie
   await visual.bounds('The same puzzle reflows in portrait', puzzleColors, {
     matchesFrame: ([board, tray]) => board.top + board.height < tray.top,
   });
-  await press(page, true, visual, 'Voltar', { x: 0, y: 0, width: 130, height: 95 });
+  await press(page, true, visual, 'Voltar', activityBackClip(page));
   const natalina = await scanHub(page, visual, ['criatura']);
   await tapOrClick(page, true, natalina('criatura'));
-  await advanceSetup(page, visual, true);
-  await press(page, true, visual, 'Jogar', activityPlayClip(page));
+  await startActivity();
   const searchPortrait = await visual.bounds('The search scene fits in portrait', searchColors, {
     matchesFrame: boxes => boxes.every(box => box.left >= 0 && box.top >= 0
       && box.left + box.width <= 390 && box.top + box.height <= 844),
