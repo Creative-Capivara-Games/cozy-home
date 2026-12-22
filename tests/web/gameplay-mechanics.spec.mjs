@@ -751,15 +751,27 @@ mechanicsTest('touch reaches the lower floor and a top grab clears the tall lamp
     const point = { x: hasSurfaceGrid ? roomPoint(page, 124, 127).x : portrait ? 180 : 422, y };
     await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point] });
     const previousAnchor = samples.at(-1)?.previewLogical[1];
-    const { png } = await visual.bounds('Render the sofa at the exposed floor near pointer Y ' + y, [validCue], {
+    const { png, matches: [outline] } = await visual.bounds('Render the sofa at the exposed floor near pointer Y ' + y, [validCue], {
       absent: [rejectedCue, snapCue],
       matchesFrame: ([outline]) => previousAnchor === undefined
         || logicalY(page, outline.top + outline.height) > previousAnchor + 10,
     });
-    const depth = hasSurfaceGrid ? gridFloorAnchor(20, [26, 34, 40][samples.length], 'sofa').scale : 1;
+    const expected = hasSurfaceGrid && gridFloorAnchor(20, [26, 34, 40][samples.length], 'sofa');
+    const depth = hasSurfaceGrid ? expected.scale : 1;
     const box = footprintFromFill(png, sofa, portrait ? { x: 0, y: 275, width: 360, height: 268 } : { x: 270, y: 210, width: 315, height: 180 }, depth);
     const anchor = box.top + box.height + (hasMechanicsArt ? 0 : 2) * logicalRoom(page).height / roomSize.height;
-    samples.push({ pointer: point, previewLogical: [hasSurfaceGrid ? logicalX(page, box.left + box.width / 2) : roomSize.width / 2, logicalY(page, anchor)], clearance: y - anchor });
+    // The grid paints a one-unit stroke across the front contact row.
+    // Measure finger clearance from its center. Independently verify the
+    // fitted sprite and the saved anchor, even when the stroke hides the feet.
+    let contact = anchor;
+    if (hasSurfaceGrid) {
+      const density = logicalRoom(page).height / roomSize.height;
+      contact = outline.top + outline.height - density / 2;
+      expect(Math.abs(contact - anchor)).toBeLessThan(density);
+      expect(Math.abs(logicalY(page, contact) - expected.y)).toBeLessThan(1);
+      expect(Math.abs(logicalY(page, anchor) - expected.y)).toBeLessThan(1);
+    }
+    samples.push({ pointer: point, previewLogical: [hasSurfaceGrid ? logicalX(page, box.left + box.width / 2) : roomSize.width / 2, logicalY(page, anchor)], clearance: y - contact });
     await recordFrame(info, 'floor-approach-' + y, png);
   }
   expect(samples[0].clearance).toBeGreaterThan(30);
