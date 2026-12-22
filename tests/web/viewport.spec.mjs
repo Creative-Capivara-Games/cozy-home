@@ -54,8 +54,22 @@ async function menuControls(page, visual, labels, options) {
   }
   const clip = await settingsPanelClip(page);
   const { width, height } = playfield(page);
-  const menuHeight = Math.min(height, Math.ceil(340 * Math.min(width, height) / 360));
-  return scan(visual, labels, { ...clip, y: Math.floor((height - menuHeight) / 2), height: menuHeight }, options);
+  const scale = Math.min(width, height) / 360;
+  const menuHeight = Math.min(height, Math.ceil(340 * scale));
+  const panel = { ...clip, y: Math.floor((height - menuHeight) / 2), height: menuHeight };
+  // All matrix cases seed a save. Read the three actions from their
+  // respective rows, leaving out the arrow and sliders on either side.
+  if (hasSurfaceGrid) {
+    const row = (offset, center = 0) => ({
+      x: Math.round(panel.width / 2 + (center - 85) * scale),
+      y: Math.round(panel.height / 2 + (offset - 15) * scale),
+      width: Math.round(170 * scale), height: Math.round(30 * scale),
+    });
+    return scan(visual, labels, panel, { ...options, textLines: {
+      Continuar: row(-29, -13), 'Novo jogo': row(29), Configurações: row(112, 13),
+    } });
+  }
+  return scan(visual, labels, panel, options);
 }
 
 async function continueSavedGame(page, visual) {
@@ -84,20 +98,26 @@ function stageHeaderClip(page, depth) {
 // The CH-11 cards introduce more borders inside the unchanged header clip.
 // If sparse OCR misses the root labels, inspect the interior of that same
 // rendered observation. The complete labels and six viewports remain required.
-function scanHub(page, visual, labels) {
+function scanHub(page, visual, labels, area = playfield(page)) {
   const clip = stageHeaderClip(page, 320);
   if (portrait && hasSurfaceGrid) {
     // At all six portrait fits the two unlocked roots keep their signs
     // at these logical positions. Omit the house and arrow icons.
-    const field = playfield(page);
-    const line = (x, y, width, height) => homeClip(page, x, y, width, height, { ...field, x: 0 });
+    const field = area;
+    // The 736-unit stage is centered with a minimum 10-unit margin.
+    // Taller phones shift the entire map down relative to the canvas.
+    const scale = field.width / 360;
+    const inset = Math.max(0, (field.height - (736 + 20) * scale) / 2);
+    const line = (x, y, width, height) => homeClip(page, x, y, width, height,
+      { ...field, x: 0, y: Math.round(inset) });
     return scan(visual, labels, field, { textLines: {
       Casa: line(49, 19, 55, 31),
       espetáculo: line(187, 180, 129, 24),
       'do lago': line(52, 362, 139, 28),
+      criatura: line(52, 362, 139, 28),
     } });
   }
-  if (portrait) return scan(visual, labels, playfield(page));
+  if (portrait) return scan(visual, labels, area);
   if (!hasNarrative) return scan(visual, labels, clip);
   const { width, height } = playfield(page);
   const scale = Math.min(width, height) / 360;
@@ -670,7 +690,8 @@ test('canvas follows browser chrome and safe insets through dialog and activitie
     : hasHomePresentation ? { x: 506, y: 20, width: 82, height: 42 }
       : { x: 48, y: 20, width: 92, height: 42 };
   await press(page, true, visual, villageLabel, safeHud);
-  await press(page, true, visual, 'espetáculo');
+  const davi = await scanHub(page, visual, ['espetáculo'], safe);
+  await tapOrClick(page, true, davi('espetáculo'));
   await advanceSetup(page, visual, true);
   await press(page, true, visual, 'Jogar', activityPlayClip(page));
   const safePuzzle = await visual.bounds('Both puzzle boards fit inside the safe area', puzzleColors, {
@@ -691,7 +712,8 @@ test('canvas follows browser chrome and safe insets through dialog and activitie
     matchesFrame: ([board, tray]) => board.top + board.height < tray.top,
   });
   await press(page, true, visual, 'Voltar', { x: 0, y: 0, width: 130, height: 95 });
-  await press(page, true, visual, 'criatura');
+  const natalina = await scanHub(page, visual, ['criatura']);
+  await tapOrClick(page, true, natalina('criatura'));
   await advanceSetup(page, visual, true);
   await press(page, true, visual, 'Jogar', activityPlayClip(page));
   const searchPortrait = await visual.bounds('The search scene fits in portrait', searchColors, {
