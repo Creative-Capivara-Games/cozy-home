@@ -475,7 +475,8 @@ mechanicsTest('seamless room stays fixed and blocks a covered effective anchor',
     await tapOrClick(page, isMobile, overview('Ver sala'));
     resetExpectedCamera(page);
   } else await tapOrClick(page, isMobile, hasHomePresentation ? { x: 794, y: 36 } : target);
-  await visual.bounds('Room view hides the tray while keeping the same geometry', landmarks, {
+  const overviewLandmarks = hasSurfaceGrid ? ['@stage:overview', ...landmarks.slice(1)] : landmarks;
+  await visual.bounds('Room view hides the tray while keeping the same geometry', overviewLandmarks, {
     absent: [roomFrame, lamp], matchesFrame: sameGeometry,
   });
   await drag(page, visual, isMobile, grab, release, {

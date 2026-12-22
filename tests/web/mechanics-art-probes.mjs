@@ -186,7 +186,7 @@ export function mechanicsSpriteBounds(png, id, clip, zoom = 1, preview = false) 
   return locateSprite(frame, id, clip, false, zoom, preview);
 }
 
-function currentRoomImage(frame) {
+function currentRoomImage(frame, overview = false) {
   const game = gameArea(frame);
   const fit = hasSurfaceGrid ? gridFrame(frame) : null;
   const scale = fit ? fit.width / 240 : Math.min(game.width / 240, game.height / 180);
@@ -205,9 +205,10 @@ function currentRoomImage(frame) {
         || intact.slice(4).filter(Boolean).length < 2) return null;
     if (pixelAt(150, 45) !== 0xffedcb || pixelAt(12, continuousRoom ? 133 : 145) !== 0xeaaa70) return null;
     if (continuousRoom) {
-      // The rejected-drop notice covers the center of the cornice on the grid layout.
-      // Sample the same trim paint at the exposed edge and avoid the board highlight.
-      if (pixelAt(80, -30) !== 0xb1c8b1 || pixelAt(hasSurfaceGrid ? 10 : 80, -7) !== 0xaf6740
+      // In edit mode the rejection notice can cover the middle of the
+      // cornice. In overview Voltar covers the left edge on short screens.
+      const trimX = hasSurfaceGrid && !overview ? 10 : 80;
+      if (pixelAt(80, -30) !== 0xb1c8b1 || pixelAt(trimX, -7) !== 0xaf6740
           || pixelAt(231, homeDock ? 181 : 182) !== 0xeaaa70) return null;
     } else {
       const paper = [0xe9efdb, 0xfff9e6, 0xc8dcbf, 0xd4debd, 0xffcc61];
@@ -260,7 +261,7 @@ function colorBounds(frame, value) {
 }
 
 function artProbe(frame, key) {
-  if (key === '@stage') return currentRoomImage(frame);
+  if (key === '@stage' || key === '@stage:overview') return currentRoomImage(frame, key === '@stage:overview');
   if (key.startsWith('@')) {
     const area = { x: 0, y: 0, width: frame.width, height: frame.height };
     // The dock repeats placed pieces as thumbnails. Disambiguate their
