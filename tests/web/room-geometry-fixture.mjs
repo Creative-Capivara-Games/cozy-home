@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 
 const cameraPath = 'scripts/domain/room_camera.gd';
 const gridPath = 'scripts/domain/surface_grid.gd';
+const backdropPath = 'scenes/home/grid_backdrop.gd';
 export const hasSurfaceGrid = existsSync(new URL('../../' + gridPath, import.meta.url));
 export const hasRoomCamera = existsSync(new URL('../../' + cameraPath, import.meta.url));
 export const hasHomePresentation = hasRoomCamera
@@ -19,7 +20,7 @@ export function hasPackedRoomCamera(pack) {
   let cursor = Number(pack.readBigUInt64LE(32));
   const count = pack.readUInt32LE(cursor);
   cursor += 4;
-  let found = false, grid = false;
+  let found = false, grid = false, backdrop = false;
   for (let index = 0; index < count; index++) {
     const pathBytes = pack.readUInt32LE(cursor);
     cursor += 4;
@@ -27,9 +28,11 @@ export function hasPackedRoomCamera(pack) {
       .replace(/\0+$/, '').replace(/^res:\/\//, '');
     if (path === cameraPath || path === cameraPath + '.remap') found = true;
     if (path === gridPath || path === gridPath + '.remap') grid = true;
+    if (path === backdropPath || path === backdropPath + '.remap') backdrop = true;
     cursor += pathBytes + 36;
   }
   assert(cursor <= pack.length, 'Expected verified Godot pack directory');
+  if (grid) assert(backdrop, 'Packed surface grid requires its Home backdrop');
   if (!process.env.HOSTING_URL) assert.equal(grid, hasSurfaceGrid, 'Packed surface grid must match the checkout');
   return found;
 }
