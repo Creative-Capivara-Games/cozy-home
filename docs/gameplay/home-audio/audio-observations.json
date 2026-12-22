@@ -154,11 +154,23 @@
     "status": "completed"
   },
   {
-    "route": "sweep",
+    "contentChecksum": "678f5a679b8fea51e98bb25518afe325a5d9a148e6e01e625686580d69d936ed",
+    "dpr": 2,
     "moves": 60,
+    "route": "sweep",
+    "clears": 56,
+    "idleSeconds": 3.0476190476190492,
+    "idleMisses": 0,
+    "seconds": 12.620045351473923,
+    "rate": 44100,
+    "samples": 16384,
+    "reports": 106,
+    "maxGap": 191,
+    "peak": 0.159149169921875,
+    "missedBlocks": 1142,
     "stage": "checkpoint 42",
     "run": "candidate-sweep",
     "requestedMs": 150,
-    "status": "incomplete"
+    "status": "completed"
   }
 ]

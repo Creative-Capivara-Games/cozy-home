@@ -265,4 +265,6 @@ For any failure, record the step, expected and observed behavior, screenshot and
 
     During 60 touch moves within one cell at 390 × 844 and 2×, WebGL clear calls fell from 60 to 1. The old package lost 837 audio blocks over 12.17 seconds and seven at rest. The new one lost zero over 3.15 seconds and zero at rest. Both saved the sofa at floor (14, 40). This is a local comparison under variable CPU load. The 300 ms trial still lost blocks and timed out. Retain 150 ms and the existing stream and sample backends.
 
+    The 60-move sweep across cells completed with 56 WebGL clears and 1,142 missed blocks in 12.62 seconds, zero at rest. The final sofa placement was correct. Cross-cell starvation remains open.
+
     Verify cross-cell audio on a phone, run the protected tests on main and the serial desktop and mobile jobs on the same candidate. No push, merge or publication.
