@@ -367,10 +367,8 @@ func _pointer_button(id: int, point: Vector2, pressed: bool, cancelled: bool) ->
 			var target := _resolve_target(point)
 			cancel_interaction()
 			if target.is_valid() and not target.candidate.is_empty():
-				# Grid destinations remain cancellable previews until the save
-				# mapping is approved. Never normalize them against v1-v4.
-				_select_item(item)
-				_room.set_preview(item, target)
+				var at: Dictionary = target.candidate.at
+				await _save_decoration(_session.place_grid.bind(item.item_id, at.surface, at.cell), "DECOR_SAVED")
 			elif target.is_valid():
 				await _place(item, target.surface, target.anchor)
 			else:
@@ -389,15 +387,20 @@ func _start_pointer(id: int, point: Vector2) -> void:
 	var placement: Dictionary
 	if grip_item == null and _room_is_open_at(point):
 		# An armed inventory item owns tap-to-place even over existing furniture.
-		if _item == null or (_room.grid == null and not _room.placement_of(_item).is_empty()):
+		if _item == null or _inventory.is_placed(_item):
 			var tolerance := _room.room_distance(selection_tolerance)
 			_placed_source = _room.find_item(room_point, tolerance)
 			# Tapping the display of another piece transfers a selected decoration.
 			if _item != null and _placed_source != null:
-				var owner := _room.catalog.room.movable_fixture(_placed_source.item_id)
-				var top := PlacementResolver.direct_surface(_room.catalog.room, _item, room_point)
-				if owner != null and top != null and owner.display_surface_id == top.surface_id:
-					_placed_source = null
+				var owner := _catalog.room.movable_fixture(_placed_source.item_id)
+				if owner != null and _room.grid != null:
+					var drop := _room.grid.target(_item.item_id, room_point)
+					if drop.reason != &"outside" and drop.at.surface == owner.display_surface_id:
+						_placed_source = null
+				elif owner != null:
+					var top := PlacementResolver.direct_surface(_room.catalog.room, _item, room_point)
+					if top != null and owner.display_surface_id == top.surface_id:
+						_placed_source = null
 			placement = _room.placement_of(_placed_source)
 	if grip_item == null and _placed_source == null and not _stage_is_open_at(point):
 		return
@@ -567,7 +570,11 @@ func _return_selected() -> void:
 	var fixture := _catalog.room.movable_fixture(id)
 	if fixture != null and not _confirm_store:
 		var names := PackedStringArray()
-		for entry: Dictionary in _session.snapshot().placements:
+		var snapshot := _session.snapshot()
+		for child: StringName in snapshot.get("grid", {}):
+			if snapshot.grid[child].surface_id == fixture.display_surface_id:
+				names.append(tr(_catalog.find_item(child).name_key))
+		for entry: Dictionary in snapshot.placements:
 			if entry.surface_id == fixture.display_surface_id:
 				names.append(tr(_catalog.find_item(entry.item_id).name_key))
 		if not names.is_empty():

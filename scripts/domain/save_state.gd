@@ -1,7 +1,8 @@
 class_name SaveState
 extends RefCounted
 
-const SCHEMA_VERSION := 4
+const SCHEMA_VERSION := 5
+const FURNITURE_VERSION := 4
 const BASE_VERSION := 3
 const LEGACY_SCHEMA_VERSION := 1
 const MAX_SAFE_INTEGER := 9007199254740991
@@ -9,6 +10,7 @@ const MAX_SAFE_INTEGER := 9007199254740991
 var revision := 1
 var version := BASE_VERSION
 var furniture: Dictionary = {}
+var grid: Dictionary = {}
 var owned_item_ids: Array[StringName] = []
 var completed_activity_ids: Array[StringName] = []
 var completed_dialogue_episode_ids: Array[StringName] = []
@@ -99,18 +101,35 @@ static func decode(data: Dictionary, catalog: ContentCatalog) -> SaveState:
 			return null
 		placed.append(item_id)
 		state.placements.append(entry.duplicate(true))
-	if saved_version == SCHEMA_VERSION:
+	if saved_version >= FURNITURE_VERSION:
 		var layout: Variant = data.get("furniture")
 		if not layout is Dictionary:
 			return null
 		for owner: Variant in layout:
 			if not state.owned_item_ids.has(owner):
 				return null
-		state.version = SCHEMA_VERSION
+		state.version = int(saved_version)
 		state.furniture = layout.duplicate(true)
 	elif data.has("furniture"):
 		return null
-	if FurnitureLayout.project(catalog, state.furniture, state.placements) == null:
+	if saved_version == SCHEMA_VERSION:
+		var cells: Variant = data.get("grid")
+		if not cells is Dictionary:
+			return null
+		# Validate wire types and bounds before narrowing JSON numbers to
+		# Vector2i. SurfaceGrid checks alignment, mounts and occupancy.
+		for id: Variant in cells:
+			var record: Variant = cells[id]
+			if (not (id is String or id is StringName) or not state.owned_item_ids.has(id)
+					or not record is Dictionary or record.size() != 3
+					or not (record.get("surface_id") is String or record.get("surface_id") is StringName)
+					or not is_integer(record.get("column"), 0) or record.column > SurfaceGrid.GRID.wall.x
+					or not is_integer(record.get("row"), 0) or record.row > SurfaceGrid.DEPTH):
+				return null
+		state.grid = cells.duplicate(true)
+		if not SurfaceGrid.new(catalog, state.encode()).valid_snapshot:
+			return null
+	elif data.has("grid") or FurnitureLayout.project(catalog, state.furniture, state.placements) == null:
 		return null
 	return state
 
@@ -143,5 +162,7 @@ func encode() -> Dictionary:
 		"personalization": personalization.duplicate(true),
 	}
 	if version == SCHEMA_VERSION:
+		result["grid"] = grid.duplicate(true)
+	if version >= FURNITURE_VERSION:
 		result["furniture"] = furniture.duplicate(true)
 	return result

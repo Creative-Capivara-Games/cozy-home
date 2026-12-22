@@ -68,6 +68,7 @@ mouse_filter = 2
 clip_contents = true
 texture_filter = 2
 script = ExtResource("Room")
+uses_surface_grid = true
 
 [node name="HUD" type="Control" parent="."]
 unique_name_in_owner = true
