@@ -2,7 +2,7 @@ import { expectRotationPrompt, gameArea, homeDock, playfield, portrait, resumePo
 import { getArtifactResource } from './artifact-probe.mjs';
 import { existsSync } from 'node:fs';
 import { expect } from '@playwright/test';
-import { decorationHudClip, dockClip, homeClip, homeLabelOptions, settingsPanelClip, tapOrClick, toggleTray, villageLabel } from './canvas-input.mjs';
+import { primaryMenuClip, decorationHudClip, dockClip, homeClip, homeLabelOptions, settingsPanelClip, tapOrClick, toggleTray, villageLabel } from './canvas-input.mjs';
 import { test } from './canvas-frames.mjs';
 import { advanceSetup, dialogueActionClip, hasDialogue } from './dialogue-fixture.mjs';
 import { hasAzulejo, withMechanicsArt } from './mechanics-art-probes.mjs';
@@ -49,6 +49,9 @@ async function press(page, isMobile, visual, label, clip) {
 }
 
 async function menuControls(page, visual, labels, options) {
+  if (hasSurfaceGrid && labels.length === 1 && labels[0] === 'Continuar') {
+    return scan(visual, labels, primaryMenuClip(page), options);
+  }
   const clip = await settingsPanelClip(page);
   const { width, height } = playfield(page);
   const menuHeight = Math.min(height, Math.ceil(340 * Math.min(width, height) / 360));
@@ -83,6 +86,17 @@ function stageHeaderClip(page, depth) {
 // rendered observation. The complete labels and six viewports remain required.
 function scanHub(page, visual, labels) {
   const clip = stageHeaderClip(page, 320);
+  if (portrait && hasSurfaceGrid) {
+    // At all six portrait fits the two unlocked roots keep their signs
+    // at these logical positions. Omit the house and arrow icons.
+    const field = playfield(page);
+    const line = (x, y, width, height) => homeClip(page, x, y, width, height, { ...field, x: 0 });
+    return scan(visual, labels, field, { textLines: {
+      Casa: line(49, 19, 55, 31),
+      espetáculo: line(187, 180, 129, 24),
+      'do lago': line(52, 362, 139, 28),
+    } });
+  }
   if (portrait) return scan(visual, labels, playfield(page));
   if (!hasNarrative) return scan(visual, labels, clip);
   const { width, height } = playfield(page);
@@ -142,6 +156,9 @@ async function load(page, state) {
   const info = await (await getArtifactResource(page, '/build-info.json')).json();
   await page.goto('/');
   await page.waitForURL('**/' + info.entrypoint);
+  // The menu matrix can resize before any OCR read. Godot installs the
+  // viewport bridge during startup, before the loader overlay disappears.
+  await expect(page.locator('#status')).toHaveCount(0, { timeout: 20_000 });
   return errors;
 }
 
@@ -176,6 +193,16 @@ async function fullscreenSettings(page, visual, labels, onMatch) {
     // Desktop OCR can group the two action labels into a single line beside
     // the audio controls. Scan each button separately in the same frame.
     const { width, height } = await settingsPanelClip(page);
+    if (hasSurfaceGrid) {
+      // Fullscreen changes the length of the left action. Measure each
+      // line inside the live panel and retain exact label matching.
+      const line = (x, w) => ({ x: Math.floor(width * x), y: Math.floor(height * 0.81),
+        width: Math.floor(width * w), height: Math.ceil(height * 0.13) });
+      options.textLines = {
+        'Tela cheia': line(0.02, 0.44), 'Sair da tela cheia': line(0.01, 0.51),
+        Fechar: line(0.60, 0.38),
+      };
+    }
     const top = Math.floor(height * 0.71);
     const bottom = Math.ceil(height * 0.9);
     const middle = Math.floor(width / 2);
@@ -357,16 +384,28 @@ test('unsupported and rejected fullscreen leave Settings and Continue usable', a
       await press(page, false, visual, 'Configurações');
     }
   };
+  // Both display actions and the feedback sit below the two audio rows.
+  // Exclude the unrelated sliders, while retaining the full evidence frame.
+  const displayControls = async () => {
+    const panel = await settingsPanelClip(page);
+    if (hasAudioSettings && isMobile) {
+      const skip = Math.floor(panel.height * 0.65);
+      panel.y += skip;
+      panel.height -= skip;
+    }
+    return panel;
+  };
   const closeWithFeedback = async (message, evidence) => {
-    const clip = await settingsPanelClip(page);
+    const clip = await displayControls();
     if (hasAudioSettings) {
       // The mobile card now includes two audio rows, placing wrapped display
       // feedback below the previous observation.
       const canvas = await gameCanvasClip(page);
-      clip.height = Math.min(canvas.y + canvas.height - clip.y, Math.ceil(clip.height * 1.2));
+      const extra = Math.ceil(0.2 * 256 * Math.min(canvas.width, canvas.height) / 360);
+      clip.height = Math.min(canvas.y + canvas.height - clip.y, clip.height + extra);
     }
     const controls = await scan(visual, [message, 'Fechar'], clip,
-      { onMatch: png => info.attach(evidence, { body: png, contentType: 'image/png' }) });
+      { fullFrame: true, onMatch: png => info.attach(evidence, { body: png, contentType: 'image/png' }) });
     await tapOrClick(page, isMobile, controls('Fechar'));
   };
   const playFromHome = async () => {
@@ -375,7 +414,7 @@ test('unsupported and rejected fullscreen leave Settings and Continue usable', a
     await scan(visual, [villageLabel], neighborhoodClip(page));
   };
   await openSettings();
-  await press(page, isMobile, visual, 'Tela cheia', await settingsPanelClip(page));
+  await press(page, isMobile, visual, 'Tela cheia', await displayControls());
   await closeWithFeedback('não permitiu', 'fullscreen-rejected');
   expect(await page.evaluate(() => window.activationAtRequest)).toBe(true);
   expect(await fullscreen(page)).toBe(false);
@@ -385,7 +424,10 @@ test('unsupported and rejected fullscreen leave Settings and Continue usable', a
   await page.evaluate(() => sessionStorage.setItem('cozy-test-unsupported', '1'));
   if (isMobile) await page.setViewportSize({ width: 740, height: 320 });
   await page.reload();
-  if (isMobile) await resumePortrait(page, { width: 320, height: 740 });
+  if (isMobile) {
+    await expect(page.locator('#status')).toHaveCount(0, { timeout: 20_000 });
+    await resumePortrait(page, { width: 320, height: 740 });
+  }
   await openSettings();
   await closeWithFeedback('indisponível', 'fullscreen-unsupported');
   expect(await fullscreen(page)).toBe(false);
@@ -577,7 +619,12 @@ test('canvas follows browser chrome and safe insets through dialog and activitie
   });
   await page.setViewportSize({ width: 390, height: 844 });
   const errors = await load(page, startingSave);
-  await press(page, true, visual, 'Novo jogo');
+  const menuRow = (area, primary) => {
+    const clip = primaryMenuClip(page, area);
+    if (!primary) clip.y += Math.round(58 * Math.min(area.width / 360, area.height / 640));
+    return clip;
+  };
+  await press(page, true, visual, 'Novo jogo', hasSurfaceGrid ? menuRow(playfield(page), false) : undefined);
   await scan(visual, ['Cancelar', 'Começar novo jogo'], resetDialogClip(page));
   await page.setViewportSize({ width: 844, height: 390 });
   await page.evaluate(() => {
@@ -607,7 +654,14 @@ test('canvas follows browser chrome and safe insets through dialog and activitie
       fullFrame: true, onMatch: png => info.attach(portrait ? 'portrait-safe-area-dialog' : 'landscape-safe-area-dialog', { body: png, contentType: 'image/png' }),
     });
   await tapOrClick(page, true, controls('Cancelar'));
-  const menu = await menuControls(page, visual, ['Novo jogo', 'Continuar']);
+  // Use the actual inset canvas, preserving both button assertions on
+  // one frame before continuing the saved game.
+  const menu = hasSurfaceGrid
+    ? await scan(visual, ['Novo jogo', 'Continuar'], safe, { textLines: {
+      'Novo jogo': menuRow({ ...safe, x: 0, y: 0 }, false),
+      Continuar: menuRow({ ...safe, x: 0, y: 0 }, true),
+    } })
+    : await menuControls(page, visual, ['Novo jogo', 'Continuar']);
   await tapOrClick(page, true, menu('Continuar'));
 
   // Read the text just inside the first button without its location pin.
@@ -618,7 +672,7 @@ test('canvas follows browser chrome and safe insets through dialog and activitie
   await press(page, true, visual, villageLabel, safeHud);
   await press(page, true, visual, 'espetáculo');
   await advanceSetup(page, visual, true);
-  await press(page, true, visual, 'Jogar');
+  await press(page, true, visual, 'Jogar', activityPlayClip(page));
   const safePuzzle = await visual.bounds('Both puzzle boards fit inside the safe area', puzzleColors, {
     matchesFrame: boxes => boxes.every(box => box.left >= 44 && box.top >= 14
       && box.left + box.width <= safe.x + safe.width && box.top + box.height <= safe.y + safe.height),
@@ -639,7 +693,7 @@ test('canvas follows browser chrome and safe insets through dialog and activitie
   await press(page, true, visual, 'Voltar', { x: 0, y: 0, width: 130, height: 95 });
   await press(page, true, visual, 'criatura');
   await advanceSetup(page, visual, true);
-  await press(page, true, visual, 'Jogar');
+  await press(page, true, visual, 'Jogar', activityPlayClip(page));
   const searchPortrait = await visual.bounds('The search scene fits in portrait', searchColors, {
     matchesFrame: boxes => boxes.every(box => box.left >= 0 && box.top >= 0
       && box.left + box.width <= 390 && box.top + box.height <= 844),

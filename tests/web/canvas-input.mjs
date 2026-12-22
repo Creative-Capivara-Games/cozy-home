@@ -170,6 +170,13 @@ export function homeClip(page, x, y, w, h, area = playfield(page)) {
     width: Math.round(w * unit), height: Math.round(h * unit) };
 }
 
+export function primaryMenuClip(page, area = playfield(page)) {
+  const unit = Math.min(area.width / 360, area.height / 640);
+  return { x: Math.round(area.x + area.width / 2 - 92 * unit),
+    y: Math.round(area.y + area.height / 2 - 49 * unit),
+    width: Math.round(184 * unit), height: Math.round(40 * unit) };
+}
+
 export function dockClip(page, area = playfield(page)) {
   const unit = Math.min(area.width / 360, area.height / 640);
   const h = Math.ceil(42 * unit);
@@ -236,7 +243,7 @@ export async function settingsPanelClip(page) {
 }
 
 export async function canvasLabels(page, { capture, observe, recordOcr }, labels, actions = [], language = 'eng',
-  { clip, inset, onMatch, exact = false, fullFrame = false, frame } = {}) {
+  { clip, inset, textLines, onMatch, exact = false, fullFrame = false, frame } = {}) {
   const canvas = page.locator('canvas');
   const deadline = performance.now() + 20_000;
   const scan = (png, words, mode) => scanLabels(png, words, language, mode, exact, recordOcr);
@@ -269,7 +276,19 @@ export async function canvasLabels(page, { capture, observe, recordOcr }, labels
       }
     }
     const observedLabels = waitingForLine ? [...labels, 'Mostrar fala'] : labels;
-    matches = scan(png, observedLabels, '11');
+    // Read known single-line controls on the same captured frame. Keep
+    // all word boxes. Anything missing still needs to pass normal OCR.
+    matches = new Map();
+    for (const label of observedLabels) {
+      const area = textLines?.[label];
+      if (!area) continue;
+      const words = scan(cropScreenshot(png, area), [label], '7').get(label);
+      if (words.length) matches.set(label, words.map(({ x, y }) => ({ x: area.x + x, y: area.y + y })));
+    }
+    const unread = observedLabels.filter(label => !matches.has(label));
+    if (unread.length) {
+      for (const [label, points] of scan(png, unread, '11')) matches.set(label, points);
+    }
     // Reobserve an unfinished typewriter line instead of trying to read it
     // with every OCR mode. A match still requires all final words and actions.
     if (waitingForLine && matches.get('Mostrar fala').length) return labels;

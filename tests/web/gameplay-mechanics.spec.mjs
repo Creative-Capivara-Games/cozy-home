@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
 import { PNG } from 'playwright-core/lib/utilsBundle';
 import { packedEntryScene } from '../../tools/hosting/entry-scene.mjs';
-import { contextualClip, decorationHudClip, homeClip, returnLabel, storageLabel, tapOrClick, toggleTray, villageLabel } from './canvas-input.mjs';
+import { primaryMenuClip, contextualClip, decorationHudClip, homeClip, returnLabel, storageLabel, tapOrClick, toggleTray, villageLabel } from './canvas-input.mjs';
 import { readSaveSlot, seedSaveSlots, starterItems } from './ch02-storage.mjs';
 import { test } from './canvas-frames.mjs';
 import { checkPackedMechanicsArt, hasAzulejo, hasMechanicsArt, mechanicsSpriteBounds, withMechanicsArt } from './mechanics-art-probes.mjs';
@@ -67,11 +67,7 @@ async function action(page, visual, isMobile, label, clip) {
     // that button directly so the illustration does not trigger repeated
     // full-screen OCR passes during save/reload scenarios.
     if (hasSurfaceGrid && !clip && ['Novo jogo', 'Continuar'].includes(label)) {
-      const area = playfield(page);
-      const unit = Math.min(area.width / 360, area.height / 640);
-      clip = { x: Math.round(area.x + area.width / 2 - 92 * unit),
-        y: Math.round(area.height / 2 - 49 * unit),
-        width: Math.round(184 * unit), height: Math.round(40 * unit) };
+      clip = primaryMenuClip(page);
     }
     const find = await visual.labels([label], [label], 'por', { clip });
     await tapOrClick(page, isMobile, find(label));
