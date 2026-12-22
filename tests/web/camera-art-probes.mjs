@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { expect } from '@playwright/test';
 import { PNG } from 'playwright-core/lib/utilsBundle';
-import { logicalRoom } from './room-geometry-fixture.mjs';
+import { hasSurfaceGrid, logicalRoom } from './room-geometry-fixture.mjs';
 
 const roomPath = 'assets/art/ch06/room/living_room.png';
 const sofaPath = 'assets/art/ch06/visual_fits/sofa.png';
@@ -81,7 +81,9 @@ export function cameraArtBounds(png, fit, probes) {
   // the window glass. The continuous dark seam at row 253 occurs beneath it.
   // The new baseboard spans the wall immediately above the floor. Find
   // the last continuous row of its own ink, independent of the camera zoom.
-  const tiles = portrait ? strongestRow(image, Math.floor(image.height / 2), wood)
+  // In the expanded room the plinth can be above the viewport midpoint.
+  // Its full-width ink still has to pass the same continuity threshold.
+  const tiles = portrait ? strongestRow(image, Math.floor(image.height / (hasSurfaceGrid ? 3 : 2)), wood)
     : strongestRow(image, 0, blueTile);
   let seam = portrait ? tiles : tiles.count >= minimumRoomWidth * 0.35
     ? strongestRow(image, tiles.top + 1, floorSeam) : { count: 0 };

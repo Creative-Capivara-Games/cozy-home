@@ -1,3 +1,4 @@
+import { gridFrame, hasSurfaceGrid } from './room-geometry-fixture.mjs';
 import { gameArea, homeDock, portrait } from './portrait-fixture.mjs';
 import { portraitSprites, portraitTextures } from './portrait-art.mjs';
 import { existsSync } from 'node:fs';
@@ -102,7 +103,7 @@ function matchSample(frame, color, x, y) {
 
 function artScales(frame, size, inventory, zoom) {
   const area = gameArea(frame);
-  const room = (portrait ? area.width / 960 : Math.min(frame.width / 480, frame.height / 360)) * zoom;
+  const room = (hasSurfaceGrid ? gridFrame(frame).width / 960 : portrait ? area.width / 960 : Math.min(frame.width / 480, frame.height / 360)) * zoom;
   const ui = portrait ? Math.min(area.width / 360, area.height / 640) : Math.min(area.width, area.height) / 360;
   const trayWidth = Math.min(448, area.width / ui);
   const tileWidth = Math.floor((trayWidth - 18) / 5) - 6;
@@ -114,7 +115,19 @@ function artScales(frame, size, inventory, zoom) {
   return projections.filter(p => inventory === undefined || inventory === p.tray);
 }
 
-function locateSprite(frame, id, area, inventory, zoom = 1) {
+// Active cells tint the bottom of a floor object and the entire poster.
+// Check the expected composite in addition to exposed opaque landmarks.
+// WebGL's fixed-point alpha blend can round each channel by one.
+function underGuide(actual, source) {
+  if (actual < 0) return false;
+  for (const shift of [0, 8, 16]) {
+    const expected = ((source >> shift) & 255) * 0.58 + ((0x086559 >> shift) & 255) * 0.42;
+    if (Math.abs(((actual >> shift) & 255) - expected) > 1.5) return false;
+  }
+  return true;
+}
+
+function locateSprite(frame, id, area, inventory, zoom = 1, preview = false) {
   const { size, silhouette, samples } = sprites[id];
   const [ax, ay, color] = samples[0];
   const candidates = samples.slice(1).map(([x, y, sample]) => [x - ax, y - ay, hex(sample)]);
@@ -124,21 +137,36 @@ function locateSprite(frame, id, area, inventory, zoom = 1) {
   for (const { scale, tray } of artScales(frame, size, inventory, zoom)) {
     for (let y = area.y; y < area.y + area.height; y++) {
       for (let x = area.x; x < area.x + area.width; x++) {
-        if (pixel(frame, x, y) !== wanted) continue;
+        const base = pixel(frame, x, y);
+        if (base !== wanted && !(preview && underGuide(base, wanted))) continue;
         if (portrait) {
           if (x < game.x || x >= game.x + game.width) continue;
           const inTray = y > game.height - (homeDock ? 95 : 86) * game.width / 360;
           if ((inventory === undefined || tray) && tray !== inTray) continue;
           // The curtain and figurine share the lagoon paint. Only the shelf
           // can support a placed figurine. The shelf trim shares wall colors.
-          if (!inTray && (id === 'figure' || id === 'shelf')
+          if (!inTray && !hasSurfaceGrid && (id === 'figure' || id === 'shelf')
               && (x < game.x + game.width * 0.65 || y < game.height / 2 - game.width / 4
                 || y > game.height / 2)) continue;
+        }
+        if (hasSurfaceGrid && !tray && (id === 'figure' || id === 'shelf')) {
+          const fit = gridFrame(frame);
+          const pixelScale = fit.width / 240;
+          if (x < fit.left + 145 * pixelScale || y < fit.top + 31 * pixelScale
+              || y > fit.top + 115 * pixelScale) continue;
         }
         let score = 0;
         let hits = 0;
         for (const [dx, dy, sample] of candidates) {
-          const weight = matchSample(frame, sample, x + 0.5 + dx * scale, y + 0.5 + dy * scale);
+          let weight = matchSample(frame, sample, x + 0.5 + dx * scale, y + 0.5 + dy * scale);
+          if (!weight && preview) {
+            const px = Math.round(x + dx * scale);
+            const py = Math.round(y + dy * scale);
+            if (underGuide(pixel(frame, px, py), sample)) weight = 3;
+            for (let oy = -1; !weight && oy <= 1; oy++)
+              for (let ox = -1; !weight && ox <= 1; ox++)
+                if (underGuide(pixel(frame, px + ox, py + oy), sample)) weight = 1;
+          }
           score += weight;
           if (weight > 0) hits++;
         }
@@ -153,18 +181,19 @@ function locateSprite(frame, id, area, inventory, zoom = 1) {
   return best;
 }
 
-export function mechanicsSpriteBounds(png, id, clip, zoom = 1) {
+export function mechanicsSpriteBounds(png, id, clip, zoom = 1, preview = false) {
   const frame = PNG.sync.read(png);
-  return locateSprite(frame, id, clip, false, zoom);
+  return locateSprite(frame, id, clip, false, zoom, preview);
 }
 
 function currentRoomImage(frame) {
   const game = gameArea(frame);
-  const scale = Math.min(game.width / 240, game.height / 180);
+  const fit = hasSurfaceGrid ? gridFrame(frame) : null;
+  const scale = fit ? fit.width / 240 : Math.min(game.width / 240, game.height / 180);
   const width = 240 * scale;
-  const height = 180 * scale;
+  const height = fit ? fit.height : 180 * scale;
   const left = game.x + (game.width - width) / 2;
-  const top = (frame.height - height) / 2;
+  const top = fit ? fit.top : (frame.height - height) / 2;
   const xAt = x => Math.round(left + x * scale);
   const yAt = y => Math.round(top + y * scale);
   const pixelAt = (x, y) => pixel(frame, xAt(x), yAt(y));
@@ -235,12 +264,12 @@ function artProbe(frame, key) {
     const area = { x: 0, y: 0, width: frame.width, height: frame.height };
     // The dock repeats placed pieces as thumbnails. Disambiguate their
     // projection and location when the scenario requires a particular role.
-    const [id, role] = key.slice(1).split(':');
+    const [id, role, scale = '1'] = key.slice(1).split(':');
     if (role === 'room') {
       const game = gameArea(frame);
       area.height -= Math.round(95 * Math.min(game.width / 360, game.height / 640));
     }
-    if (role) return locateSprite(frame, id, area, role === 'tray');
+    if (role) return locateSprite(frame, id, area, role === 'tray', Number(scale), role === 'preview');
     return locateSprite(frame, id, area);
   }
   return colorBounds(frame, key);

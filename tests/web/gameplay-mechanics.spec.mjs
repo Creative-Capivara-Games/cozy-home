@@ -11,7 +11,7 @@ import { checkPackedMechanicsArt, hasAzulejo, hasMechanicsArt, mechanicsSpriteBo
 import { advanceSetup, dialogueActionClip, hasDialogue, hasPackedDialogue } from './dialogue-fixture.mjs';
 import { hasPaint, afterSuccessfulMutation, hasNarrative, hasPackedNarrative } from './narrative-fixture.mjs';
 import { cropScreenshot, screenshotColorBounds } from './screenshot-bounds.mjs';
-import { hasRoomCamera, hasPackedRoomCamera, hasHomePresentation, hasPackedHomePresentation, roomSize, floorTop, floorHeight, sofaEdge, shelfCenter, items as cameraItems,
+import { hasSurfaceGrid, gridFloorAnchor, hasRoomCamera, hasPackedRoomCamera, hasHomePresentation, hasPackedHomePresentation, roomSize, floorTop, floorHeight, sofaEdge, shelfCenter, items as cameraItems,
   logicalRoom as cameraRoom, logicalX, logicalY as cameraY, roomPoint as exactRoomPoint, resetExpectedCamera, pointerForAnchor } from './room-geometry-fixture.mjs';
 
 // These RGB samples identify the CH-03 to CH-05 placeholders. See README.md before replacing the art.
@@ -54,7 +54,7 @@ const traySide = (page, grip) => portrait ? grip.top > logicalRoom(page).top + l
 const placementAssistance = runtime('scripts/domain/placement_resolver.gd');
 const adaptiveTouch = placementAssistance && readFileSync(
   new URL('../../scenes/home/decoration_home.gd', import.meta.url), 'utf8').includes('static func _adaptive_touch_lift(');
-const validCue = placementAssistance ? '3c6448' : placeholderColors.valid;
+const validCue = hasSurfaceGrid ? '086559' : placementAssistance ? '3c6448' : placeholderColors.valid;
 const rejectedCue = placementAssistance ? '9c3a40' : placeholderColors.rejected;
 const snapCue = '725019';
 const readState = async page => JSON.parse(await readSaveSlot(page));
@@ -196,9 +196,11 @@ mechanicsTest('room persists a valid mouse or touch drop across reload', async (
   await visual.step('Load the shell', () => start(page, errors));
   const current = await newGame(page, visual, isMobile);
   if (homeDock) await toggleTray(page, visual, isMobile, true);
-  const roomAndSofa = async name => {
+  const drop = hasSurfaceGrid ? gridFloorAnchor(14, 40, 'sofa') : { x: 0.43 * roomSize.width, y: 153 };
+  const roomAndSofa = async (name, restored = false) => {
+    const probe = hasSurfaceGrid && restored ? '@sofa:room:' + drop.scale : renderedColors.sofa;
     if (!roomFirst) return visual.bounds(name, [placeholderColors.roomFrame, renderedColors.sofa]);
-    const { matches } = await visual.bounds(name, [...stageColors, renderedColors.sofa], {
+    const { matches } = await visual.bounds(name, [...stageColors, probe], {
       matchesFrame: visible => stageMatches(page, visible),
     });
     return { matches: [logicalRoom(page), matches.at(-1)] };
@@ -214,16 +216,22 @@ mechanicsTest('room persists a valid mouse or touch drop across reload', async (
   ({ matches: [room, grip] } = await roomAndSofa('Locate the room after the rejected drop'));
   if (isMobile) {
     await visual.step('Cancel the mobile drop', async () => {
-      await drag(page, visual, true, at(grip, 0.5, 0.5), (hasRoomCamera ? pointerForAnchor(page, { x: 0.43 * roomSize.width, y: 153 }, { x: 0, y: 0 }, 'sofa', isMobile) : at(room, 0.43, 0.86)), { cancel: true });
+      await drag(page, visual, true, at(grip, 0.5, 0.5), (hasRoomCamera ? pointerForAnchor(page, drop, { x: 0, y: 0 }, 'sofa', isMobile) : at(room, 0.43, 0.86)), { cancel: true });
       await visual.paint();
       expect(await readState(page)).toEqual(current);
     });
   }
 
   const committed = await visual.step('Place the sofa and verify the saved revision', async () => {
-    await drag(page, visual, isMobile, at(grip, 0.5, 0.5), (hasRoomCamera ? pointerForAnchor(page, { x: 0.43 * roomSize.width, y: 153 }, { x: 0, y: 0 }, 'sofa', isMobile) : at(room, 0.43, 0.86)));
+    await drag(page, visual, isMobile, at(grip, 0.5, 0.5), (hasRoomCamera ? pointerForAnchor(page, drop, { x: 0, y: 0 }, 'sofa', isMobile) : at(room, 0.43, 0.86)));
     let state;
-    await expect.poll(async () => (state = await readState(page)).placements).toMatchObject([
+    if (hasSurfaceGrid) {
+      await expect.poll(async () => (state = await readState(page)).grid).toEqual({
+        sofa: { surface_id: 'floor', column: 14, row: 40 },
+      });
+      expect(state).toEqual({ ...current, revision: current.revision + 1, schema_version: 5,
+        grid: state.grid, furniture: {} });
+    } else await expect.poll(async () => (state = await readState(page)).placements).toMatchObject([
       { item_id: 'sofa', surface_id: 'floor', order: 0 },
     ]);
     expect(state.revision).toBe(current.revision + 1);
@@ -242,7 +250,12 @@ mechanicsTest('room persists a valid mouse or touch drop across reload', async (
     await expect(page.locator('canvas')).toBeVisible();
   });
   await action(page, visual, isMobile, 'Continuar');
-  ({ matches: [room, grip] } = await roomAndSofa('Locate the restored sofa'));
+  ({ matches: [room, grip] } = await roomAndSofa('Locate the restored sofa', true));
+  if (hasSurfaceGrid) {
+    const anchor = exactRoomPoint(page, drop.x, drop.y);
+    expect(Math.abs(grip.top + grip.height - anchor.y)).toBeLessThan(3);
+    expect(Math.abs(grip.left + grip.width / 2 - anchor.x)).toBeLessThan(3);
+  }
   expect(grip.top).toBeGreaterThan(room.top + room.height / 2);
   expect(grip.left + grip.width).toBeLessThan(room.left + room.width);
   expect(await readState(page)).toEqual(committed);
@@ -316,11 +329,14 @@ mechanicsTest('room scrolls on touch outside the drag grips', async ({ page, vis
 const edgeZoom = 1.15 ** 5;
 
 async function magnifyPortrait(page, visual, isMobile, furniture) {
-  for (let i = 0; i < 5; ++i) {
+  // At maximum zoom a legal wall cell projects beneath ZoomIn. The
+  // lower-floor test keeps five increments to frame the near edge.
+  const steps = hasSurfaceGrid && !furniture ? 7 : 5;
+  for (let i = 0; i < steps; ++i) {
     await tapOrClick(page, isMobile, homeDock ? { x: 329, y: 31 } : { x: 274, y: 438 });
     await visual.paint();
   }
-  resetExpectedCamera(page, edgeZoom);
+  resetExpectedCamera(page, Math.min(2.5, 1.15 ** steps));
   const seam = roomPoint(page, 120, floorTop);
   // The shelf and anti-aliased wood grain can also contain this brown.
   // Check the whole strip unless a furnishing actually crosses the plinth.
@@ -388,8 +404,9 @@ mechanicsTest('seamless room stays fixed and blocks a covered effective anchor',
   await visual.bounds('Reopened tray keeps the stage fixed', [...landmarks, lamp], { matchesFrame: sameGeometry });
 
   // This legal wall point is covered by the header in edit mode and exposed in overview.
-  const wallX = homeDock ? 164 : 96;
-  const target = portrait ? roomPoint(page, wallX, 13) : hasHomePresentation ? { x: 547, y: 36 } : overlayPoint(page, 323, 33);
+  const wallX = hasSurfaceGrid ? 158 : homeDock ? 164 : 96;
+  const wallY = hasSurfaceGrid ? 84.7 : 13;
+  const target = portrait ? roomPoint(page, wallX, wallY) : hasHomePresentation ? { x: 547, y: 36 } : overlayPoint(page, 323, 33);
   const placement = logicalRoom(page);
   const savedAnchor = at(placement, 0.52, 0.5 * floorTop / roomSize.height);
   const grab = at(geometry[stageColors.length + 1], 0.52, 0.77);
@@ -404,9 +421,9 @@ mechanicsTest('seamless room stays fixed and blocks a covered effective anchor',
   if (portrait) {
     await magnifyPortrait(page, visual, isMobile);
     const origin = exactRoomPoint(page, 0.52 * roomSize.width, floorTop * 0.5);
-    const offset = { x: 0, y: 55 };
+    const offset = { x: 0, y: hasSurfaceGrid ? 105 : 55 };
     coveredGrab = { x: origin.x, y: origin.y + offset.y };
-    coveredRelease = pointerForAnchor(page, { x: wallX, y: 13 }, offset, 'poster', isMobile);
+    coveredRelease = pointerForAnchor(page, { x: wallX, y: wallY }, offset, 'poster', isMobile);
   }
   await drag(page, visual, isMobile, coveredGrab, coveredRelease, {
     beforeRelease: () => visual.bounds('Exposed pointer previews a rejected anchor beneath the HUD', [rejected], {
@@ -433,10 +450,15 @@ mechanicsTest('seamless room stays fixed and blocks a covered effective anchor',
   });
   let moved;
   await expect.poll(async () => (moved = await readState(page)).revision).toBe(save.revision + 1);
-  const posted = moved.placements.find(entry => entry.item_id === 'framed_show_poster');
-  expect(posted.surface_id).toBe('wall');
-  expect(posted.x).toBeCloseTo((target.x - placement.left) / placement.width, 2);
-  expect(posted.y).toBeCloseTo((target.y - placement.top) / (placement.height * floorTop / roomSize.height), 2);
+  if (hasSurfaceGrid) {
+    expect(moved.grid).toEqual({ framed_show_poster: { surface_id: 'wall', column: 36, row: 14 } });
+    expect(moved.placements).toEqual([save.placements[0]]);
+  } else {
+    const posted = moved.placements.find(entry => entry.item_id === 'framed_show_poster');
+    expect(posted.surface_id).toBe('wall');
+    expect(posted.x).toBeCloseTo((target.x - placement.left) / placement.width, 2);
+    expect(posted.y).toBeCloseTo((target.y - placement.top) / (placement.height * floorTop / roomSize.height), 2);
+  }
   expect(moved.placements.find(entry => entry.item_id === 'sofa')).toEqual(save.placements[0]);
 
   if (portrait) {
@@ -467,7 +489,7 @@ mechanicsTest('decoration cancels active drags on orientation and visibility cha
     return at(matches.at(-1), 0.5, 0.5);
   };
   let source = await stageAndGrip();
-  let destination = (hasRoomCamera ? pointerForAnchor(page, { x: roomSize.width * 0.49, y: 142 }, { x: 0, y: 0 }, 'sofa', isMobile) : at(logicalRoom(page), 0.49, 0.84));
+  let destination = (hasRoomCamera ? pointerForAnchor(page, { x: roomSize.width * 0.49, y: hasSurfaceGrid ? 155 : 142 }, { x: 0, y: 0 }, 'sofa', isMobile) : at(logicalRoom(page), 0.49, 0.84));
   if (!isMobile) {
     const setOpen = open => homeDock ? toggleTray(page, visual, false, open)
       : tapOrClick(page, false, overlayPoint(page, 210, 33));
@@ -503,7 +525,7 @@ mechanicsTest('decoration cancels active drags on orientation and visibility cha
   expect(await readState(page)).toEqual(before);
 
   source = await stageAndGrip();
-  destination = (hasRoomCamera ? pointerForAnchor(page, { x: roomSize.width * 0.49, y: 142 }, { x: 0, y: 0 }, 'sofa', isMobile) : at(logicalRoom(page), 0.49, 0.84));
+  destination = (hasRoomCamera ? pointerForAnchor(page, { x: roomSize.width * 0.49, y: hasSurfaceGrid ? 155 : 142 }, { x: 0, y: 0 }, 'sofa', isMobile) : at(logicalRoom(page), 0.49, 0.84));
   await drag(page, visual, isMobile, source, destination);
   await expect.poll(async () => (await readState(page)).revision).toBe(before.revision + 1);
   expect(errors).toEqual([]);
@@ -552,19 +574,22 @@ mechanicsTest('placement assistance previews the saved snap, offsets only touch,
       return { x: intended.x + dragOffset.x, y: intended.y + dragOffset.y };
     }
 
-    const near = releaseAt(sofaEdge - 4, 146);
-    const snapped = roomPoint(page, sofaEdge, 146);
+    const edge = hasSurfaceGrid ? gridFloorAnchor(0, 0, 'sofa') : { x: sofaEdge, y: 146, scale: 1 };
+    const near = releaseAt(edge.x - 4, edge.y);
+    const snapped = roomPoint(page, edge.x, edge.y);
+    const preview = hasSurfaceGrid ? '@sofa:preview:' + edge.scale : sofa;
+    const placed = hasSurfaceGrid ? '@sofa:room:' + edge.scale : sofa;
     await drag(page, visual, isMobile, grab, near, {
       beforeRelease: async () => {
         const { png, matches: [item] } = await visual.bounds('Match the furniture to the active snapped anchor',
-          [sofa, snapCue], { absent: [rejectedCue] });
+          [preview, hasSurfaceGrid ? validCue : snapCue], { absent: [rejectedCue] });
         expect(item.left).toBeLessThan(snapped.x);
         if (hasRoomCamera) {
           // The authored sofa fits at the portrait default. Its fill edges
           // must match the prospective sprite around the approved pivot.
-          const right = roomPoint(page, sofaEdge + cameraItems.sofa.width - cameraItems.sofa.pivotX - (hasMechanicsArt ? 0 : 2), 146).x;
+          const right = roomPoint(page, edge.x + (cameraItems.sofa.width - cameraItems.sofa.pivotX) * edge.scale - (hasMechanicsArt ? 0 : 2), 146).x;
           expect(Math.abs(item.left + item.width - right)).toBeLessThan(4);
-          expect(Math.abs(item.left - roomPoint(page, sofaEdge - cameraItems.sofa.pivotX + (hasMechanicsArt ? 0 : 2), 146).x)).toBeLessThan(4);
+          expect(Math.abs(item.left - roomPoint(page, edge.x - cameraItems.sofa.pivotX * edge.scale + (hasMechanicsArt ? 0 : 2), 146).x)).toBeLessThan(4);
         } else expect(item.left + item.width).toBeLessThan(initialAnchor.x);
         expect(item.top + item.height).toBeCloseTo(snapped.y - logicalRoom(page).height * (hasMechanicsArt ? 0 : 3) / roomSize.height, -1);
         if (isMobile) expect(near.y - item.top).toBeGreaterThan(item.height);
@@ -574,15 +599,22 @@ mechanicsTest('placement assistance previews the saved snap, offsets only touch,
     });
     let moved;
     await expect.poll(async () => (moved = await readState(page)).revision).toBe(save.revision + 1);
-    expect(moved.placements).toHaveLength(1);
-    expect(moved.placements[0]).toMatchObject({ item_id: 'sofa', surface_id: 'floor', order: 1 });
-    expect(moved.placements[0].x).toBeCloseTo(sofaEdge / roomSize.width, 4);
-    expect(moved.placements[0].y).toBeCloseTo((146 - floorTop) / floorHeight, 2);
+    if (hasSurfaceGrid) {
+      expect(moved.grid).toEqual({ sofa: { surface_id: 'floor', column: 0, row: 0 } });
+      expect(moved.placements).toEqual([]);
+      expect(moved.schema_version).toBe(5);
+      expect(await readSaveSlot(page, 'backup')).toBe(JSON.stringify(save));
+    } else {
+      expect(moved.placements).toHaveLength(1);
+      expect(moved.placements[0]).toMatchObject({ item_id: 'sofa', surface_id: 'floor', order: 1 });
+      expect(moved.placements[0].x).toBeCloseTo(sofaEdge / roomSize.width, 4);
+      expect(moved.placements[0].y).toBeCloseTo((146 - floorTop) / floorHeight, 2);
+    }
 
-    const { matches: [confirmed] } = await visual.bounds('Locate the confirmed snapped sofa', [sofa], {
-      absent: [snapCue],
+    const { matches: [confirmed] } = await visual.bounds('Locate the confirmed snapped sofa', [placed], {
+      absent: [validCue, snapCue],
     });
-    const newAnchor = hasRoomCamera
+    const newAnchor = hasSurfaceGrid ? exactRoomPoint(page, edge.x, edge.y) : hasRoomCamera
       ? exactRoomPoint(page, moved.placements[0].x * roomSize.width, floorTop + moved.placements[0].y * floorHeight)
       : roomPoint(page, sofaEdge, 146);
     const grip = at(confirmed, 0.5, 0.5);
@@ -595,12 +627,12 @@ mechanicsTest('placement assistance previews the saved snap, offsets only touch,
     await drag(page, visual, isMobile, grip, destination(hasRoomCamera ? 112 : 68, 90), {
       beforeRelease: async () => {
         const { png } = await visual.bounds('A far drop has an invalid visual cue', [rejectedCue], {
-          absent: [validCue, snapCue, sofa],
+          absent: [validCue, snapCue, placed],
         });
         await recordFrame(info, 'active-invalid-drop', png);
       },
     });
-    const { matches: [restored] } = await visual.bounds('An invalid release restores the confirmed sofa', [sofa], {
+    const { matches: [restored] } = await visual.bounds('An invalid release restores the confirmed sofa', [placed], {
       absent: [rejectedCue],
     });
     expect(restored).toEqual(confirmed);
@@ -624,13 +656,13 @@ mechanicsTest('placement assistance preserves an exact unsnapped destination fro
       absent: [snapCue],
     });
     const grip = at(confirmed, 0.5, 0.5);
-    const directX = hasRoomCamera ? 121 : 85;
-    const direct = roomPoint(page, directX, 147);
+    const exact = hasSurfaceGrid ? gridFloorAnchor(20, 20, 'sofa') : { x: hasRoomCamera ? 121 : 85, y: 147 };
+    const direct = roomPoint(page, exact.x, exact.y);
     const room = logicalRoom(page);
     // Translate the logical delta once. Rounding both absolute anchors first
     // introduces up to a CSS pixel of error in this deliberately short Y move.
     const initialAnchor = (hasRoomCamera ? exactRoomPoint : roomPoint)(page, sofaEdge, 146);
-    const destination = hasRoomCamera ? pointerForAnchor(page, {x: directX, y: 147},
+    const destination = hasRoomCamera ? pointerForAnchor(page, exact,
       { x: grip.x - initialAnchor.x, y: grip.y - initialAnchor.y }, 'sofa', isMobile) : {
       x: grip.x + (85 - 26) * room.width / 180,
       y: grip.y + (147 - 146) * room.height / 180 + referenceLift(page, isMobile),
@@ -644,7 +676,7 @@ mechanicsTest('placement assistance preserves an exact unsnapped destination fro
     await drag(page, visual, isMobile, grip, destination, {
       beforeRelease: async () => {
         const { png, matches: [item] } = await visual.bounds('A valid unsnapped preview follows the requested anchor',
-          [sofa, validCue], { absent: [rejectedCue, snapCue] });
+          [hasSurfaceGrid ? '@sofa:preview:' + exact.scale : sofa, validCue], { absent: [rejectedCue, snapCue] });
         expect(Math.abs(item.left + item.width / 2 - direct.x)).toBeLessThan(3);
         expect(await readState(page)).toEqual(save);
         await recordFrame(info, 'active-direct-drop', png);
@@ -652,14 +684,20 @@ mechanicsTest('placement assistance preserves an exact unsnapped destination fro
     });
     let final;
     await expect.poll(async () => (final = await readState(page)).revision).toBe(save.revision + 1);
-    expect(final.placements[0].x).toBeCloseTo(directX / roomSize.width, 2);
-    expect(final.placements[0].y).toBeCloseTo((147 - floorTop) / floorHeight, 2);
+    if (hasSurfaceGrid) {
+      expect(final.grid).toEqual({ sofa: { surface_id: 'floor', column: 20, row: 20 } });
+      expect(final.placements).toEqual([]);
+    } else {
+      expect(final.placements[0].x).toBeCloseTo(exact.x / roomSize.width, 2);
+      expect(final.placements[0].y).toBeCloseTo((147 - floorTop) / floorHeight, 2);
+    }
     expect(errors).toEqual([]);
   });
 
-function footprintFromFill(frame, color, clip) {
+function footprintFromFill(frame, color, clip, depth = 1) {
   if (hasMechanicsArt) {
-    const box = mechanicsSpriteBounds(frame, color.slice(1), clip, portrait && clip.height === 268 ? edgeZoom : 1);
+    const box = mechanicsSpriteBounds(frame, color.slice(1), clip,
+      (portrait && clip.height === 268 ? edgeZoom : 1) * depth, hasSurfaceGrid);
     expect(box, 'Find the opaque fitted sprite inside the playfield').not.toBeNull();
     return box;
   }
@@ -695,7 +733,7 @@ mechanicsTest('touch reaches the lower floor and a top grab clears the tall lamp
   const samples = [];
   await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [source] });
   for (const y of portrait ? [460, 501, 531] : hasRoomCamera ? [330, 360, 386] : [314, 350, 386]) {
-    const point = { x: portrait ? 180 : 422, y };
+    const point = { x: hasSurfaceGrid ? roomPoint(page, 124, 127).x : portrait ? 180 : 422, y };
     await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [point] });
     const previousAnchor = samples.at(-1)?.previewLogical[1];
     const { png } = await visual.bounds('Render the sofa at the exposed floor near pointer Y ' + y, [validCue], {
@@ -703,23 +741,30 @@ mechanicsTest('touch reaches the lower floor and a top grab clears the tall lamp
       matchesFrame: ([outline]) => previousAnchor === undefined
         || logicalY(page, outline.top + outline.height) > previousAnchor + 10,
     });
-    const box = footprintFromFill(png, sofa, portrait ? { x: 0, y: 275, width: 360, height: 268 } : { x: 270, y: 210, width: 315, height: 180 });
+    const depth = hasSurfaceGrid ? gridFloorAnchor(20, [26, 34, 40][samples.length], 'sofa').scale : 1;
+    const box = footprintFromFill(png, sofa, portrait ? { x: 0, y: 275, width: 360, height: 268 } : { x: 270, y: 210, width: 315, height: 180 }, depth);
     const anchor = box.top + box.height + (hasMechanicsArt ? 0 : 2) * logicalRoom(page).height / roomSize.height;
-    samples.push({ pointer: point, previewLogical: [roomSize.width / 2, logicalY(page, anchor)], clearance: y - anchor });
+    samples.push({ pointer: point, previewLogical: [hasSurfaceGrid ? logicalX(page, box.left + box.width / 2) : roomSize.width / 2, logicalY(page, anchor)], clearance: y - anchor });
     await recordFrame(info, 'floor-approach-' + y, png);
   }
   expect(samples[0].clearance).toBeGreaterThan(30);
   expect(samples[1].clearance).toBeLessThan(samples[0].clearance);
   expect(samples[2].clearance).toBeLessThan(3);
-  expect(samples[2].previewLogical[1]).toBeGreaterThan(175);
+  expect(samples[2].previewLogical[1]).toBeGreaterThan(hasSurfaceGrid ? 246 : 175);
   expect(await readState(page)).toEqual(save);
   await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   let moved;
   await expect.poll(async () => (moved = await readState(page)).revision).toBe(save.revision + 1);
-  const sofaAfter = moved.placements.find(entry => entry.item_id === 'sofa');
+  const sofaAfter = hasSurfaceGrid ? moved.grid.sofa : moved.placements.find(entry => entry.item_id === 'sofa');
   expect(sofaAfter.surface_id).toBe('floor');
-  expect(sofaAfter.x).toBeCloseTo(0.5, 3);
-  const sofaSavedY = floorTop + sofaAfter.y * floorHeight;
+  if (hasSurfaceGrid) {
+    expect(sofaAfter).toEqual({ surface_id: 'floor', column: 20, row: 40 });
+    expect(moved.placements).toEqual([lampBefore]);
+  } else expect(sofaAfter.x).toBeCloseTo(0.5, 3);
+  const { x: sofaSavedX, y: sofaSavedY } = hasSurfaceGrid
+    ? gridFloorAnchor(sofaAfter.column, sofaAfter.row, 'sofa')
+    : { x: sofaAfter.x * roomSize.width, y: floorTop + sofaAfter.y * floorHeight };
+  expect(Math.abs(sofaSavedX - samples.at(-1).previewLogical[0])).toBeLessThan(1);
   expect(sofaSavedY).toBeGreaterThan(175); // The fixed lift could only reach approximately 156.
   expect(Math.abs(sofaSavedY - samples.at(-1).previewLogical[1])).toBeLessThan(1);
   expect(moved.placements[0]).toEqual(lampBefore);
@@ -738,12 +783,15 @@ mechanicsTest('touch reaches the lower floor and a top grab clears the tall lamp
       : item.top > 410 && item.left > 240 && item.left < 290,
   });
   const topGrab = roomPoint(page, lampAnchor[0], lampAnchor[1] - (cameraItems.lamp.height - 3));
-  const target = { x: 166, y: 535 };
+  const lampTarget = hasSurfaceGrid && gridFloorAnchor(20, 20, 'floor_lamp');
+  const oldAnchor = exactRoomPoint(page, ...lampAnchor);
+  const target = hasSurfaceGrid ? pointerForAnchor(page, lampTarget,
+    { x: topGrab.x - oldAnchor.x, y: topGrab.y - oldAnchor.y }, 'lamp', true) : { x: 166, y: 535 };
   let lampPreview;
   await drag(page, visual, true, topGrab, target, {
     beforeRelease: async () => {
       const { png, matches: [shade, outline] } = await visual.bounds('Render one opaque preview and the faint source',
-        [lamp, validCue], { absent: [rejectedCue, snapCue] });
+        [hasSurfaceGrid ? '@lamp:preview:' + lampTarget.scale : lamp, validCue], { absent: [rejectedCue, snapCue] });
       expect(shade.left + shade.width).toBeLessThan(topGrab.x - 35);
       const frame = PNG.sync.read(png);
       const oldShade = (topGrab.y * frame.width + topGrab.x) * 4;
@@ -759,7 +807,9 @@ mechanicsTest('touch reaches the lower floor and a top grab clears the tall lamp
         expect(oldPixel).not.toEqual([230, 184, 102]);
         expect(oldPixel).not.toEqual([...frame.data.subarray(background, background + 3)]);
       }
-      const bottom = outline.top + outline.height - logicalRoom(page).height / roomSize.height;
+      const bottom = hasSurfaceGrid ? shade.top + shade.height
+        : outline.top + outline.height - logicalRoom(page).height / roomSize.height;
+      if (hasSurfaceGrid) expect(Math.abs(outline.top + outline.height - bottom)).toBeLessThan(4);
       expect(target.y - bottom).toBeGreaterThan(7);
       lampPreview = {
         pointer: target, previewLogical: [logicalX(page, shade.left + shade.width / 2), logicalY(page, bottom)],
@@ -770,15 +820,20 @@ mechanicsTest('touch reaches the lower floor and a top grab clears the tall lamp
   });
   let final;
   await expect.poll(async () => (final = await readState(page)).revision).toBe(save.revision + 2);
-  const lampAfter = final.placements.find(entry => entry.item_id === 'floor_lamp');
+  const lampAfter = hasSurfaceGrid ? final.grid.floor_lamp : final.placements.find(entry => entry.item_id === 'floor_lamp');
   expect(lampAfter.surface_id).toBe('floor');
-  const lampSaved = [lampAfter.x * roomSize.width, floorTop + lampAfter.y * floorHeight];
+  if (hasSurfaceGrid) {
+    expect(lampAfter).toEqual({ surface_id: 'floor', column: 20, row: 20 });
+    expect(final.placements).toEqual([]);
+  }
+  const lampSaved = hasSurfaceGrid ? [lampTarget.x, lampTarget.y]
+    : [lampAfter.x * roomSize.width, floorTop + lampAfter.y * floorHeight];
   expect(Math.abs(lampSaved[1] - lampPreview.previewLogical[1])).toBeLessThan(1);
   expect(Math.abs(lampSaved[0] - lampPreview.previewLogical[0])).toBeLessThan(1);
-  expect(final.placements[0]).toEqual(sofaAfter);
+  expect(hasSurfaceGrid ? final.grid.sofa : final.placements[0]).toEqual(sofaAfter);
   expect(errors).toEqual([]);
   await info.attach('boundary-and-lamp-coordinates', {
-    body: JSON.stringify({ samples, sofaSaved: [sofaAfter.x * roomSize.width, sofaSavedY], lampPreview, lampSaved }, null, 2),
+    body: JSON.stringify({ samples, sofaSaved: [sofaSavedX, sofaSavedY], lampPreview, lampSaved }, null, 2),
     contentType: 'application/json',
   });
 });
@@ -800,7 +855,8 @@ mechanicsTest('touch keeps the full top-anchored poster clear of the finger', as
   if (homeDock) await toggleTray(page, visual, true, true);
   const { poster } = renderedColors;
   const { matches: [grip] } = await visual.bounds('Find the poster inventory grip', [poster]);
-  const pointer = { x: 205, y: 449 };
+  const pointer = hasSurfaceGrid ? pointerForAnchor(page, { x: 120, y: 69.5 },
+    { x: 0, y: 0 }, 'poster', true) : { x: 205, y: 449 };
   let prospective;
   await drag(page, visual, true, at(grip, 0.5, 0.5), pointer, {
     beforeRelease: async () => {
@@ -814,17 +870,20 @@ mechanicsTest('touch keeps the full top-anchored poster clear of the finger', as
         ? print.top + cameraItems.poster.height * density
         : print.top + print.height + 2 * density;
       expect(pointer.y - authoredBottom).toBeGreaterThan(8);
-      prospective = [logicalX(page, pointer.x), logicalY(page, print.top - topInset * density)];
+      prospective = [logicalX(page, hasSurfaceGrid ? print.left + print.width / 2 : pointer.x), logicalY(page, print.top - topInset * density)];
       expect(await readState(page)).toEqual(save);
       await recordFrame(info, 'portrait-poster-inventory-finger-clearance', png);
     },
   });
   let state;
   await expect.poll(async () => (state = await readState(page)).revision).toBe(save.revision + 1);
-  const placed = state.placements.at(-1);
-  expect(placed).toMatchObject({ item_id: 'framed_show_poster', surface_id: 'wall' });
-  const saved = [placed.x * roomSize.width, placed.y * floorTop];
-  expect(Math.abs(saved[0] - prospective[0])).toBeLessThan(0.1);
+  const placed = hasSurfaceGrid ? state.grid.framed_show_poster : state.placements.at(-1);
+  if (hasSurfaceGrid) {
+    expect(placed).toEqual({ surface_id: 'wall', column: 26, row: 10 });
+    expect(state.placements).toEqual(save.placements);
+  } else expect(placed).toMatchObject({ item_id: 'framed_show_poster', surface_id: 'wall' });
+  const saved = hasSurfaceGrid ? [120, 69.5] : [placed.x * roomSize.width, placed.y * floorTop];
+  expect(Math.abs(saved[0] - prospective[0])).toBeLessThan(hasSurfaceGrid ? 1 : 0.1);
   expect(Math.abs(saved[1] - prospective[1])).toBeLessThan(1);
   expect(errors).toEqual([]);
   await info.attach('poster-coordinates', {
@@ -925,8 +984,13 @@ mechanicsTest('placing the last object keeps the empty tray compact through relo
       : { x: shelf.x, y: shelf.y + referenceLift(page, isMobile) });
     let placed;
     await expect.poll(async () => (placed = await readState(page)).revision).toBe(save.revision + 1);
-    expect(placed.placements).toHaveLength(5);
-    expect(placed.placements.at(-1)).toMatchObject({ item_id: 'vintage_figure', surface_id: 'shelf' });
+    if (hasSurfaceGrid) {
+      expect(placed).toEqual({ ...save, revision: 8, schema_version: 5,
+        grid: { vintage_figure: { surface_id: 'shelf', column: 3, row: 0 } } });
+    } else {
+      expect(placed.placements).toHaveLength(5);
+      expect(placed.placements.at(-1)).toMatchObject({ item_id: 'vintage_figure', surface_id: 'shelf' });
+    }
     await compactEmptyTray(page, visual, info, 'empty-tray-portrait');
 
     await page.reload();
@@ -1248,18 +1312,22 @@ mechanicsTest('occupied shelf keeps its local plant position and upgrades only o
       const clip = homeDock ? contextualClip(page) : { x: 0, y: 665, width: 390, height: 96 };
       await visual.labels([storageLabel], [], 'por', { clip });
       expect(await readState(page)).toEqual(seed);
-      await tapOrClick(page, isMobile, roomPoint(page, 160, 78));
-      const { png } = await visual.bounds('Both shelf and plant moved', probes, { matchesFrame: atShelf(160, 78) });
+      const destination = hasSurfaceGrid ? [161.8, 85.8] : [160, 78];
+      await tapOrClick(page, isMobile, roomPoint(page, ...destination));
+      const { png } = await visual.bounds('Both shelf and plant moved', probes, { matchesFrame: atShelf(...destination) });
       await recordFrame(info, 'shelf-moved-with-plant', png);
       const moved = await readState(page);
-      expect(moved).toEqual({ ...seed, schema_version: 4, revision: 9, furniture: {
+      if (hasSurfaceGrid) {
+        expect(moved).toEqual({ ...seed, schema_version: 5, revision: 9, furniture: {},
+          grid: { fixed_shelf: { surface_id: 'wall', column: 34, row: 14 } } });
+      } else expect(moved).toEqual({ ...seed, schema_version: 4, revision: 9, furniture: {
         fixed_shelf: { surface_id: 'wall', x: expect.closeTo(160 / 240, 2), y: expect.closeTo(78 / 127, 2) },
       } });
       expect(await readSaveSlot(page, 'backup')).toBe(JSON.stringify(seed));
       await page.reload();
       resetExpectedCamera(page);
       await action(page, visual, isMobile, 'Continuar');
-      await visual.bounds('Reload preserves group registration', probes, { matchesFrame: atShelf(160, 78) });
+      await visual.bounds('Reload preserves group registration', probes, { matchesFrame: atShelf(...destination) });
       expect(await readState(page)).toEqual(moved);
     }
     expect(errors).toEqual([]);
@@ -1291,32 +1359,47 @@ mechanicsTest('a plant transfers from a shelf to a cabinet and stays mounted aft
         matchesFrame: ([item]) => traySide(page, item),
       });
       await tapOrClick(page, isMobile, at(grip, 0.5, 0.5));
-      await tapOrClick(page, isMobile, roomPoint(page, 192, 152));
+      const cabinet = hasSurfaceGrid ? gridFloorAnchor(42, 4, 'cabinet') : { x: 192, y: 152, scale: 1 };
+      await tapOrClick(page, isMobile, roomPoint(page, cabinet.x, cabinet.y));
       if (homeDock) await toggleTray(page, visual, isMobile, false);
-      const inRoom = ([item]) => Math.abs(item.left + item.width / 2 - roomPoint(page, 192, 152).x) < 3
-        && Math.abs(item.top + item.height - roomPoint(page, 192, 143).y) < 3;
+      const doorBase = roomPoint(page, cabinet.x, cabinet.y - 9 * cabinet.scale);
+      const inRoom = ([item]) => Math.abs(item.left + item.width / 2 - doorBase.x) < 3
+        && Math.abs(item.top + item.height - doorBase.y) < 3;
       await visual.bounds('Cabinet doors appear at the selected floor position', [doors], { matchesFrame: inRoom });
       await expect.poll(async () => (await readState(page)).revision).toBe(11);
       const mounted = await readState(page);
       expect(mounted.owned_item_ids).toEqual([...starterItems, 'cabinet']);
-      expect(mounted.schema_version).toBe(4);
+      expect(mounted.schema_version).toBe(hasSurfaceGrid ? 5 : 4);
       expect(mounted.placements).toEqual(seed.placements);
-      expect(mounted.furniture.cabinet.surface_id).toBe('floor');
-      expect(mounted.furniture.cabinet.x).toBeCloseTo(192 / 240, 2);
-      expect(mounted.furniture.cabinet.y).toBeCloseTo(25 / 53, 1);
+      if (hasSurfaceGrid) {
+        expect(mounted.grid).toEqual({ cabinet: { surface_id: 'floor', column: 42, row: 4 } });
+        expect(mounted.furniture).toEqual({});
+      } else {
+        expect(mounted.furniture.cabinet.surface_id).toBe('floor');
+        expect(mounted.furniture.cabinet.x).toBeCloseTo(192 / 240, 2);
+        expect(mounted.furniture.cabinet.y).toBeCloseTo(25 / 53, 1);
+      }
       await tapOrClick(page, isMobile, roomPoint(page, 172, 50));
       await visual.labels([storageLabel], [], 'por', { clip: homeDock ? contextualClip(page) : { x: 0, y: 665, width: 390, height: 96 } });
-      await tapOrClick(page, isMobile, roomPoint(page, 182, 118));
+      const slot = hasSurfaceGrid
+        ? roomPoint(page, cabinet.x - 9.5 * cabinet.scale, cabinet.y - 34 * cabinet.scale)
+        : roomPoint(page, 182, 118);
+      await tapOrClick(page, isMobile, slot);
       const transferred = ([item, pot]) => inRoom([item])
-        && Math.abs(pot.left + pot.width / 2 - roomPoint(page, 182, 118).x) < 3
-        && Math.abs(pot.top + pot.height - roomPoint(page, 182, 118).y) < 3;
-      const probes = [doors, renderedColors.plant];
+        && Math.abs(pot.left + pot.width / 2 - slot.x) < 3
+        && Math.abs(pot.top + pot.height - slot.y) < 3;
+      const probes = [doors, hasSurfaceGrid ? '@plant:room:' + cabinet.scale : renderedColors.plant];
       const { png } = await visual.bounds('Plant stands on the cabinet', probes, { matchesFrame: transferred });
       await recordFrame(info, 'plant-on-cabinet', png);
       await expect.poll(async () => (await readState(page)).revision).toBe(12);
       const moved = await readState(page);
-      expect(moved.placements).toHaveLength(3);
-      expect(moved.placements.at(-1)).toMatchObject({ item_id: 'plant', surface_id: 'cabinet_top' });
+      if (hasSurfaceGrid) {
+        expect(moved.placements).toEqual(seed.placements.slice(1));
+        expect(moved.grid).toEqual({ ...mounted.grid, plant: { surface_id: 'cabinet_top', column: 0, row: 0 } });
+      } else {
+        expect(moved.placements).toHaveLength(3);
+        expect(moved.placements.at(-1)).toMatchObject({ item_id: 'plant', surface_id: 'cabinet_top' });
+      }
       expect(moved.furniture).toEqual(mounted.furniture);
       await page.reload();
       resetExpectedCamera(page);
