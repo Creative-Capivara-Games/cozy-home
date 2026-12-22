@@ -77,6 +77,12 @@ From the project root after import, run `.tools/godot/godot --path . res://exper
 
 `FurnitureLayout.preview_move` returns a room projection for the candidate or null on failure. The authored shelf fixture binds the wall mount and shelf surface. Only the pivot, landmark and surface resources need to move. The child records use the same saved fractions. The runtime now also uses the projection for save validation and display. Check sibling clearance and access to covered supports again when adding the cabinet. The initial study preserves the relative arrangement of existing children.
 
+## Surface grid in Home · v5 decision
+
+The local candidate keeps the 240 × 180 catalog unchanged. A separate 240 × 254 camera frame covers the projected foreground. Grid destinations use integer `column` and `row` offsets in units of 10 cm, indexed by item ID in `grid` alongside `surface_id`. The wall and floor advance by two units, the supports by one. Floor projection scales the sofa from 0.90× to 1.08×. The 20% setting is fixed.
+
+A valid first grid move writes v5 in the existing revision-checked transaction. The moved item leaves legacy `placements` or `furniture`. Other entries retain their original meaning. An untouched support and its children keep their original anchors. Opening, previewing, canceling, rotating or rejecting a move does not write. Undo never downgrades a migrated profile. Before distribution, verify both primary and backup slots on a physical phone and retain a compatible build for v5 players.
+
 ## Shelf in Home · v4 decision
 
 The owner explicitly authorized v4 on the first successful move or storage of a support. Prior builds cannot open v4. Reading an old profile writes nothing. New profiles start in v3 with the existing shelf mounted at (184,62). An ordinary mutation on a legacy profile follows the existing v3 path. An invalid or unchanged shelf position leaves both slots untouched.
@@ -198,6 +204,7 @@ Measurements in projected CSS pixels from the native scene. All three fields exp
 | 39 · Perspective comparison | Study 2eb6177 exposes fixed scale, 10%, 20% and 30% while preserving each placement. 20% is the trial default. | Guide checkpoint 36. Compare growth during travel, especially at the back. Keep final strength and physical-device audio open. |
 | 40 · Perspective selected | The owner chose 20% after comparing the four modes at 2eb6177. Guide checkpoint 37. | Preserve the 28 × 24 floor, 20 cm wall and floor pitch, 10 cm supports and 1.08× foreground cap. Integrate without a strength selector. |
 | 41 · Home preview in local checkout | Guide checkpoint 38. Projection, drawing, inventory and pointer previews run in the #89 Home scene under the grid fixture. The default placement path and v1–v4 format remain unchanged. | Obtain the save-format decision before committing new cells. Retain the original floor mapping, add reload, undo and conflict tests, then enable and verify the grid on Web and phone. |
+| 42 · Grid active in Home with v5 | Owner authorized incremental v5. Guide checkpoint 39. Combined local candidate 3d6ca30 uses the #89 drawer, approved projection and v1–v4 restoration. | Complete browser and phone acceptance. Keep protected tests separate and avoid publishing the open interface PR. |
 
 ## Surface grids and depth study
 
