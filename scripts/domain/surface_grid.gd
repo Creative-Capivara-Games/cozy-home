@@ -76,6 +76,11 @@ func _init(content: ContentCatalog, snapshot: Dictionary = {}) -> void:
 			_add_legacy(id, entry.surface_id, surface.anchor_at(coords), room.fixed_anchor(owner))
 		else:
 			unresolved_placements.append(entry)
+	# An overlap check reads other items' shapes. Validate every surface
+	# first, including those later in the file (e.g. a figure on the floor).
+	for id: StringName in grid:
+		if not compatible(id, poses[id].surface):
+			return
 	for id: StringName in grid:
 		if not evaluate(id, poses[id]).valid:
 			return
