@@ -66,6 +66,16 @@ git diff --exit-code HEAD -- tests
 
 ## Physical phone review
 
+**Integrated grid candidate.** The existing #89 channel only demonstrates the earlier interface. Use a disposable profile and a verified grid build for the checks below. Never open a personal v5 save in a v4-only client. Record the build identifier, phone, operating system, browser and display mode. No grid channel has been published.
+
+| Check | Expected result | Observation |
+| --- | --- | --- |
+| Compare idle music with repeated full-depth sofa drags, then pause and resume. | The stream remains audible and continuous. Pickup and placement effects stay synchronized. | Pending. See checkpoint 41 for emulated buffer starvation. |
+| Move a legacy object, leave a second one untouched, reload, then undo during a new edit. | The v5 save records only explicit moves. Untouched items retain their previous positions. Undo increments the revision. | Pending |
+| Open the drawer, drag to both front corners, then rotate with a finger down. | The last legal row is reachable at 1×. Rotation cancels the active gesture without a write. | Pending |
+
+### Earlier #89 interface preview
+
 **Physical evidence pending.** Use [the PR channel](https://cozy-home-b3df0--pr-89-hv8xz3j1.web.app/) on a phone in portrait. Check that [build-info.json](https://cozy-home-b3df0--pr-89-hv8xz3j1.web.app/build-info.json) still identifies PR 89, commit 7703e96 and run 50779159465, attempt 1. Scheduled expiry is 2026-12-24 10:33 UTC. This origin has separate browser storage, so a first visit can show a new game even if production has a save. The [live room](https://cozy-home-b3df0.web.app/) at 7614324 still uses the earlier controls. Record the URL, commit, run ID, attempt and content checksum from `build-info.json`, the device, OS, browser and display mode. Use a disposable profile. Moving or storing a support upgrades its save to v4 and older builds cannot reopen it.
 
 | Check | Expected result | Observation |
@@ -229,3 +239,11 @@ For any failure, record the step, expected and observed behavior, screenshot and
     The plinth probe follows continuous paint against the floor grain. Edit and overview sample exposed trim on opposite sides of the controls. Camera checks compare the offset from the room center before and after a resize using the observed zoom. Fullscreen cancellation checks the actual grid cue. The last-object fixture starts at v4 JSON precision and verifies the untouched backup bytes. Dialogue checks reuse the visible speech panel and the primary button OCR within the same capture while retaining text and cursor assertions.
 
     Complete the mobile suite, repeat the serial gates on one candidate and verify reach, rotation and music on a phone. No push, merge or publication.
+
+41. **Mobile coverage and audio under load.** Local candidate `validation/home-grid` at a3cb2e1. The runtime remains `feat/home-grid` at d896a99. Protected tests are on `test/home-grid` at 6c1d8fe. The verified local export in checkpoint 39 is unchanged.
+
+    The first local mobile run took 29 minutes and passed 44 of 50 tests. Five scenarios reached the scenario deadline and one checked the canvas before the Godot viewport bridge was ready. The six affected tests passed across three focused follow-ups after synchronization and OCR changes. The checks cover both the six viewport sizes and the actual inset canvas. All 85 applicable cases have passing observations across development runs against the same local Web package. The tests changed between runs. Neither this result nor the desktop run in checkpoint 40 demonstrates a complete green CI run at one revision. The first local desktop and mobile runs both exceeded the CI job budget. No worker, deadline, skip, assertion threshold or release policy changes.
+
+    A separate local diagnostic observed the pinned Godot audio worklet in memory. The first network interception did not observe the worklet. The diagnostic now instruments its module at load time inside a disposable Chromium context without modifying the verified package. In 390 × 844 touch emulation at 2× a 120-move sofa drag initially missed 2,305 output blocks in 22.02 seconds. In a comparison with the same open drawer and a stationary control period there were zero misses in 3.15 seconds, then 1,625 misses during 120 moves in 20.43 seconds. Audio was nonzero at 44,100 Hz, with a 16,384-sample stereo buffer. The sofa committed at floor (14, 40). The 1× run recorded zero misses at rest then 1,617 during the drag, but the diagnostic exceeded the scenario timeout at completion. Treat that sample as provisional. Software WebGL and CPU contention can affect the result. An audio block is not a distinct audible interruption. Keep the existing 150 ms Web latency request pending diagnosis.
+
+    Profile music on physical hardware, review the serial CI budget, then validate the same candidate through both browser jobs. No push, merge or publication.
