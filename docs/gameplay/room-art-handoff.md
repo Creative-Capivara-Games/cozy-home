@@ -1,5 +1,14 @@
 # Portrait room art · resume here
 
+## Handoff index
+
+Resume the **local #41 integration** at [checkpoint 42](#placement-checkpoint-42) on `validation/home-grid` (6f0c0f9). Preserve the local branches before following any historical release instructions.
+
+- [Resume prompt](../../RETOMADA.md) · [Plan entry 45](home-portrait-plan.md#progress-log) · [Grid and v5 decision](home-portrait-plan.md#surface-grid-in-home--v5-decision)
+- [Owner direction](#owner-direction) · [Constraints](#constraints-and-decisions) · [Room reproduction](#reproduce-the-room)
+- [Browser evidence](#browser-evidence) · [Integrated validation](#integrated-validation) · [Physical phone review](#physical-phone-review)
+- [Checkpoint history](#checkpoints) · [Local audio diagnostic](home-audio/README.md)
+
 **Placement review** — The owner selected **20% perspective** and a **20 cm grid**. Use the [open floor, captures and audio diagnostic](https://github.com/Creative-Capivara-Games/cozy-home/tree/2eb6177f93d6f525edf97d9d28493ca4c0617d76/experiments/home/grid) at 2eb6177 on `study/surface-grids`. The prototype extends the visible floor independently of the live game and #89. The comparison controls are study-only. The next milestone is game integration with v1–v4 compatibility.
 
 **Start from [main](https://github.com/Creative-Capivara-Games/cozy-home/tree/main).** The approved room landed at cc8f179. The protected tests for its new interface landed at 7614324. Continue UI work from [PR #89](https://github.com/Creative-Capivara-Games/cozy-home/pull/89) on `feat/home-controls-review`. See [the Web captures and original study](../../experiments/home/ui-review/README.md) on design/home-ui. The [#89 preview](https://cozy-home-b3df0--pr-89-hv8xz3j1.web.app/) passed HTTPS validation and awaits [phone review](#physical-phone-review). The owner authorized a public preview only. Keep #89 open for feedback. Read the latest checkpoint and [the plan](home-portrait-plan.md). Leave the old room branches and overlays retired. Preserve the approved composition, the 240 × 180 placement area, the movable shelf and cabinet, and save compatibility from v1 through v4.
@@ -247,3 +256,13 @@ For any failure, record the step, expected and observed behavior, screenshot and
     A separate local diagnostic observed the pinned Godot audio worklet in memory. The first network interception did not observe the worklet. The diagnostic now instruments its module at load time inside a disposable Chromium context without modifying the verified package. In 390 × 844 touch emulation at 2× a 120-move sofa drag initially missed 2,305 output blocks in 22.02 seconds. In a comparison with the same open drawer and a stationary control period there were zero misses in 3.15 seconds, then 1,625 misses during 120 moves in 20.43 seconds. Audio was nonzero at 44,100 Hz, with a 16,384-sample stereo buffer. The sofa committed at floor (14, 40). The 1× run recorded zero misses at rest then 1,617 during the drag, but the diagnostic exceeded the scenario timeout at completion. Treat that sample as provisional. Software WebGL and CPU contention can affect the result. An audio block is not a distinct audible interruption. Keep the existing 150 ms Web latency request pending diagnosis.
 
     Profile music on physical hardware, review the serial CI budget, then validate the same candidate through both browser jobs. No push, merge or publication.
+
+<a id="placement-checkpoint-42"></a>
+
+42. **Reuse snapped previews during sub-cell motion.** Local candidate `validation/home-grid` at 6f0c0f9. The runtime is `feat/home-grid` at 36d395d. Protected tests are on `test/home-grid` at 201b3f0.
+
+    The view keeps the latest pointer coordinates and skips redraw only for an unchanged snapped result with the same item, source and validity. Outside the grid the ghost still tracks every move. The combined suite passed 1,382 native checks, including 24 new assertions. Local Web run 3 attempt 1 verified content 678f5a679b8fea51e98bb25518afe325a5d9a148e6e01e625686580d69d936ed. The 85 earlier positive observations span separate invocations on b55599b.
+
+    During 60 touch moves within one cell at 390 × 844 and 2×, WebGL clear calls fell from 60 to 1. The old package lost 837 audio blocks over 12.17 seconds and seven at rest. The new one lost zero over 3.15 seconds and zero at rest. Both saved the sofa at floor (14, 40). This is a local comparison under variable CPU load. The 300 ms trial still lost blocks and timed out. Retain 150 ms and the existing stream and sample backends.
+
+    Verify cross-cell audio on a phone, run the protected tests on main and the serial desktop and mobile jobs on the same candidate. No push, merge or publication.

@@ -6,6 +6,8 @@
 
 ## Resume here
 
+For the local #41 integration, read [checkpoint 42](room-art-handoff.md#placement-checkpoint-42) and entry 45 first. Keep the current candidate and separate branches. The release baseline below is historical.
+
 1. Check the latest progress entry below, `git status -sb`, GitHub main, [live build identity](https://cozy-home-b3df0.web.app/build-info.json) and #41. The planning workspace was at `2718cd4`, **behind the live game**. Do not implement on that old tree or transplant its cached exports. Read AGENTS.md, README.md, docs/IMPLEMENTATION_RUNBOOK.md, docs/V02_DIRECTION.md and tests/web/README.md at the target revision. Preserve local work.
 2. Use current main as the code baseline and [the latest documentation branch](https://github.com/Creative-Capivara-Games/cozy-home/tree/docs/room-release-86) for release evidence. See checkpoint 19 for release status and checkpoint 20 for the [control study](../../experiments/home/ui-review/README.md). The owner approved the mockup and authorized implementation in checkpoint 21. Resume from the latest [handoff checkpoint](room-art-handoff.md#checkpoints) for the new controls. Never commit a protected test overlay to the runtime branch.
 3. Keep this file as the handoff. For each work session update the checklist, next step, outstanding decisions and append a row with evidence. Distinguish local, PR, merged, deployed and device-accepted states. Never infer approval from a passing test. Keep technical documentation in English and player-facing text in Brazilian Portuguese.
@@ -207,6 +209,7 @@ Measurements in projected CSS pixels from the native scene. All three fields exp
 | 42 · Grid active in Home with v5 | Owner authorized incremental v5. Guide checkpoint 39. Combined local candidate 3d6ca30 uses the #89 drawer, approved projection and v1–v4 restoration. | Complete browser and phone acceptance. Keep protected tests separate and avoid publishing the open interface PR. |
 | 43 · Desktop coverage and camera checks | Guide checkpoint 40. Local combined candidate dca2298, protected tests 723d7ad. | Complete the mobile suite, repeat the serial gates on one candidate and verify reach, rotation and music on a phone. |
 | 44 · Mobile coverage and audio under load | Guide checkpoint 41. Local combined candidate a3cb2e1, protected tests 6c1d8fe. | Profile music on physical hardware, review the serial CI budget, then validate the same candidate through both browser jobs. |
+| 45 · Reuse snapped previews during sub-cell motion | Guide checkpoint 42. Local combined candidate 6f0c0f9, protected tests 201b3f0. | Verify cross-cell audio on a phone, run the protected tests on main and the serial desktop and mobile jobs on the same candidate. |
 
 ## Surface grids and depth study
 
