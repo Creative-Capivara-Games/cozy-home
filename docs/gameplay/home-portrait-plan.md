@@ -2,11 +2,11 @@
 
 **Placement review** — The owner selected **20% perspective** and a **20 cm grid**. Use the [open floor, captures and audio diagnostic](https://github.com/Creative-Capivara-Games/cozy-home/tree/2eb6177f93d6f525edf97d9d28493ca4c0617d76/experiments/home/grid) at 2eb6177 on `study/surface-grids`. The prototype extends the visible floor independently of the live game and #89. The comparison controls are study-only. The runtime branch `feat/home-grid` (36d395d) integrates this model with #89. See [#90](https://github.com/Creative-Capivara-Games/cozy-home/pull/90) for the protected tests and [#91](https://github.com/Creative-Capivara-Games/cozy-home/pull/91) for combined validation only.
 
-**Status** — [#88](https://github.com/Creative-Capivara-Games/cozy-home/pull/88) landed at 7614324. The [live build](https://cozy-home-b3df0.web.app/build-info.json) matches 7614324 and passed all eight HTTPS checks. The new [Home controls](../../experiments/home/ui-review/README.md) are in [PR #89](https://github.com/Creative-Capivara-Games/cozy-home/pull/89) for [#41](https://github.com/Creative-Capivara-Games/cozy-home/issues/41). The [verified preview](https://cozy-home-b3df0--pr-89-hv8xz3j1.web.app/) was scheduled to expire on 2026-12-24 at 10:33 UTC and predates the grid.
+**Status** — [#90](https://github.com/Creative-Capivara-Games/cozy-home/pull/90) landed in [main](https://cozy-home-b3df0.web.app/build-info.json) at 87d1b37. The [grid preview](https://cozy-home-b3df0--pr-92-uqahxuyh.web.app/) for [#92](https://github.com/Creative-Capivara-Games/cozy-home/pull/92) at 837b846 is temporary. Its scheduled expiry is 2026-12-30 18:53:01 UTC. Production retains the previous interface and placement model.
 
 ## Resume here
 
-For #41 read [checkpoint 43](room-art-handoff.md#placement-checkpoint-43) and entry 46 first. Keep the current candidate and separate branches. The release baseline below is historical.
+For #41 read [checkpoint 44](room-art-handoff.md#placement-checkpoint-44) and entry 47 first. Use `feat/home-grid` for the implementation. The earlier release instructions below are historical.
 
 1. Check the latest progress entry below, `git status -sb`, GitHub main, [live build identity](https://cozy-home-b3df0.web.app/build-info.json) and #41. The planning workspace was at `2718cd4`, **behind the live game**. Do not implement on that old tree or transplant its cached exports. Read AGENTS.md, README.md, docs/IMPLEMENTATION_RUNBOOK.md, docs/V02_DIRECTION.md and tests/web/README.md at the target revision. Preserve local work.
 2. Use current main as the code baseline and [the latest documentation branch](https://github.com/Creative-Capivara-Games/cozy-home/tree/docs/room-release-86) for release evidence. See checkpoint 19 for release status and checkpoint 20 for the [control study](../../experiments/home/ui-review/README.md). The owner approved the mockup and authorized implementation in checkpoint 21. Resume from the latest [handoff checkpoint](room-art-handoff.md#checkpoints) for the new controls. Never commit a protected test overlay to the runtime branch.
@@ -125,6 +125,8 @@ Measurements in projected CSS pixels from the native scene. All three fields exp
 
 ## Delivery checklist
 
+- [x] Merge only #90 after approval, update the implementation baseline, validate #92 and verify the authorized three-day preview over HTTPS.
+
 - [x] Verify 35 desktop and 50 mobile cases and the release gate on each draft at the exact tested commit.
 - [x] Push separate runtime, protected, combined and handoff branches. Verify that the combined files match both source branches.
 - [x] Validate the protected tests on main and measure the drag and mute controls separately on the local combined build.
@@ -216,6 +218,7 @@ Measurements in projected CSS pixels from the native scene. All three fields exp
 | 44 · Mobile coverage and audio under load | Guide checkpoint 41. Local combined candidate a3cb2e1, protected tests 6c1d8fe. | Profile music on physical hardware, review the serial CI budget, then validate the same candidate through both browser jobs. |
 | 45 · Reuse snapped previews during sub-cell motion | Guide checkpoint 42. Local combined candidate 6f0c0f9, protected tests 201b3f0. | Investigate 1,142 missed blocks across cells and verify audio on a phone, run the protected tests on main and the serial desktop and mobile jobs on the same candidate. |
 | 46 · Independent and combined validation | [Guide 43](room-art-handoff.md#placement-checkpoint-43). Protected draft [#90](https://github.com/Creative-Capivara-Games/cozy-home/pull/90) at 201b3f0 and validation-only draft [#91](https://github.com/Creative-Capivara-Games/cozy-home/pull/91) at 6f0c0f9. Both CI runs passed all 85 applicable scenarios and the release gate. | Check audio continuity, mute response, foreground reach and cancellation on a physical phone using an authorized grid build. Keep #90 pending owner review and #91 for validation only. |
+| 47 · Authorized grid preview | [Guide 44](room-art-handoff.md#placement-checkpoint-44). Production 87d1b37 after [#90](https://github.com/Creative-Capivara-Games/cozy-home/pull/90). [#92](https://github.com/Creative-Capivara-Games/cozy-home/pull/92) preview 837b846. Both CI and HTTPS workflows passed. | Record physical phone results on the [preview](https://cozy-home-b3df0--pr-92-uqahxuyh.web.app/). No implementation merge authorized. |
 
 ## Surface grids and depth study
 

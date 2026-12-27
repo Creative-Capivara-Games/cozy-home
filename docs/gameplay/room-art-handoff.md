@@ -2,16 +2,16 @@
 
 ## Handoff index
 
-Resume [#41](https://github.com/Creative-Capivara-Games/cozy-home/issues/41) at [checkpoint 43](#placement-checkpoint-43). The combined candidate is `validation/home-grid` at 6f0c0f9. Keep both drafts open. Never merge the combined validation branch.
+Resume [#41](https://github.com/Creative-Capivara-Games/cozy-home/issues/41) at [checkpoint 44](#placement-checkpoint-44). Use the [three-day grid preview](https://cozy-home-b3df0--pr-92-uqahxuyh.web.app/) from [#92](https://github.com/Creative-Capivara-Games/cozy-home/pull/92) and the [phone checklist](#physical-phone-review). Firebase listed expiry at 2026-12-30 18:53:01 UTC. Verify the build identity first. The implementation is open for review. No approval to merge.
 
-- [Resume prompt](../../RETOMADA.md) · [Plan entry 46](home-portrait-plan.md#progress-log) · [Grid and v5 decision](home-portrait-plan.md#surface-grid-in-home--v5-decision)
+- [Resume prompt](../../RETOMADA.md) · [Plan entry 47](home-portrait-plan.md#progress-log) · [Grid and v5 decision](home-portrait-plan.md#surface-grid-in-home--v5-decision)
 - [Owner direction](#owner-direction) · [Constraints](#constraints-and-decisions) · [Room reproduction](#reproduce-the-room)
 - [Browser evidence](#browser-evidence) · [Integrated validation](#integrated-validation) · [Physical phone review](#physical-phone-review)
 - [Checkpoint history](#checkpoints) · [Local audio diagnostic](home-audio/README.md)
 
 **Placement review** — The owner selected **20% perspective** and a **20 cm grid**. Use the [open floor, captures and audio diagnostic](https://github.com/Creative-Capivara-Games/cozy-home/tree/2eb6177f93d6f525edf97d9d28493ca4c0617d76/experiments/home/grid) at 2eb6177 on `study/surface-grids`. The prototype extends the visible floor independently of the live game and #89. The comparison controls are study-only. The runtime branch `feat/home-grid` (36d395d) integrates this model with #89. See [#90](https://github.com/Creative-Capivara-Games/cozy-home/pull/90) for the protected tests and [#91](https://github.com/Creative-Capivara-Games/cozy-home/pull/91) for combined validation only.
 
-**Release baseline on [main](https://github.com/Creative-Capivara-Games/cozy-home/tree/main).** The approved room landed at cc8f179. The protected tests for its new interface landed at 7614324. The interface baseline is [PR #89](https://github.com/Creative-Capivara-Games/cozy-home/pull/89) on `feat/home-controls-review`. See [the Web captures and original study](../../experiments/home/ui-review/README.md) on design/home-ui. The [#89 preview](https://cozy-home-b3df0--pr-89-hv8xz3j1.web.app/) passed its original HTTPS validation. Its scheduled expiry has passed. It does not include the grid. The owner authorized a public preview only. Keep #89 open for feedback. Read the latest checkpoint and [the plan](home-portrait-plan.md). Leave the old room branches and overlays retired. Preserve the approved composition, the 240 × 180 placement area, the movable shelf and cabinet, and save compatibility from v1 through v4.
+**Release baseline.** [Production](https://cozy-home-b3df0.web.app/build-info.json) is at 87d1b37 after the owner approved only the protected tests in [#90](https://github.com/Creative-Capivara-Games/cozy-home/pull/90). The grid and the [#89](https://github.com/Creative-Capivara-Games/cozy-home/pull/89) interface are together in [#92](https://github.com/Creative-Capivara-Games/cozy-home/pull/92). Keep [#91](https://github.com/Creative-Capivara-Games/cozy-home/pull/91) for historical validation only. Do not merge it. Preserve the 240 × 180 normalized coordinate mapping for legacy placements.
 
 ## Owner direction
 
@@ -75,7 +75,7 @@ git diff --exit-code HEAD -- tests
 
 ## Physical phone review
 
-**Integrated grid candidate.** The #89 channel only demonstrated the earlier interface. Use a disposable profile and a verified grid build for the checks below. Never open a personal v5 save in a v4-only client. Record the build identifier, phone, operating system, browser and display mode. No grid channel has been published.
+**Integrated grid candidate.** Open [the #92 build](https://cozy-home-b3df0--pr-92-uqahxuyh.web.app/) and check [its identity](https://cozy-home-b3df0--pr-92-uqahxuyh.web.app/build-info.json) for commit 837b846, PR 92 and run 52154132877. The #89 channel only demonstrated the earlier interface. Use a disposable profile and a verified grid build for the checks below. Never open a personal v5 save in a v4-only client. Record the build identifier, phone, operating system, browser and display mode. No grid channel has been published.
 
 | Check | Expected result | Observation |
 | --- | --- | --- |
@@ -282,3 +282,23 @@ For any failure, record the step, expected and observed behavior, screenshot and
     The [audio diagnostic](home-audio/README.md#checkpoint-43) used the local export in checkpoint 42. The fresh worker completed 60 and 120 moves across cells without a missed block at normal speed. At 8× simulated renderer slowdown the within-cell control lost zero blocks and needed one WebGL clear. Two sweeps between cells lost 467 and 581 blocks. The isolated 300 ms experiment still lost 729 blocks at 8×. It also increased the measured mute response from 192 to 372 ms. Leave the game at 150 ms. These runs do not establish continuity on a physical phone.
 
     Check audio continuity, mute response, foreground reach and cancellation on a physical phone using an authorized grid build. Keep #90 pending owner review and #91 for validation only. No merge, preview or production deployment of the grid.
+
+<a id="placement-checkpoint-44"></a>
+
+44. **Protected tests released and grid preview verified.** The owner explicitly approved merging only [#90](https://github.com/Creative-Capivara-Games/cozy-home/pull/90) with its automatic main deployment, then a three-day public preview of the implementation after validation. The test-only squash at 87d1b37 has the exact tree of 201b3f0. The implementation branch `feat/home-grid` incorporated that baseline. Its tree at 837b846 matches the successful combined validation commit 6f0c0f9. The 25 changed files against main exclude tests and delivery tooling. The #89 branch is unchanged.
+
+    A clean archive of 837b846 passed 1,382 native checks and four artifact tests. Two desktop and three mobile checks exercised snapping, rejection, occupied shelf movement, persistence and front-row reach. Local run 5, attempt 1 passed artifact verification before and after the browser checks. Opening #92 as a draft started CI 52154106498. The authorized transition to ready for review superseded that run and triggered a new full CI cycle.
+
+    **Main at `87d1b37`.** CI [52153851352](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/52153851352), attempt 1, passed 1,160 native checks. Desktop recorded 35 passed (3.1m) with 15 mobile-only skips. Mobile recorded 50 passed (5.0m). The release gate and Firebase Hosting [52155086698](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/52155086698) passed. Public HTTPS checks recorded 8 passed (56.1s). [Build identity](https://cozy-home-b3df0.web.app/build-info.json).
+
+    - File manifest SHA-256 `27fc9e3c384194da935763c9b7dae68d84d60895c57d20be65a453cfe27ceb7c`
+    - [Hosting archive](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/52153851352/artifacts/17994101447) SHA-256 `91071d2ffa7d441fccb47d31b2f7c28c50a55ff1edb869e5ec4ac78bdaf037f1`
+    - Content SHA-256 `9e42c127b879a7d85f0d7a4d802f473224e206166129ff9246c2eddf4680ea52`
+
+    **Grid preview at `837b846`.** CI [52154132877](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/52154132877), attempt 1, passed 1,382 native checks. Desktop recorded 35 passed (3.0m) with 15 mobile-only skips. Mobile recorded 50 passed (4.7m). The release gate and Firebase Hosting [52155416000](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/52155416000) passed. Public HTTPS checks recorded 8 passed (1.1m). [Build identity](https://cozy-home-b3df0--pr-92-uqahxuyh.web.app/build-info.json).
+
+    - File manifest SHA-256 `ef272193656d9c41689051f436e97066cebb5e670246bf410d53884500e8eddc`
+    - [Hosting archive](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/52154132877/artifacts/17994685266) SHA-256 `418369b73dffb01730bd4a2af467a7ef82c8a30827cf6210860a068aa7b76ef7`
+    - Content SHA-256 `f6f6ce92ac387dbe73be0deca08c76b700ae835a6e218f87ff9021d476c2fdfd`
+
+    Next, check the [#92 preview](https://cozy-home-b3df0--pr-92-uqahxuyh.web.app/) on a physical phone before the Firebase expiry at 2026-12-30 18:53:01 UTC. Compare idle and cross-cell audio, repeated mute and resume, rotation cancellation, front-row reach and persistence. Record the device and results. Automated checks do not establish physical acceptance. Keep the 150 ms stream setting. No merge of the interface or grid and no renewed publication without explicit approval.
