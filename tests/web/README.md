@@ -19,6 +19,14 @@ The approved dock is identified by the exact Godot directory entry `assets/ui/ho
 * The tray also displays placed items. Check the stored plus badge, the projection of each thumbnail, the item in the room and the corresponding save. A room landmark must never resolve to a thumbnail.
 * Preserve both covered-anchor rejection under the zoom controls and placement at that same point in overview. Use Pronto to close the tray while retaining zoom for the lower-floor test.
 
+## Home surface grid and v5 saves
+
+The grid scenarios check for `scripts/domain/surface_grid.gd` in the checkout and in the actual Web pack. A pack containing the grid also needs `scenes/home/grid_backdrop.gd`. When testing a protected-only branch, the normalized placement and camera assertions remain active.
+
+The placement canvas fits 240 × 254. The legacy surface still maps normalized floor coordinates from y=127 to 180. Compare the anchors on screen using the front contact row and the room camera transform. The expanded grid reaches y=247.4. Reserve the drawer height before fitting the camera, including when the drawer is closed. An action in the tray must never satisfy a rendered assertion about a room object.
+
+On the first valid grid move the save adopts schema 5. Check the previous slot unchanged, the incremented revision and the moved ID in `grid`. Each record has `surface_id`, `column` and `row` in 10 cm units. Floor and wall indices must be even. Unmoved normalized records retain their coordinates. Check the rendered position after reload, cancellation and orientation changes, both foreground corners, shelf and cabinet transfers, and a child's position after moving its support. The native suite also tests conflicting revisions and undo across the first migration.
+
 ## Placeholder dependencies for CH-06
 
 `gameplay-mechanics.spec.mjs` uses exact RGB samples to locate canvas geometry. It does not compare whole-screen screenshots. Keep these probes in sync with the visible art when replacing the placeholders. Screenshots use CSS-pixel coordinates and are decoded and scanned in the Node test worker with the PNG decoder bundled by the pinned Playwright version. Room and sofa bounds come from the same screenshot. Each required color must match more than 20 exact pixels. The five-second visual convergence budget governs additional observations, while an in-flight observation is governed by the scenario deadline. When upgrading Playwright, verify the bundled decoder import and rerun the canvas mechanics scenarios.

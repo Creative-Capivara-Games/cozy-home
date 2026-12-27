@@ -203,11 +203,43 @@ func set_color(target: StringName, color_id: StringName) -> Error:
 	return await _commit_mutation(next)
 
 
+## Only the explicitly moved item changes coordinate systems. In particular,
+## a child keeps its local offset when its owner moves onto the grid.
+func place_grid(item_id: StringName, surface_id: StringName, cell: Vector2i) -> Error:
+	if _busy:
+		return ERR_BUSY
+	if _state == null:
+		return ERR_UNCONFIGURED
+	var data := _state.encode()
+	if not data.owned_item_ids.has(item_id):
+		var fixture := _catalog.room.movable_fixture(item_id)
+		if fixture == null or not fixture.starts_stored:
+			return ERR_INVALID_PARAMETER
+		data.owned_item_ids.append(item_id)
+	var grid: Dictionary = data.get("grid", {})
+	var destination := {"surface_id": surface_id, "column": cell.x, "row": cell.y}
+	var prior: Dictionary = grid.get(item_id, {})
+	if (not prior.is_empty() and prior.surface_id == surface_id
+			and int(prior.column) == cell.x and int(prior.row) == cell.y):
+		return OK
+	var furniture: Dictionary = data.get("furniture", {})
+	furniture.erase(item_id)
+	data.placements = data.placements.filter(func(entry: Dictionary) -> bool:
+		return entry.item_id != item_id)
+	grid[item_id] = destination
+	data.grid = grid
+	data.schema_version = SaveState.SCHEMA_VERSION
+	# Decode validates the complete layout again, independent of the UI.
+	return await _commit_furniture(data, furniture)
+
+
 func place_item(item_id: StringName, surface_id: StringName, coordinates: Vector2) -> Error:
 	if _busy:
 		return ERR_BUSY
 	if _state == null:
 		return ERR_UNCONFIGURED
+	if _state.version >= SaveState.SCHEMA_VERSION:
+		return ERR_INVALID_PARAMETER
 	if _catalog.room.movable_fixture(item_id) != null:
 		return await _move_fixture(item_id, surface_id, coordinates)
 	var next := _with_decoration(item_id, surface_id, coordinates)
@@ -217,7 +249,7 @@ func place_item(item_id: StringName, surface_id: StringName, coordinates: Vector
 
 
 func can_place_decoration(id: StringName, surface_id: StringName, coords: Vector2) -> bool:
-	return _state != null and _with_decoration(id, surface_id, coords) != null
+	return _state != null and _state.version < SaveState.SCHEMA_VERSION and _with_decoration(id, surface_id, coords) != null
 
 
 func _with_decoration(item_id: StringName, surface_id: StringName, coordinates: Vector2) -> SaveState:
@@ -270,7 +302,7 @@ func _move_fixture(id: StringName, mount_id: StringName, coords: Vector2) -> Err
 
 
 func _commit_furniture(data: Dictionary, furniture: Dictionary) -> Error:
-	data.schema_version = SaveState.SCHEMA_VERSION
+	data.schema_version = maxi(data.schema_version, SaveState.FURNITURE_VERSION)
 	data.furniture = furniture
 	data.revision += 1
 	var next := SaveState.decode(data, _catalog)
@@ -293,7 +325,9 @@ func undo_furniture() -> Error:
 		return ERR_BUSY
 	var data := _undo_to.encode()
 	data.revision = _state.revision + 1
-	data.schema_version = SaveState.SCHEMA_VERSION
+	data.schema_version = _state.version
+	if _state.version == SaveState.SCHEMA_VERSION:
+		data.grid = _undo_to.grid.duplicate(true)
 	data.furniture = _undo_to.furniture.duplicate(true)
 	var next := SaveState.decode(data, _catalog)
 	if next == null:
@@ -309,7 +343,7 @@ func return_item(item_id: StringName, include_contents := false) -> Error:
 	var fixture := _catalog.room.movable_fixture(item_id)
 	if fixture != null:
 		if (not _state.owned_item_ids.has(item_id)
-				or (fixture.starts_stored and not _state.furniture.has(item_id))
+				or (fixture.starts_stored and not _state.furniture.has(item_id) and not _state.grid.has(item_id))
 				or _state.furniture.get(item_id, {}).get("stored", false)):
 			return ERR_INVALID_PARAMETER
 		var saved := _state.encode()
@@ -318,6 +352,13 @@ func return_item(item_id: StringName, include_contents := false) -> Error:
 			return entry.surface_id != fixture.display_surface_id)
 		if not include_contents and retained.size() != saved.placements.size():
 			return ERR_INVALID_PARAMETER
+		var grid: Dictionary = saved.get("grid", {})
+		grid.erase(item_id)
+		for child: StringName in grid.keys():
+			if grid[child].surface_id == fixture.display_surface_id:
+				if not include_contents:
+					return ERR_INVALID_PARAMETER
+				grid.erase(child)
 		saved.placements = retained
 		furniture[item_id] = {"stored": true}
 		return await _commit_furniture(saved, furniture)
@@ -328,9 +369,12 @@ func return_item(item_id: StringName, include_contents := false) -> Error:
 	var data := _state.encode()
 	var placements: Array = data["placements"]
 	var index := placements.find_custom(func(entry: Dictionary) -> bool: return entry["item_id"] == item_id)
-	if index == -1:
+	if index != -1:
+		placements.remove_at(index)
+	elif not data.get("grid", {}).erase(item_id):
 		return ERR_DOES_NOT_EXIST
-	placements.remove_at(index)
+	if _state.version == SaveState.SCHEMA_VERSION:
+		return await _commit_furniture(data, data.furniture)
 	data["revision"] += 1
 	var next := SaveState.decode(data, _catalog)
 	if next == null:

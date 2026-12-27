@@ -178,8 +178,8 @@
         273
       ],
       "density": 4,
-      "sha256": "de592dce98ca6bd43f9523bf1d4fcf989a2b360bcede75197f79d8aad055418c",
-      "status": "approved",
+      "sha256": "612af3194d4ee215a2342c4a27a462a235ab5955f996a4292de9a017435c9750",
+      "status": "draft",
       "source": "art/room/portrait.svg"
     },
     {
@@ -249,7 +249,7 @@
         180
       ],
       "density": 3,
-      "sha256": "54c0b61fd0e964fbf010def9b67673d18ef68b116c446ee432799b9556074f48",
+      "sha256": "f4e6e7dc50a293157d75aea572ed3ee36f2260e50a9606d27e0892f1fcd74a0c",
       "status": "draft",
       "source": "art/room/portrait.svg"
     },
@@ -457,7 +457,7 @@
   ],
   "roomMaster": {
     "file": "art/room/portrait.svg",
-    "sha256": "13d79423c06a8fab0f2a1370171f151aaa17483d081cdfb420ba8c7f59005dd3",
+    "sha256": "d38ac4d2f60f87327cf6b3d3031471ca3d1dd99908150432922ed0bf97c8b61e",
     "logical": [
       240,
       620
@@ -467,12 +467,12 @@
       -220
     ],
     "density": 4,
-    "status": "approved",
-    "recipe": "Use the single furnished master at 38 units/m. Vanishing point (120,80), daylight from the left, floral enamel pendant and woven rug. Export registered groups with node art/room/derive.mjs --write. Preserve the empty runtime architecture. Extract ceiling and floor fills as editable RoomDefinition colors. Composite transparent detail sheets over the solid rectangles. Contact shadows follow the floor supports.",
+    "status": "draft",
+    "recipe": "Use the single furnished master at 38 units/m. Vanishing point (120,80), daylight from the left, floral enamel pendant and uninterrupted boards through the foreground. Keep rugs separate as future decoration. Export registered groups with node art/room/derive.mjs --write. Preserve the empty runtime architecture. Extract ceiling and floor fills as editable RoomDefinition colors. Composite transparent detail sheets over the solid rectangles. Contact shadows follow the floor supports.",
     "visualApproval": {
       "runtime": "9879f94f90d288e0a68f1d1e8a7887a72d4f21ad",
       "evidence": "docs/gameplay/room-art-handoff.md",
-      "scope": "Owner approval of the furnished portrait composition and its four in-game architecture layers. Separate menu and item reviews remain open."
+      "scope": "Prior composition with rug only. Owner requested the open floor after playing 97bdf05. Revised floor, master and menu await visual review."
     }
   }
 }

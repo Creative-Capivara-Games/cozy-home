@@ -184,7 +184,7 @@ func _check_support_save(tree: SceneTree, session: Variant, directory: String, r
 	_check(await session.place_item(&"fixed_shelf", &"wall", wall.coordinates_at(Vector2(184, 62))) == OK
 			and await session.place_item(&"fixed_shelf", &"wall", wall.coordinates_at(Vector2(35, 65))) == ERR_INVALID_PARAMETER
 			and _slots(directory) == [raw, raw], "no-op and invalid shelf moves cannot upgrade saves")
-	var home: Variant = HOME.instantiate()
+	var home: Variant = _normalized_home()
 	var host := _attach(tree, home, Vector2(390, 844))
 	home.present(CATALOG, session)
 	await _frames(tree)
@@ -296,7 +296,7 @@ func _check_cabinet(tree: SceneTree) -> void:
 	_write_slot(directory, SaveRepository.BACKUP, raw)
 	var session: Variant = GameSession.new(CATALOG, SaveRepository.new(CATALOG, directory))
 	_check(await session.continue_game() == OK, "load v3 before introducing a cabinet")
-	var home: Variant = HOME.instantiate()
+	var home: Variant = _normalized_home()
 	var host := _attach(tree, home, Vector2(390, 844))
 	home.present(CATALOG, session)
 	await _frames(tree)
@@ -499,11 +499,19 @@ func _check_legacy(tree: SceneTree) -> void:
 		_click(home, room.canvas_point(target))
 		await _frames(tree)
 		var repaired := session.snapshot()
-		_check(repaired.schema_version == preload("res://tests/narrative_fixture.gd").schema_version()
-				and repaired.revision == returned.revision + 1
-				and repaired.placements.size() == 2 and repaired.placements.back().item_id == &"sofa"
-				and floor.anchor_at(Vector2(repaired.placements.back().x, repaired.placements.back().y)).distance_to(target) < 0.01,
-				"explicit reposition replaces one invalid record with legal normalized geometry")
+		if ResourceLoader.exists("res://scripts/domain/surface_grid.gd"):
+			var destination: Dictionary = room.grid.target(&"sofa", target)
+			_check(repaired.schema_version == 5 and repaired.revision == returned.revision + 1
+					and repaired.placements == returned.placements.slice(1)
+					and repaired.grid.sofa.surface_id == &"floor"
+					and Vector2i(repaired.grid.sofa.column, repaired.grid.sofa.row) == destination.at.cell,
+					"explicit reposition replaces only the invalid record with a legal grid destination")
+		else:
+			_check(repaired.schema_version == preload("res://tests/narrative_fixture.gd").schema_version()
+					and repaired.revision == returned.revision + 1
+					and repaired.placements.size() == 2 and repaired.placements.back().item_id == &"sofa"
+					and floor.anchor_at(Vector2(repaired.placements.back().x, repaired.placements.back().y)).distance_to(target) < 0.01,
+					"explicit reposition replaces one invalid record with legal normalized geometry")
 		var latest := _slots(directory)
 		var loaded := GameSession.new(CATALOG, SaveRepository.new(CATALOG, directory))
 		_check(await loaded.continue_game() == OK and _wire(loaded.snapshot()) == _wire(repaired) and _slots(directory) == latest,
@@ -541,7 +549,7 @@ func _check_camera_and_access(tree: SceneTree) -> void:
 	await session.start_new_game()
 	await session.complete_activity(&"davi_show_poster")
 	await session.complete_activity(&"nataliana_lake_creature")
-	var home := HOME.instantiate()
+	var home := _normalized_home()
 	var host := _attach(tree, home, Vector2(390, 844))
 	home.present(CATALOG, session)
 	await _frames(tree)
@@ -775,6 +783,15 @@ func _coverage(home: Control, room: Variant) -> Array:
 					count += 1
 		landmarks[id] = "%d/9" % count
 	return [visible, total, landmarks]
+
+
+# Keep the normalized v1-v4 input and camera contract executable. The live
+# scene's default grid, gestures and grouped saves are exercised in home_grid.gd.
+func _normalized_home() -> Control:
+	var home := HOME.instantiate() as Control
+	if ResourceLoader.exists("res://scripts/domain/surface_grid.gd"):
+		home.get_node("%Room").set("uses_surface_grid", false)
+	return home
 
 
 func _attach(tree: SceneTree, home: Control, extent: Vector2) -> Control:
