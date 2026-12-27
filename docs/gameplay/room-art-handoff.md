@@ -2,14 +2,15 @@
 
 ## Handoff index
 
-Resume [#41](https://github.com/Creative-Capivara-Games/cozy-home/issues/41) at [checkpoint 44](#placement-checkpoint-44). Use the [three-day grid preview](https://cozy-home-b3df0--pr-92-uqahxuyh.web.app/) from [#92](https://github.com/Creative-Capivara-Games/cozy-home/pull/92) and the [phone checklist](#physical-phone-review). Firebase listed expiry at 2026-12-30 18:53:01 UTC. Verify the build identity first. The implementation is open for review. No approval to merge.
+Resume [#41](https://github.com/Creative-Capivara-Games/cozy-home/issues/41) at [checkpoint 45](#placement-checkpoint-45). The owner approved the [next decoration batch and five sketches](home-decoration/README.md). Start with per-piece actions and color. The prototype is a design reference. The implementation and physical review are pending.
 
-- [Resume prompt](../../RETOMADA.md) · [Plan entry 47](home-portrait-plan.md#progress-log) · [Grid and v5 decision](home-portrait-plan.md#surface-grid-in-home--v5-decision)
+- [Resume prompt](../../RETOMADA.md) · [Plan entry 48](home-portrait-plan.md#progress-log) · [Offline prototype](home-decoration/prototype.html)
+- [Release evidence at checkpoint 44](#placement-checkpoint-44) · [Grid and v5 decision](home-portrait-plan.md#surface-grid-in-home--v5-decision)
 - [Owner direction](#owner-direction) · [Constraints](#constraints-and-decisions) · [Room reproduction](#reproduce-the-room)
 - [Browser evidence](#browser-evidence) · [Integrated validation](#integrated-validation) · [Physical phone review](#physical-phone-review)
 - [Checkpoint history](#checkpoints) · [Local audio diagnostic](home-audio/README.md)
 
-**Placement review** — The owner selected **20% perspective** and a **20 cm grid**. Use the [open floor, captures and audio diagnostic](https://github.com/Creative-Capivara-Games/cozy-home/tree/2eb6177f93d6f525edf97d9d28493ca4c0617d76/experiments/home/grid) at 2eb6177 on `study/surface-grids`. The prototype extends the visible floor independently of the live game and #89. The comparison controls are study-only. The runtime branch `feat/home-grid` (36d395d) integrates this model with #89. See [#90](https://github.com/Creative-Capivara-Games/cozy-home/pull/90) for the protected tests and [#91](https://github.com/Creative-Capivara-Games/cozy-home/pull/91) for combined validation only.
+**Placement review** — The owner selected **20% perspective** and a **20 cm grid**. Use the [open floor, captures and audio diagnostic](https://github.com/Creative-Capivara-Games/cozy-home/tree/2eb6177f93d6f525edf97d9d28493ca4c0617d76/experiments/home/grid) at 2eb6177 on `study/surface-grids`. The prototype extends the visible floor independently of the live game and #89. The comparison controls are study-only. The runtime branch `feat/home-grid` (837b846) integrates this model with #89. See [#90](https://github.com/Creative-Capivara-Games/cozy-home/pull/90) for the protected tests and [#91](https://github.com/Creative-Capivara-Games/cozy-home/pull/91) for combined validation only.
 
 **Release baseline.** [Production](https://cozy-home-b3df0.web.app/build-info.json) is at 87d1b37 after the owner approved only the protected tests in [#90](https://github.com/Creative-Capivara-Games/cozy-home/pull/90). The grid and the [#89](https://github.com/Creative-Capivara-Games/cozy-home/pull/89) interface are together in [#92](https://github.com/Creative-Capivara-Games/cozy-home/pull/92). Keep [#91](https://github.com/Creative-Capivara-Games/cozy-home/pull/91) for historical validation only. Do not merge it. Preserve the 240 × 180 normalized coordinate mapping for legacy placements.
 
@@ -302,3 +303,14 @@ For any failure, record the step, expected and observed behavior, screenshot and
     - Content SHA-256 `f6f6ce92ac387dbe73be0deca08c76b700ae835a6e218f87ff9021d476c2fdfd`
 
     Next, check the [#92 preview](https://cozy-home-b3df0--pr-92-uqahxuyh.web.app/) on a physical phone before the Firebase expiry at 2026-12-30 18:53:01 UTC. Compare idle and cross-cell audio, repeated mute and resume, rotation cancellation, front-row reach and persistence. Record the device and results. Automated checks do not establish physical acceptance. Keep the 150 ms stream setting. No merge of the interface or grid and no renewed publication without explicit approval.
+
+<a id="placement-checkpoint-45"></a>
+
+45. **Owner-approved next batch · individual decoration.** The owner approved the [plan, sketches and offline prototype](home-decoration/README.md) after reviewing the furnished room in #92. This records product direction. The runtime baseline remains `feat/home-grid` at 837b846.
+
+    1. Replace the global **Cores** tab with a short tap on an object. Outline it and show **Guardar** and **Personalizar** as applicable. Preserve direct dragging. Start with sofa and wall. Preview only the selected region, commit on **Aplicar** and discard on cancellation.
+    2. Add independent finishes for cabinet doors, pot, lamp shade and shelf board. Preserve each finish after storage, replacement and reload. Review schema or compatibility changes separately.
+    3. Show only stored pieces in the tray. Collapse it when empty. Preserve direct access to obscured objects and confirm group storage for occupied supports. Undo the group together.
+    4. Test subtle 14 × 80 cm boards against the 1.79 m sofa at all depths. Preserve the approved projection, placement grid, light and usable bounds.
+
+    The study passed local Chromium interaction checks at two phone sizes and desktop. Game implementation, real-device testing and final art review remain open. Use the [phone checklist](#physical-phone-review) and [checkpoint 44](#placement-checkpoint-44) for the exact preview identity and expiry. #92 can publish automatically on updates. Keep future work isolated from that publishing path until separately authorized. No merge or renewed publication was approved.

@@ -1,15 +1,15 @@
 # Vila do Ipê · Portrait living room plan and progress
 
-**Placement review** — The owner selected **20% perspective** and a **20 cm grid**. Use the [open floor, captures and audio diagnostic](https://github.com/Creative-Capivara-Games/cozy-home/tree/2eb6177f93d6f525edf97d9d28493ca4c0617d76/experiments/home/grid) at 2eb6177 on `study/surface-grids`. The prototype extends the visible floor independently of the live game and #89. The comparison controls are study-only. The runtime branch `feat/home-grid` (36d395d) integrates this model with #89. See [#90](https://github.com/Creative-Capivara-Games/cozy-home/pull/90) for the protected tests and [#91](https://github.com/Creative-Capivara-Games/cozy-home/pull/91) for combined validation only.
+**Placement review** — The owner selected **20% perspective** and a **20 cm grid**. Use the [open floor, captures and audio diagnostic](https://github.com/Creative-Capivara-Games/cozy-home/tree/2eb6177f93d6f525edf97d9d28493ca4c0617d76/experiments/home/grid) at 2eb6177 on `study/surface-grids`. The prototype extends the visible floor independently of the live game and #89. The comparison controls are study-only. The runtime branch `feat/home-grid` (837b846) integrates this model with #89. See [#90](https://github.com/Creative-Capivara-Games/cozy-home/pull/90) for the protected tests and [#91](https://github.com/Creative-Capivara-Games/cozy-home/pull/91) for combined validation only.
 
 **Status** — [#90](https://github.com/Creative-Capivara-Games/cozy-home/pull/90) landed in [main](https://cozy-home-b3df0.web.app/build-info.json) at 87d1b37. The [grid preview](https://cozy-home-b3df0--pr-92-uqahxuyh.web.app/) for [#92](https://github.com/Creative-Capivara-Games/cozy-home/pull/92) at 837b846 is temporary. Its scheduled expiry is 2026-12-30 18:53:01 UTC. Production retains the previous interface and placement model.
 
 ## Resume here
 
-For #41 read [checkpoint 44](room-art-handoff.md#placement-checkpoint-44) and entry 47 first. Use `feat/home-grid` for the implementation. The earlier release instructions below are historical.
+For #41 read [checkpoint 45](room-art-handoff.md#placement-checkpoint-45), entry 48 and the [approved decoration batch](home-decoration/README.md) first. The global color tab and placed-item tray described in older studies are superseded.
 
-1. Check the latest progress entry below, `git status -sb`, GitHub main, [live build identity](https://cozy-home-b3df0.web.app/build-info.json) and #41. The planning workspace was at `2718cd4`, **behind the live game**. Do not implement on that old tree or transplant its cached exports. Read AGENTS.md, README.md, docs/IMPLEMENTATION_RUNBOOK.md, docs/V02_DIRECTION.md and tests/web/README.md at the target revision. Preserve local work.
-2. Use current main as the code baseline and [the latest documentation branch](https://github.com/Creative-Capivara-Games/cozy-home/tree/docs/room-release-86) for release evidence. See checkpoint 19 for release status and checkpoint 20 for the [control study](../../experiments/home/ui-review/README.md). The owner approved the mockup and authorized implementation in checkpoint 21. Resume from the latest [handoff checkpoint](room-art-handoff.md#checkpoints) for the new controls. Never commit a protected test overlay to the runtime branch.
+1. Check `git status -sb`, #41, main, #92 and [live build identity](https://cozy-home-b3df0.web.app/build-info.json). Preserve local work. Read AGENTS.md, README.md, docs/IMPLEMENTATION_RUNBOOK.md, docs/V02_DIRECTION.md and tests/web/README.md at the target revision.
+2. Use #92 at `837b846` as the implementation reference. Keep new work separate from the ready-for-review branch to avoid automatic publication. Keep protected test changes separate. See [checkpoint 44](room-art-handoff.md#placement-checkpoint-44) for CI, preview expiry and the outstanding physical review.
 3. Keep this file as the handoff. For each work session update the checklist, next step, outstanding decisions and append a row with evidence. Distinguish local, PR, merged, deployed and device-accepted states. Never infer approval from a passing test. Keep technical documentation in English and player-facing text in Brazilian Portuguese.
 4. Preserve the approved room, support furniture, 240 × 180 placement bounds and v1–v4 saves. Do not create worktrees, merge changes or republish without explicit owner authorization.
 
@@ -58,10 +58,10 @@ The inventory requirement also covers existing movable furniture. Keep the sofa 
 
 ### Approved interaction direction · offline study moveis.html
 
-- Select an available or placed item in inventory. Indicate its status and compatible destinations. In the game support direct selection, tap placement and dragging with equivalent mouse behavior. Keep the support selectable when an ornament covers it.
+- Under [entry 48](home-decoration/README.md), select stored items in the tray and placed items in the room. Show compatible destinations during placement. In the game support direct selection, tap placement and dragging with equivalent mouse behavior. Keep the support selectable when an ornament covers it.
 - Decorations follow their support with the same relative offsets. Moving one decoration separately can transfer it between compatible supports. Initially limit nesting to a single layer of objects on furniture.
 - Check the entire group before committing a move. Include support footprint, edges, clearance, neighboring items and protected features. Reject an invalid move with a reason and preserve the prior layout. Guide the player toward available positions without relying on color alone.
-- Proposed storage rule for a loaded piece — list the affected objects and request confirmation before returning all to inventory. Cancel leaves everything intact. Undo in the study illustrates recoverability. Keep both operations atomic and prevent undo from rolling back unrelated rewards or edits.
+- Approved storage rule for a loaded piece — list the affected objects and request confirmation before returning all to inventory. Cancel leaves everything intact. Undo in the study illustrates recoverability. Keep both operations atomic and prevent undo from rolling back unrelated rewards or edits.
 - The standalone study uses a simplified room crop, schematic cabinet and broad target bands. It supports tap placement, group movement, transfer, storage and undo in memory. It does not model Godot input, precise collision geometry, acquisition, actual saves or final art.
 
 ### Engineering handoff · historical baseline and design rationale
@@ -124,6 +124,12 @@ Use the project Godot version after import. Open `experiments/home/portrait_stud
 Measurements in projected CSS pixels from the native scene. All three fields exposed 150/150 sample points at fit with the tray open, tray closed, overview and paint. At 1.35× the centered view exposed 17/25 sofa, 21/25 lamp, 21/25 floor plant and 25/25 for each of shelf plant, cabinet plant and cabinet miniature. Shelf visibility was 9/9. Window visibility fell from 9/9 to 6/9. Keep close framing optional and retain one-action overview. Review edge reach on a phone before promoting a camera change.
 
 ## Delivery checklist
+
+- [x] Record owner approval of [per-piece decoration, filtered tray and floor scale](home-decoration/README.md) with the five boards and offline prototype.
+- [ ] Implement tap selection without interrupting drags, then individual color preview, apply, cancel and original finish. Start with sofa and wall.
+- [ ] Review four new paint regions, compatibility and color retention through storage, replacement and reload.
+- [ ] Show only stored items. Verify empty tray, obscured targets, group confirmation, undo and write failure.
+- [ ] Test 14 × 80 cm floorboards at three depths without changing projection or snapping. Review on a real phone.
 
 - [x] Merge only #90 after approval, update the implementation baseline, validate #92 and verify the authorized three-day preview over HTTPS.
 
@@ -219,6 +225,7 @@ Measurements in projected CSS pixels from the native scene. All three fields exp
 | 45 · Reuse snapped previews during sub-cell motion | Guide checkpoint 42. Local combined candidate 6f0c0f9, protected tests 201b3f0. | Investigate 1,142 missed blocks across cells and verify audio on a phone, run the protected tests on main and the serial desktop and mobile jobs on the same candidate. |
 | 46 · Independent and combined validation | [Guide 43](room-art-handoff.md#placement-checkpoint-43). Protected draft [#90](https://github.com/Creative-Capivara-Games/cozy-home/pull/90) at 201b3f0 and validation-only draft [#91](https://github.com/Creative-Capivara-Games/cozy-home/pull/91) at 6f0c0f9. Both CI runs passed all 85 applicable scenarios and the release gate. | Check audio continuity, mute response, foreground reach and cancellation on a physical phone using an authorized grid build. Keep #90 pending owner review and #91 for validation only. |
 | 47 · Authorized grid preview | [Guide 44](room-art-handoff.md#placement-checkpoint-44). Production 87d1b37 after [#90](https://github.com/Creative-Capivara-Games/cozy-home/pull/90). [#92](https://github.com/Creative-Capivara-Games/cozy-home/pull/92) preview 837b846. Both CI and HTTPS workflows passed. | Record physical phone results on the [preview](https://cozy-home-b3df0--pr-92-uqahxuyh.web.app/). No implementation merge authorized. |
+| 48 · Approved decoration plan | [Guide 45](room-art-handoff.md#placement-checkpoint-45) · [Five boards and offline prototype](home-decoration/README.md). Owner approved the design. Local mockup interactions passed at 320 × 568, 390 × 844 and desktop. | Begin with contextual actions and per-piece color, then filter the tray and refine floor scale. Game validation, device review and final art remain open. No new release. |
 
 ## Surface grids and depth study
 
@@ -236,7 +243,7 @@ Measurements in projected CSS pixels from the native scene. All three fields exp
 
 
 - Distinguish physical occupancy, support contact, visual bounds and selection geometry. Give each surface its own local origin, cell spacing and reserved cells. Use a wall grid around trim and openings, a depth-aware floor grid, and smaller local divisions on the shelf and cabinet. Child items move with their support. Check vertical clearance and sibling spacing. The floor should reserve the parent footprint once.
-- Keep input continuous. For a selected item, derive the same candidate for highlighting, snapping, drop and commit. Exclude its prior occupancy during movement. Mark the footprint and exact conflicts with shape and color. Block an invalid release without a write. Make partially hidden objects accessible from the tray. Check reach at both lower corners and with the tray open.
+- Keep input continuous. For a selected item, derive the same candidate for highlighting, snapping, drop and commit. Exclude its prior occupancy during movement. Mark the footprint and exact conflicts with shape and color. Block an invalid release without a write. Keep partially hidden objects selectable in the room without listing them in the stored-item tray. Check reach at both lower corners and with the tray open.
 - Compare a coarse grid with finer subcells to limit wasted strips. A 20 cm module and a 9 × 4 sofa are illustrative, with an assumed 0.8 m depth. The 68 × 34 illustration and 58 × 6 contact strip do not establish that depth. Measure useful arrangements and edge reach with identical inventories before selecting a resolution.
 - Compare fixed scale with roughly 10% apparent sofa growth from the backmost to frontmost placement. Preserve dimensions in world space. Project floor cells, anchors, art, contact shadows, support groups and hit regions together. Use the inverse projection for input. Keep camera zoom separate. Sort floor groups by depth with a stable tie break. Test alignment against the floorboards, seated and standing references, and wall-mounted items. Evaluate this as a proposed change to the frontal projection rule, not an approved art direction.
 - Loading or canceling must never snap, drop or rewrite an old placement. Keep normalized surface mappings stable. Reconstruct occupancy for old arrangements and allow local recovery where they overlap. Check round trips, invalid previews, reload, group transfers, rotation, pinch, undo and storage conflicts. Validate an isolated study before any runtime or persistence decision.
