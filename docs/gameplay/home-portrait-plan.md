@@ -1,12 +1,12 @@
 # Vila do Ipê · Portrait living room plan and progress
 
-**Placement review** — The owner selected **20% perspective** and a **20 cm grid**. Use the [open floor, captures and audio diagnostic](https://github.com/Creative-Capivara-Games/cozy-home/tree/2eb6177f93d6f525edf97d9d28493ca4c0617d76/experiments/home/grid) at 2eb6177 on `study/surface-grids`. The prototype extends the visible floor independently of the live game and #89. The comparison controls are study-only. The next milestone is game integration with v1–v4 compatibility.
+**Placement review** — The owner selected **20% perspective** and a **20 cm grid**. Use the [open floor, captures and audio diagnostic](https://github.com/Creative-Capivara-Games/cozy-home/tree/2eb6177f93d6f525edf97d9d28493ca4c0617d76/experiments/home/grid) at 2eb6177 on `study/surface-grids`. The prototype extends the visible floor independently of the live game and #89. The comparison controls are study-only. The runtime branch `feat/home-grid` (36d395d) integrates this model with #89. See [#90](https://github.com/Creative-Capivara-Games/cozy-home/pull/90) for the protected tests and [#91](https://github.com/Creative-Capivara-Games/cozy-home/pull/91) for combined validation only.
 
-**Status** — [#88](https://github.com/Creative-Capivara-Games/cozy-home/pull/88) landed at 7614324. The [live build](https://cozy-home-b3df0.web.app/build-info.json) matches 7614324 and passed all eight HTTPS checks. The new [Home controls](../../experiments/home/ui-review/README.md) are in [PR #89](https://github.com/Creative-Capivara-Games/cozy-home/pull/89) for [#41](https://github.com/Creative-Capivara-Games/cozy-home/issues/41). The [verified preview](https://cozy-home-b3df0--pr-89-hv8xz3j1.web.app/) awaits phone review and expires on 2026-12-24 at 10:33 UTC.
+**Status** — [#88](https://github.com/Creative-Capivara-Games/cozy-home/pull/88) landed at 7614324. The [live build](https://cozy-home-b3df0.web.app/build-info.json) matches 7614324 and passed all eight HTTPS checks. The new [Home controls](../../experiments/home/ui-review/README.md) are in [PR #89](https://github.com/Creative-Capivara-Games/cozy-home/pull/89) for [#41](https://github.com/Creative-Capivara-Games/cozy-home/issues/41). The [verified preview](https://cozy-home-b3df0--pr-89-hv8xz3j1.web.app/) was scheduled to expire on 2026-12-24 at 10:33 UTC and predates the grid.
 
 ## Resume here
 
-For the local #41 integration, read [checkpoint 42](room-art-handoff.md#placement-checkpoint-42) and entry 45 first. Keep the current candidate and separate branches. The release baseline below is historical.
+For #41 read [checkpoint 43](room-art-handoff.md#placement-checkpoint-43) and entry 46 first. Keep the current candidate and separate branches. The release baseline below is historical.
 
 1. Check the latest progress entry below, `git status -sb`, GitHub main, [live build identity](https://cozy-home-b3df0.web.app/build-info.json) and #41. The planning workspace was at `2718cd4`, **behind the live game**. Do not implement on that old tree or transplant its cached exports. Read AGENTS.md, README.md, docs/IMPLEMENTATION_RUNBOOK.md, docs/V02_DIRECTION.md and tests/web/README.md at the target revision. Preserve local work.
 2. Use current main as the code baseline and [the latest documentation branch](https://github.com/Creative-Capivara-Games/cozy-home/tree/docs/room-release-86) for release evidence. See checkpoint 19 for release status and checkpoint 20 for the [control study](../../experiments/home/ui-review/README.md). The owner approved the mockup and authorized implementation in checkpoint 21. Resume from the latest [handoff checkpoint](room-art-handoff.md#checkpoints) for the new controls. Never commit a protected test overlay to the runtime branch.
@@ -125,6 +125,11 @@ Measurements in projected CSS pixels from the native scene. All three fields exp
 
 ## Delivery checklist
 
+- [x] Verify 35 desktop and 50 mobile cases and the release gate on each draft at the exact tested commit.
+- [x] Push separate runtime, protected, combined and handoff branches. Verify that the combined files match both source branches.
+- [x] Validate the protected tests on main and measure the drag and mute controls separately on the local combined build.
+- [ ] Check audio and thumb reach on a phone running a verified grid build. Record the exact build, device, browser, display mode and result.
+
 - [x] Prototype a thumb-reachable Home action bar and combined furniture and color tray in an isolated browser study.
 - [x] Record owner approval of design 784fc5a and authorization to begin implementation.
 - [x] Implement the approved controls and check interactions in Godot and Web.
@@ -210,6 +215,7 @@ Measurements in projected CSS pixels from the native scene. All three fields exp
 | 43 · Desktop coverage and camera checks | Guide checkpoint 40. Local combined candidate dca2298, protected tests 723d7ad. | Complete the mobile suite, repeat the serial gates on one candidate and verify reach, rotation and music on a phone. |
 | 44 · Mobile coverage and audio under load | Guide checkpoint 41. Local combined candidate a3cb2e1, protected tests 6c1d8fe. | Profile music on physical hardware, review the serial CI budget, then validate the same candidate through both browser jobs. |
 | 45 · Reuse snapped previews during sub-cell motion | Guide checkpoint 42. Local combined candidate 6f0c0f9, protected tests 201b3f0. | Investigate 1,142 missed blocks across cells and verify audio on a phone, run the protected tests on main and the serial desktop and mobile jobs on the same candidate. |
+| 46 · Independent and combined validation | [Guide 43](room-art-handoff.md#placement-checkpoint-43). Protected draft [#90](https://github.com/Creative-Capivara-Games/cozy-home/pull/90) at 201b3f0 and validation-only draft [#91](https://github.com/Creative-Capivara-Games/cozy-home/pull/91) at 6f0c0f9. Both CI runs passed all 85 applicable scenarios and the release gate. | Check audio continuity, mute response, foreground reach and cancellation on a physical phone using an authorized grid build. Keep #90 pending owner review and #91 for validation only. |
 
 ## Surface grids and depth study
 

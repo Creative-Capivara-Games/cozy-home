@@ -2,16 +2,16 @@
 
 ## Handoff index
 
-Resume the **local #41 integration** at [checkpoint 42](#placement-checkpoint-42) on `validation/home-grid` (6f0c0f9). Preserve the local branches before following any historical release instructions.
+Resume [#41](https://github.com/Creative-Capivara-Games/cozy-home/issues/41) at [checkpoint 43](#placement-checkpoint-43). The combined candidate is `validation/home-grid` at 6f0c0f9. Keep both drafts open. Never merge the combined validation branch.
 
-- [Resume prompt](../../RETOMADA.md) · [Plan entry 45](home-portrait-plan.md#progress-log) · [Grid and v5 decision](home-portrait-plan.md#surface-grid-in-home--v5-decision)
+- [Resume prompt](../../RETOMADA.md) · [Plan entry 46](home-portrait-plan.md#progress-log) · [Grid and v5 decision](home-portrait-plan.md#surface-grid-in-home--v5-decision)
 - [Owner direction](#owner-direction) · [Constraints](#constraints-and-decisions) · [Room reproduction](#reproduce-the-room)
 - [Browser evidence](#browser-evidence) · [Integrated validation](#integrated-validation) · [Physical phone review](#physical-phone-review)
 - [Checkpoint history](#checkpoints) · [Local audio diagnostic](home-audio/README.md)
 
-**Placement review** — The owner selected **20% perspective** and a **20 cm grid**. Use the [open floor, captures and audio diagnostic](https://github.com/Creative-Capivara-Games/cozy-home/tree/2eb6177f93d6f525edf97d9d28493ca4c0617d76/experiments/home/grid) at 2eb6177 on `study/surface-grids`. The prototype extends the visible floor independently of the live game and #89. The comparison controls are study-only. The next milestone is game integration with v1–v4 compatibility.
+**Placement review** — The owner selected **20% perspective** and a **20 cm grid**. Use the [open floor, captures and audio diagnostic](https://github.com/Creative-Capivara-Games/cozy-home/tree/2eb6177f93d6f525edf97d9d28493ca4c0617d76/experiments/home/grid) at 2eb6177 on `study/surface-grids`. The prototype extends the visible floor independently of the live game and #89. The comparison controls are study-only. The runtime branch `feat/home-grid` (36d395d) integrates this model with #89. See [#90](https://github.com/Creative-Capivara-Games/cozy-home/pull/90) for the protected tests and [#91](https://github.com/Creative-Capivara-Games/cozy-home/pull/91) for combined validation only.
 
-**Start from [main](https://github.com/Creative-Capivara-Games/cozy-home/tree/main).** The approved room landed at cc8f179. The protected tests for its new interface landed at 7614324. Continue UI work from [PR #89](https://github.com/Creative-Capivara-Games/cozy-home/pull/89) on `feat/home-controls-review`. See [the Web captures and original study](../../experiments/home/ui-review/README.md) on design/home-ui. The [#89 preview](https://cozy-home-b3df0--pr-89-hv8xz3j1.web.app/) passed HTTPS validation and awaits [phone review](#physical-phone-review). The owner authorized a public preview only. Keep #89 open for feedback. Read the latest checkpoint and [the plan](home-portrait-plan.md). Leave the old room branches and overlays retired. Preserve the approved composition, the 240 × 180 placement area, the movable shelf and cabinet, and save compatibility from v1 through v4.
+**Release baseline on [main](https://github.com/Creative-Capivara-Games/cozy-home/tree/main).** The approved room landed at cc8f179. The protected tests for its new interface landed at 7614324. The interface baseline is [PR #89](https://github.com/Creative-Capivara-Games/cozy-home/pull/89) on `feat/home-controls-review`. See [the Web captures and original study](../../experiments/home/ui-review/README.md) on design/home-ui. The [#89 preview](https://cozy-home-b3df0--pr-89-hv8xz3j1.web.app/) passed its original HTTPS validation. Its scheduled expiry has passed. It does not include the grid. The owner authorized a public preview only. Keep #89 open for feedback. Read the latest checkpoint and [the plan](home-portrait-plan.md). Leave the old room branches and overlays retired. Preserve the approved composition, the 240 × 180 placement area, the movable shelf and cabinet, and save compatibility from v1 through v4.
 
 ## Owner direction
 
@@ -75,11 +75,11 @@ git diff --exit-code HEAD -- tests
 
 ## Physical phone review
 
-**Integrated grid candidate.** The existing #89 channel only demonstrates the earlier interface. Use a disposable profile and a verified grid build for the checks below. Never open a personal v5 save in a v4-only client. Record the build identifier, phone, operating system, browser and display mode. No grid channel has been published.
+**Integrated grid candidate.** The #89 channel only demonstrated the earlier interface. Use a disposable profile and a verified grid build for the checks below. Never open a personal v5 save in a v4-only client. Record the build identifier, phone, operating system, browser and display mode. No grid channel has been published.
 
 | Check | Expected result | Observation |
 | --- | --- | --- |
-| Compare idle music with repeated full-depth sofa drags, then pause and resume. | The stream remains audible and continuous. Pickup and placement effects stay synchronized. | Pending. See checkpoint 41 for emulated buffer starvation. |
+| Compare idle music with repeated full-depth sofa drags, then pause and resume. | The stream remains audible and continuous. Pickup and placement effects stay synchronized. | Pending. See [checkpoint 43](#placement-checkpoint-43) for idle, sweep and mute observations. |
 | Move a legacy object, leave a second one untouched, reload, then undo during a new edit. | The v5 save records only explicit moves. Untouched items retain their previous positions. Undo increments the revision. | Pending |
 | Open the drawer, drag to both front corners, then rotate with a finger down. | The last legal row is reachable at 1×. Rotation cancels the active gesture without a write. | Pending |
 
@@ -268,3 +268,17 @@ For any failure, record the step, expected and observed behavior, screenshot and
     The 60-move sweep across cells completed with 56 WebGL clears and 1,142 missed blocks in 12.62 seconds, zero at rest. The final sofa placement was correct. Cross-cell starvation remains open.
 
     Verify cross-cell audio on a phone, run the protected tests on main and the serial desktop and mobile jobs on the same candidate. No push, merge or publication.
+
+<a id="placement-checkpoint-43"></a>
+
+43. **Independent and combined validation on GitHub.** All four branches were pushed. Protected draft [#90](https://github.com/Creative-Capivara-Games/cozy-home/pull/90) targets main (7614324). Draft [#91](https://github.com/Creative-Capivara-Games/cozy-home/pull/91) combines those tests with `feat/home-grid` (36d395d), based on the #89 interface at 7703e96. Use #91 for CI evidence only. The protected tree matches the tests in #91, and the remaining files match the runtime branch.
+
+    A fresh archive of 201b3f0 passed 1,160 native checks with `./tools/build.sh test`. Local run 3, attempt 1 of 6f0c0f9 passed artifact verification again. Two desktop and three mobile scenarios passed locally, covering assisted placement and rejection, shelf movement, persistence and front-row reach.
+
+    [#90 run 52151922098](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/52151922098), attempt 1 on `201b3f0`, passed 1,160 native checks and the release gate. Desktop recorded 35 passed (3.1m) with 15 mobile-only skips. Mobile recorded 50 passed (6.9m). [Artifact 17991559662](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/52151922098/artifacts/17991559662) verified with manifest `c6924cbaa13aa97686637f6cdb443ac78ddf5da62540eecb1b4f6387d25d8b2a`. The [tested archive](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/52151922098/artifacts/17994005624) has SHA-256 `dce8d1b58aa962c3ce4478e43063988888218dd884a59df21bab9635a0b79062`.
+
+    [#91 run 52152004892](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/52152004892), attempt 1 on `6f0c0f9`, passed 1,382 native checks and the release gate. Desktop recorded 35 passed (3.5m) with 15 mobile-only skips. Mobile recorded 50 passed (4.2m). [Artifact 17992517954](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/52152004892/artifacts/17992517954) verified with manifest `7d82bef10ae406ba8f9a366d4fd96691e258fce22b38144a746ce11f2a2b4e21`. The [tested archive](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/52152004892/artifacts/17993226978) has SHA-256 `441d9d61ce47ea11e224214f6f0b621fbbcb35387c11ca4ac76e78108d2582f5`.
+
+    The [audio diagnostic](home-audio/README.md#checkpoint-43) used the local export in checkpoint 42. The fresh worker completed 60 and 120 moves across cells without a missed block at normal speed. At 8× simulated renderer slowdown the within-cell control lost zero blocks and needed one WebGL clear. Two sweeps between cells lost 467 and 581 blocks. The isolated 300 ms experiment still lost 729 blocks at 8×. It also increased the measured mute response from 192 to 372 ms. Leave the game at 150 ms. These runs do not establish continuity on a physical phone.
+
+    Check audio continuity, mute response, foreground reach and cancellation on a physical phone using an authorized grid build. Keep #90 pending owner review and #91 for validation only. No merge, preview or production deployment of the grid.
