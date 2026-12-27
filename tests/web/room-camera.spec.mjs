@@ -7,13 +7,18 @@ import { getArtifactResource } from './artifact-probe.mjs';
 import { packedEntryScene } from '../../tools/hosting/entry-scene.mjs';
 import { contextualClip, decorationHudClip, returnLabel, storageLabel, tapOrClick, toggleTray, villageLabel } from './canvas-input.mjs';
 import { seedSaveSlots, readSaveSlot, starterItems } from './ch02-storage.mjs';
-import { hasRoomCamera, hasPackedRoomCamera, hasHomePresentation, hasPackedHomePresentation } from './room-geometry-fixture.mjs';
+import { gridFrame, hasSurfaceGrid, hasRoomCamera, hasPackedRoomCamera, hasHomePresentation, hasPackedHomePresentation } from './room-geometry-fixture.mjs';
 import { hasCameraArt, assertPackedCameraArt, cameraArtFullFit, expectCameraBounds } from './camera-art-probes.mjs';
 
 const windowColor = hasCameraArt ? 'window' : 'b6ccc1';
 const horizonColor = hasCameraArt ? 'horizon' : '96674d';
 const shelfColor = hasCameraArt ? 'shelf' : '9b6447';
 const sofaColor = hasCameraArt ? 'sofa' : 'b66664';
+
+function gridHorizon(page, zoom = 1) {
+  const frame = gridFrame(page.viewportSize(), zoom);
+  return frame.top + 126 * frame.width / 240;
+}
 
 async function choose(page, visual, isMobile, label, clip) {
   const locate = await visual.labels([label], isMobile ? [] : [label], 'por', { clip });
@@ -110,7 +115,8 @@ test('portrait room starts fully framed; manual zoom and pan preserve the HUD, o
     }
     const zoomed = await expectCameraBounds(page, visual, 'Manual zoom enlarges the room from its full fit',
       [windowColor, horizonColor], { matchesFrame: ([w, h]) =>
-        w.height > initial.height * 1.12 && h.top > 485 });
+        w.height > initial.height * 1.12
+        && (hasSurfaceGrid ? Math.abs(h.top - gridHorizon(page, isMobile ? 1.5 : 1.15)) < 3 : h.top > 485) });
     await info.attach('camera-before-pan', { body: zoomed.png, contentType: 'image/png' });
     await dragEmpty(page, visual, isMobile, { x: 190, y: 390 }, { x: 275, y: 390 });
     // At mobile pinch zoom the left curtain starts offscreen. Its visible
@@ -133,7 +139,7 @@ test('portrait room starts fully framed; manual zoom and pan preserve the HUD, o
     await info.attach('camera-after-pan', { body: pan.png, contentType: 'image/png' });
 
     await tapOrClick(page, isMobile, hudAfter('Ver sala'));
-    const overview = await expectCameraBounds(page, visual, 'Overview fits the unscaled 240x180 room and full window',
+    const overview = await expectCameraBounds(page, visual, 'Overview fits the complete room and full window',
       [windowColor, horizonColor], { matchesFrame: ([w, h]) => hasCameraArt ? cameraArtFullFit(page, w, h)
         : Math.abs(w.left - 35.75) < 4 && Math.abs(w.width - 65) < 5 && Math.abs(h.top - 480) < 5 });
     await info.attach('camera-overview', { body: overview.png, contentType: 'image/png' });
@@ -179,17 +185,30 @@ test('camera zoom uses the native wheel or two touches and a display transition 
       await page.mouse.move(w.left + w.width / 2, w.top + w.height - 10);
       await page.mouse.wheel(0, -60);
     }
+    const beforeResize = hasSurfaceGrid && gridFrame(page.viewportSize());
     const zoomed = await expectCameraBounds(page, visual, 'Gesture enlarges the rendered landmark at the edit camera focus',
-      [windowColor], { matchesFrame: ([w]) => w.width > initial.matches[0].width * 1.12 });
+      hasSurfaceGrid ? [windowColor, horizonColor] : [windowColor], {
+        matchesFrame: ([w]) => w.width > initial.matches[0].width * 1.12,
+      });
     await info.attach(portrait ? 'camera-zoomed-portrait' : 'camera-zoomed-landscape', { body: zoomed.png, contentType: 'image/png' });
     await expectUntouched(page, raw);
     if (portrait && isMobile) {
       await page.setViewportSize({ width: 844, height: 390 });
       await resumePortrait(page);
     } else await page.setViewportSize({ width: 390, height: 844 });
-    // Verify the rotated renderer, rather than just waiting for an arbitrary animation frame.
+    // These gestures leave the plinth visible and the focus inside the
+    // new pan limits. Its offset from the edit center must survive a
+    // resize, scaled by the change in fit, regardless of wheel granularity.
+    let expectedHorizon;
+    if (hasSurfaceGrid) {
+      const after = gridFrame(page.viewportSize());
+      const offset = zoomed.matches[1].top - (beforeResize.top + beforeResize.height / 2);
+      expectedHorizon = after.top + after.height / 2 + offset * after.width / beforeResize.width;
+    }
     const rotated = await expectCameraBounds(page, visual, 'Rotated camera renders the new portrait horizon', [horizonColor], {
-      matchesFrame: ([h]) => h.width === 390 && h.top > 450 && h.top < 600,
+      matchesFrame: ([h]) => h.width === 390 && (hasSurfaceGrid
+        ? Math.abs(h.top - expectedHorizon) < 4
+        : h.top > 450 && h.top < 600),
     });
     if (isMobile) {
       const client = await visual.session();
@@ -230,7 +249,8 @@ test('compact tray and zoom controls preserve the landmarks and save',
     await tapOrClick(page, isMobile, homeDock ? { x: 287, y: 33 } : portrait ? { x: 244, y: 434 } : { x: 538, y: 90 });
     await expectCameraBounds(page, visual, 'Plus magnifies the rendered room', [windowColor, horizonColor], {
       matchesFrame: ([window, horizon]) => window.height >= fit.matches[0].height * 1.12
-        && horizon.top > fit.matches[1].top + 6,
+        && (hasSurfaceGrid ? Math.abs(horizon.top - gridHorizon(page, 1.15)) < 3
+          : horizon.top > fit.matches[1].top + 6),
     });
     await tapOrClick(page, isMobile, homeDock ? { x: 240, y: 33 } : portrait ? { x: 292, y: 434 } : { x: 538, y: 140 });
     await expectCameraBounds(page, visual, 'Minus returns the room to the identical complete fit', landmarks, {

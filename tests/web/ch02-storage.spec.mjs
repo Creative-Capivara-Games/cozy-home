@@ -1,3 +1,4 @@
+import { homeDock, playfield } from './portrait-fixture.mjs';
 import { getArtifactResource } from './artifact-probe.mjs';
 import { expect } from '@playwright/test';
 import { test } from './canvas-frames.mjs';
@@ -44,7 +45,16 @@ async function openPtBrShell(page) {
 test('a new game persists its starter state and can continue after reload', async ({ page, visual, isMobile }) => {
   const { open, homeLabels, narrative } = await openPtBrShell(page);
   await open();
-  const fresh = await visual.labels(['Nenhum jogo salvo', 'Novo jogo'], ['Novo jogo'], 'por');
+  // The new game and Continue controls swap rows after the first save.
+  // Read both rows and the status together, excluding the illustration.
+  const area = playfield(page);
+  const scale = Math.min(area.width / 360, area.height / 640);
+  const clip = homeDock ? {
+    x: area.x + Math.round(area.width / 2 - 146 * scale),
+    y: area.y + Math.round(area.height / 2 - 60 * scale),
+    width: Math.round(292 * scale), height: Math.round(144 * scale),
+  } : undefined;
+  const fresh = await visual.labels(['Nenhum jogo salvo', 'Novo jogo'], ['Novo jogo'], 'por', { clip });
   await tapOrClick(page, isMobile, fresh('Novo jogo'));
   await expect.poll(async () => typeof (await readSaveSlot(page))).toBe('string');
   // The former conventional screenshot timed out at this exact Home transition.
@@ -61,7 +71,7 @@ test('a new game persists its starter state and can continue after reload', asyn
   expect(state.placements).toEqual([]);
 
   await open();
-  const saved = await visual.labels(['Continuar', 'Novo jogo'], ['Continuar'], 'por');
+  const saved = await visual.labels(['Continuar', 'Novo jogo'], ['Continuar'], 'por', { clip });
   await tapOrClick(page, isMobile, saved('Continuar'));
   await visual.labels(homeLabels, [], 'por', homeLabelOptions(page, homeLabels));
 });
