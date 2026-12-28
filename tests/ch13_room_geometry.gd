@@ -207,6 +207,19 @@ func _check_support_save(tree: SceneTree, session: Variant, directory: String, r
 	await home._return_selected()
 	_check(home.get_node("HUD/ReturnItem").text == "DECOR_STORE_ALL"
 			and _slots(directory) == slots, "first storage tap only requests confirmation")
+	if FIXTURE.has_local_paint():
+		_check_actions(home, ["HUD/CancelStore", "HUD/ReturnItem", "%FurnitureTab"], 1.0, "when storing a group")
+		_check(not home.get_node("%Personalize").is_visible_in_tree()
+				and home.get_node("HUD/SelectionHint").text.contains(tr("ITEM_PLANT")),
+				"the confirmation identifies the affected child and suspends painting")
+		home.get_node("HUD/CancelStore").pressed.emit()
+		await _frames(tree)
+		_check(_slots(directory) == slots and session.snapshot() == moved
+				and not FIXTURE.stored_keys(home).has("ITEM_PLANT")
+				and not FIXTURE.stored_keys(home).has("ITEM_FIXED_SHELF"),
+				"cancelling group storage preserves both poses and leaves no tray tiles")
+		_click(home, room.canvas_point(Vector2(110, 78)))
+		await home._return_selected()
 	await home._return_selected()
 	var stored: Dictionary = session.snapshot()
 	_check(stored.schema_version == 4 and stored.furniture.fixed_shelf == {"stored": true}
@@ -302,7 +315,11 @@ func _check_cabinet(tree: SceneTree) -> void:
 	await _frames(tree)
 	var room: Variant = home.get_node("%Room")
 	var slots: Control = home.get_node("%Slots")
-	if FIXTURE.has_dock():
+	if FIXTURE.has_local_paint():
+		_check(slots.get_child_count() == 4 and not FIXTURE.stored_keys(home).has("ITEM_FIXED_SHELF")
+				and home.get_node("%Inventory").is_placed(CATALOG.find_item(&"fixed_shelf")),
+				"mounted shelf is selectable in the room only")
+	elif FIXTURE.has_dock():
 		_check(slots.get_child_count() == 5 and FIXTURE.item_key(slots.get_child(4)) == "ITEM_FIXED_SHELF",
 				"mounted shelf follows all four available objects")
 	var floor_area := CATALOG.room.find_surface(&"floor")
@@ -598,8 +615,14 @@ func _check_camera_and_access(tree: SceneTree) -> void:
 						"Vila, Decorar and Ver sala are ordered at the bottom on %s" % screen)
 			inventory.button_pressed = true
 			await _frames(tree)
-			_check_actions(home, ["%Done", "%Personalize", "%FurnitureTab", "HUD/Zoom/ZoomIn", "HUD/Zoom/ZoomOut"],
-					scale_factor, "while decorating on %s" % screen)
+			var actions := ["%Done", "HUD/Zoom/ZoomIn", "HUD/Zoom/ZoomOut"]
+			if FIXTURE.has_local_paint():
+				_check(not home.get_node("%Personalize").is_visible_in_tree()
+						and not home.get_node("%FurnitureTab").is_visible_in_tree(),
+						"no global paint or close button before selection at %s" % screen)
+			else:
+				actions.append_array(["%Personalize", "%FurnitureTab"])
+			_check_actions(home, actions, scale_factor, "while decorating on %s" % screen)
 			_check(tray.is_visible_in_tree() and not nav.is_visible_in_tree() and room.image_rect() == initial
 					and session.snapshot() == original, "opening the drawer preserves framing and save at %s" % screen)
 			if screen in [Vector2(320, 568), Vector2(390, 844)]:
@@ -607,6 +630,15 @@ func _check_camera_and_access(tree: SceneTree) -> void:
 				_check(exposed[0] == exposed[1] and exposed[2][&"window"] == "9/9"
 						and exposed[2][&"fixed_shelf"] == "9/9",
 						"drawer leaves all sampled anchors and landmarks visible at %s" % screen)
+			if FIXTURE.has_local_paint():
+				_click(home, room.canvas_point(Vector2(184, 66)))
+				await _frames(tree)
+				_check_actions(home, ["HUD/ReturnItem", "%Personalize", "%FurnitureTab"],
+						scale_factor, "on the selected shelf at %s" % screen)
+				home.get_node("%FurnitureTab").pressed.emit()
+				await _frames(tree)
+				_check(room.selected == null and session.snapshot() == original,
+						"closing shelf actions preserves the room at %s" % screen)
 		inventory.button_pressed = false
 		await _frames(tree)
 		_check(room.image_rect() == initial and nav.get_global_rect() == hud_rect and not tray.visible,
@@ -879,8 +911,11 @@ func _check_physical_scale() -> void:
 		_check(metres.clamp(limits[0], limits[1]) == metres
 				and item.texture.get_size() == extent * room.art_density,
 				"%s has plausible real dimensions and a matching illustration" % item.item_id)
+		if FIXTURE.has_local_paint():
+			var paintable := item.item_id in [&"sofa", &"plant", &"fixed_shelf", &"cabinet", &"floor_lamp"]
+			_check((item.get("paint_mask") != null) == paintable, "expected paintability of %s" % item.item_id)
 		if item.get("paint_mask"):
-			_check(item.get("paint_mask").get_size() == item.texture.get_size(), "aligned upholstery mask")
+			_check(item.get("paint_mask").get_size() == item.texture.get_size(), "aligned mask for %s" % item.item_id)
 	_check(room.get("wall_mask").get_size() == room.background.get_size(), "aligned wall mask")
 	if ResourceLoader.exists("res://assets/art/v02/ceiling.svg"):
 		_check(room.get("ceiling_art") != null and room.get("ceiling_art").get_size() == Vector2(960, 880),
@@ -908,25 +943,46 @@ func _check_paint_panel(tree: SceneTree) -> void:
 	if FIXTURE.has_dock():
 		home.get_node("%InventoryButton").button_pressed = true
 		await _frames(tree)
-		_check(open.is_visible_in_tree(), "color tab is reachable from the drawer")
+		if FIXTURE.has_local_paint():
+			_check(not open.is_visible_in_tree(), "no room-wide palette")
+			_click(home, room.canvas_point(Vector2(120, 80)))
+			await _frames(tree)
+			_check(open.is_visible_in_tree() and not home.get_node("HUD/ReturnItem").is_visible_in_tree(),
+					"the wall offers personalization only")
+		else:
+			_check(open.is_visible_in_tree(), "color tab is reachable from the drawer")
 	open.pressed.emit()
 	await _frames(tree)
 	_check(panel.visible and host.get_global_rect().encloses(panel.get_global_rect()),
 			"editor fits on a short phone")
-	_check(room.position.y + room.overview_rect().end.y <= panel.position.y,
-			"editor leaves the entire room visible")
+	if FIXTURE.has_local_paint():
+		_check(panel._swatches.size() == 8 and panel._target == &"wall"
+				and room.canvas_point(Vector2(120, 80)).y < panel.position.y,
+				"eight shared swatches for the visible selected wall")
+		for swatch: Button in panel._swatches:
+			_check(swatch.size.x >= 50.0 and swatch.size.y >= 50.0
+					and panel.get_global_rect().encloses(swatch.get_global_rect()),
+					"a swatch fits the panel and remains tappable at 320 CSS px")
+	else:
+		_check(room.position.y + room.overview_rect().end.y <= panel.position.y,
+				"editor leaves the entire room visible")
 	var buttons := {}
 	for button: Button in panel.find_children("*", "Button", true, false):
 		buttons[button.text] = button
 	panel._swatches[4].pressed.emit()
 	_check(room.wall_color == Color("#97be8c") and session.snapshot() == before, "wall preview is transient")
-	buttons["ITEM_SOFA"].pressed.emit()
-	panel._swatches[7].pressed.emit()
-	_check(room.sample_sofa and room.sofa_color == Color("#baa6d8") and room.wall_color == Color("#ffedcb"),
-			"switching targets discards wall preview and displays a sample sofa")
+	if FIXTURE.has_local_paint():
+		_check(not buttons.has("ITEM_SOFA") and panel._swatches[4].button_pressed,
+				"a swatch is checked without a second target selector")
+	else:
+		buttons["ITEM_SOFA"].pressed.emit()
+		panel._swatches[7].pressed.emit()
+		_check(room.sample_sofa and room.sofa_color == Color("#baa6d8") and room.wall_color == Color("#ffedcb"),
+				"switching targets discards wall preview and displays a sample sofa")
 	buttons["PAINT_CANCEL"].pressed.emit()
-	_check(not panel.visible and not room.sample_sofa and room.position.y == 0 and session.snapshot() == before,
-			"cancel restores camera and save")
+	_check(not panel.visible and room.position.y == 0 and session.snapshot() == before
+			and room.wall_color == Color("#ffedcb") and (FIXTURE.has_local_paint() or not room.sample_sofa),
+			"cancel restores camera, color and save")
 	open.pressed.emit()
 	panel._swatches[4].pressed.emit()
 	buttons["PAINT_APPLY"].pressed.emit()
@@ -941,5 +997,33 @@ func _check_paint_panel(tree: SceneTree) -> void:
 	buttons["PAINT_APPLY"].pressed.emit()
 	await _frames(tree)
 	_check(session.snapshot().personalization.is_empty(), "original color removes the room override")
+	if FIXTURE.has_local_paint():
+		home.cancel_interaction()
+		home._select_item(CATALOG.find_item(&"sofa"))
+		_click(home, room.canvas_point(Vector2(120, 210)))
+		await _frames(tree)
+		var sofa_start := session.snapshot()
+		var sofa: Rect2 = room.grid.visual(&"sofa", room.grid.poses)
+		_click(home, room.canvas_point(sofa.get_center()))
+		await _frames(tree)
+		_check(open.is_visible_in_tree() and home.get_node("HUD/ReturnItem").is_visible_in_tree()
+				and not FIXTURE.stored_keys(home).has("ITEM_SOFA"), "placed sofa has two actions and no tray tile")
+		open.pressed.emit()
+		await _frames(tree)
+		panel._swatches[7].pressed.emit()
+		_check(panel._target == &"sofa" and room.finishes[&"sofa"] == Color("#baa6d8")
+				and room.wall_color == Color("#ffedcb") and session.snapshot() == sofa_start
+				and room.canvas_point(sofa.end).y <= panel.position.y,
+				"only the placed sofa previews lilac above the editor without writing")
+		buttons["PAINT_CANCEL"].pressed.emit()
+		_check(room.finishes[&"sofa"] == Color("#ed806d") and session.snapshot() == sofa_start,
+				"cancelling sofa color restores the original finish")
+		open.pressed.emit()
+		panel._swatches[5].pressed.emit()
+		buttons["PAINT_APPLY"].pressed.emit()
+		await _frames(tree)
+		_check(_wire(session.snapshot()).personalization == {"living_room": {"sofa": "lagoon"}}
+				and session.snapshot().revision == sofa_start.revision + 1
+				and session.snapshot().grid == sofa_start.grid, "Apply commits exactly one local finish")
 	host.queue_free()
 	await _frames(tree)

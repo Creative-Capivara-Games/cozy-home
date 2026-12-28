@@ -187,9 +187,9 @@ export function contextualClip(page) {
   return homeClip(page, 10, 15, 142, 42);
 }
 
-export async function toggleTray(page, visual, isMobile, open) {
+export async function toggleTray(page, visual, isMobile, open, { empty = false } = {}) {
   const label = open ? 'Decorar' : 'Pronto';
-  const clip = open ? dockClip(page) : homeClip(page, -118, -145, 110, 44);
+  const clip = open ? dockClip(page) : homeClip(page, -118, empty ? -62 : -145, 110, 44);
   const find = await visual.labels([label], isMobile ? [] : [label], 'por', { clip });
   await tapOrClick(page, isMobile, find(label));
 }
