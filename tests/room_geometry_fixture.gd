@@ -68,6 +68,10 @@ static func has_dock() -> bool:
 	return ResourceLoader.exists("res://assets/ui/home/decorate.svg")
 
 
+static func has_local_paint() -> bool:
+	return ResourceLoader.exists("res://assets/art/v02/cabinet_mask.svg")
+
+
 static func item_button(row: Node) -> Button:
 	return row.get_child(0 if has_dock() else 1) as Button
 
@@ -77,14 +81,14 @@ static func item_key(row: Node) -> String:
 	return button.tooltip_text if has_dock() else button.text
 
 
-# A mounted item remains selectable after all stored items in the new tray.
-# Keep the existing assertions about the exact set of unplaced items.
+# Only the original illustrated dock repeats mounted items. With local paint,
+# assert the actual list so filtering in the fixture cannot hide duplicates.
 static func stored_keys(home: Control) -> Array[String]:
 	var keys: Array[String] = []
 	var inventory: Control = home.get_node("%Inventory")
 	var catalog: ContentCatalog = home.get_node("%Room").catalog
 	var placed := {}
-	if has_dock():
+	if has_dock() and not has_local_paint():
 		for item: ItemDefinition in catalog.items:
 			if inventory.call("is_placed", item):
 				placed[String(item.name_key)] = true

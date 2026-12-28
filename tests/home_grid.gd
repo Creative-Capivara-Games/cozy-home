@@ -172,6 +172,9 @@ func _check_home(tree: SceneTree, check: Callable) -> void:
 		home._refresh()
 		await tree.process_frame
 	await _check_supports(home, session, directory, check)
+	if preload("res://tests/room_geometry_fixture.gd").has_local_paint():
+		await _check_overlap(home, session, check)
+		await _check_finish_previews(home, session, check)
 	host.queue_free()
 	await tree.process_frame
 
@@ -366,3 +369,84 @@ func _check_supports(home: Variant, session: Variant, directory: String, check: 
 	_tap(home, room.canvas_point(Vector2(120, 80)))
 	check.call(session.snapshot().grid.has(&"framed_show_poster") and session.snapshot().revision == before.revision + 1,
 			"Poster mounts on an unoccupied wall cell")
+
+
+func _check_overlap(home: Variant, session: Variant, check: Callable) -> void:
+	# Adjacent footprints can obscure one another in the projected room.
+	check.call(await session.start_new_game(session.replacement_token()) == OK
+			and await session.place_grid(&"floor_lamp", &"floor", Vector2i(24, 12)) == OK
+			and await session.place_grid(&"sofa", &"floor", Vector2i(18, 16)) == OK,
+			"Place a lamp directly behind the sofa")
+	home.present(CATALOG, session)
+	home.get_node("%InventoryButton").button_pressed = true
+	var room: Variant = home.get_node("%Room")
+	if not room.grid.poses.has(&"sofa") or not room.grid.poses.has(&"floor_lamp"):
+		return
+	var before: Dictionary = session.snapshot()
+	var lamp: Rect2 = room.grid.visual(&"floor_lamp", room.grid.poses)
+	var sofa: Rect2 = room.grid.visual(&"sofa", room.grid.poses)
+	var point: Vector2 = room.canvas_point(sofa.intersection(lamp).get_center())
+	_tap(home, point)
+	check.call(room.selected == CATALOG.find_item(&"sofa"), "First tap selects the foreground piece")
+	_tap(home, point)
+	check.call(room.selected == CATALOG.find_item(&"floor_lamp") and session.snapshot() == before,
+			"Repeated tap selects the obscured lamp without a move or tray duplicate")
+	_tap(home, room.canvas_point(Vector2(175, 194)))
+	check.call(room.selected == null and not home.get_node("%Personalize").is_visible_in_tree()
+			and session.snapshot() == before, "Free floor tap dismisses the selection without moving the lamp")
+
+
+func _check_finish_previews(home: Variant, session: Variant, check: Callable) -> void:
+	check.call(await session.place_grid(&"cabinet", &"floor", Vector2i(40, 6)) == OK
+			and await session.place_grid(&"plant", &"shelf", Vector2i(2, 0)) == OK,
+			"Furnish the room with all four new paint regions")
+	home.present(CATALOG, session)
+	var room: Variant = home.get_node("%Room")
+	var panel: Variant = home.get_node("%Paint")
+	var before: Dictionary = session.snapshot()
+	var original: Dictionary = room.finishes.duplicate()
+	for id: StringName in [&"cabinet", &"plant", &"floor_lamp", &"fixed_shelf"]:
+		home._select_item(CATALOG.find_item(id))
+		home.get_node("%Personalize").pressed.emit()
+		panel._swatches[5].pressed.emit()
+		var expected := original.duplicate()
+		expected[id] = Color("#55aaa2")
+		check.call(panel.visible and panel._target == id and room.finishes == expected
+				and session.snapshot() == before, "Preview changes only %s without writing" % id)
+		panel._restore_button.pressed.emit()
+		check.call(room.finishes == original, "Original restores the exact authored finish for %s" % id)
+		panel._swatches[0].pressed.emit()
+		panel.dismissed.emit()
+		check.call(not panel.visible and room.finishes == original and session.snapshot() == before,
+				"Cancel restores all colors and poses after previewing %s" % id)
+	var overrides := {}
+	var original_grid: Dictionary = JSON.parse_string(JSON.stringify(before.grid))
+	for id: StringName in [&"cabinet", &"plant", &"floor_lamp", &"fixed_shelf"]:
+		home._select_item(CATALOG.find_item(id))
+		home.get_node("%Personalize").pressed.emit()
+		panel._swatches[7].pressed.emit()
+		check.call(not panel._apply_button.disabled, "Owned %s can be painted" % id)
+		panel._apply_button.pressed.emit()
+		overrides[String(id)] = "lilac"
+		check.call(await session.continue_game() == OK
+				and session.snapshot().personalization == {"living_room": overrides}
+				and JSON.parse_string(JSON.stringify(session.snapshot().grid)) == original_grid,
+				"Apply persists %s independently without moving any item" % id)
+		home.present(CATALOG, session)
+	check.call(await session.return_item(&"fixed_shelf", true) == OK
+			and session.snapshot().personalization.living_room == overrides
+			and await session.undo_furniture() == OK and await session.continue_game() == OK
+			and JSON.parse_string(JSON.stringify(session.snapshot().grid)) == original_grid
+			and session.snapshot().personalization.living_room == overrides,
+			"Store and undo preserve every finish including shelf and pot")
+	home.present(CATALOG, session)
+	for id: StringName in [&"plant", &"fixed_shelf", &"floor_lamp", &"cabinet"]:
+		home._select_item(CATALOG.find_item(id))
+		home.get_node("%Personalize").pressed.emit()
+		panel._restore_button.pressed.emit()
+		panel._apply_button.pressed.emit()
+		overrides.erase(String(id))
+		var saved := {} if overrides.is_empty() else {"living_room": overrides}
+		check.call(await session.continue_game() == OK and session.snapshot().personalization == saved,
+				"Original removes only %s and never writes an empty ID" % id)
+		home.present(CATALOG, session)

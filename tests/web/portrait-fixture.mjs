@@ -1,6 +1,9 @@
 import { existsSync } from 'node:fs';
 import { expect } from '@playwright/test';
 
+// The protected tests also run on the pre-selection game. The mechanics
+// fixture verifies all four new mask paths in the exact exported PCK.
+export const hasLocalPaint = existsSync(new URL('../../assets/art/v02/cabinet_mask.svg', import.meta.url));
 const controlsMarker = 'assets/ui/home/decorate.svg';
 export const homeDock = existsSync(new URL('../../' + controlsMarker, import.meta.url));
 const marker = 'assets/art/v02/sofa.svg';
