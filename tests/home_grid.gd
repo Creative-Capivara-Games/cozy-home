@@ -419,3 +419,33 @@ func _check_finish_previews(home: Variant, session: Variant, check: Callable) ->
 		panel.dismissed.emit()
 		check.call(not panel.visible and room.finishes == original and session.snapshot() == before,
 				"Cancel restores all colors and poses after previewing %s" % id)
+	var overrides := {}
+	for id: StringName in [&"cabinet", &"plant", &"floor_lamp", &"fixed_shelf"]:
+		home._select_item(CATALOG.find_item(id))
+		home.get_node("%Personalize").pressed.emit()
+		panel._swatches[7].pressed.emit()
+		check.call(not panel._apply_button.disabled, "Owned %s can be painted" % id)
+		panel._apply_button.pressed.emit()
+		overrides[id] = &"lilac"
+		check.call(await session.continue_game() == OK
+				and session.snapshot().personalization == {"living_room": overrides}
+				and session.snapshot().grid == before.grid,
+				"Apply persists %s independently without moving any item" % id)
+		home.present(CATALOG, session)
+	check.call(await session.return_item(&"fixed_shelf", true) == OK
+			and session.snapshot().personalization.living_room == overrides
+			and await session.undo_furniture() == OK and await session.continue_game() == OK
+			and session.snapshot().grid == before.grid
+			and session.snapshot().personalization.living_room == overrides,
+			"Store and undo preserve every finish including shelf and pot")
+	home.present(CATALOG, session)
+	for id: StringName in [&"plant", &"fixed_shelf", &"floor_lamp", &"cabinet"]:
+		home._select_item(CATALOG.find_item(id))
+		home.get_node("%Personalize").pressed.emit()
+		panel._restore_button.pressed.emit()
+		panel._apply_button.pressed.emit()
+		overrides.erase(id)
+		var saved := {} if overrides.is_empty() else {"living_room": overrides}
+		check.call(await session.continue_game() == OK and session.snapshot().personalization == saved,
+				"Original removes only %s and never writes an empty ID" % id)
+		home.present(CATALOG, session)
