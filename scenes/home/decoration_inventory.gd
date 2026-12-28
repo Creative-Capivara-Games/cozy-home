@@ -12,7 +12,7 @@ const VISIBLE_TILES := 5
 @onready var _scroll: ScrollContainer = $InventoryScroll
 @onready var _slots: BoxContainer = $InventoryScroll/Slots
 
-var sofa_color := Color.WHITE
+var finishes: Dictionary = {}
 var _grips: Dictionary[Button, ItemDefinition] = {}
 var _placed: Array[ItemDefinition] = []
 var _selected: ItemDefinition
@@ -49,6 +49,7 @@ func layout_for(viewport: Vector2, landscape: bool, margin: float, header_end: f
 		_layout_item(grip)
 
 
+## Keep occupied IDs for direct room selection. Only stored objects have tiles.
 func show_items(stored: Array[ItemDefinition], placed: Array[ItemDefinition] = []) -> void:
 	_selected = null
 	_grips.clear()
@@ -56,8 +57,12 @@ func show_items(stored: Array[ItemDefinition], placed: Array[ItemDefinition] = [
 	for node in _slots.get_children():
 		_slots.remove_child(node)
 		node.queue_free()
-	for item: ItemDefinition in stored + placed:
+	for item: ItemDefinition in stored:
 		_add_item(item)
+
+
+func is_empty() -> bool:
+	return _grips.is_empty()
 
 
 func is_placed(item: ItemDefinition) -> bool:
@@ -138,8 +143,7 @@ func _add_item(item: ItemDefinition) -> void:
 	var grip := Button.new()
 	grip.toggle_mode = true
 	grip.tooltip_text = item.name_key
-	var key := "HOME_IN_ROOM" if is_placed(item) else "HOME_IN_STORAGE"
-	grip.accessibility_name = tr(key) % tr(item.name_key)
+	grip.accessibility_name = tr("HOME_IN_STORAGE") % tr(item.name_key)
 	grip.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	grip.mouse_default_cursor_shape = CURSOR_DRAG
 	row.add_child(grip)
@@ -162,12 +166,7 @@ func _draw_grip(grip: Button, item: ItemDefinition) -> void:
 	var extent := item.visual_rect_at(Vector2.ZERO).size
 	var fitted := extent * minf((grip.size.x - 12) / extent.x, 48.0 / extent.y)
 	var rect := Rect2((grip.size - fitted) * 0.5, fitted)
-	DecorationRoom.paint_item(grip, item, rect, 1.0, sofa_color)
-	if not is_placed(item):
-		var center := Vector2(grip.size.x - 10, 10)
-		grip.draw_circle(center, 9, HomeSkin.TEAL, true, -1, true)
-		for axis in [Vector2.RIGHT, Vector2.UP]:
-			grip.draw_line(center - axis * 4, center + axis * 4, HomeSkin.PAPER, 2)
+	DecorationRoom.paint_item(grip, item, rect, 1.0, finishes.get(item.item_id, Color.WHITE))
 
 
 func _draw() -> void:

@@ -327,6 +327,15 @@ func draw_order(scene: Dictionary) -> Array[StringName]:
 	return order
 
 
+func hits_at(point: Vector2) -> Array[StringName]:
+	var hits: Array[StringName] = []
+	for id in draw_order(poses):
+		var relative := (point - anchor(id, poses)) / scale_at(id, poses)
+		if catalog.find_item(id).selection_rect_at(Vector2.ZERO).has_point(relative):
+			hits.push_front(id)
+	return hits
+
+
 func pick(point: Vector2, tolerance := 0.0) -> StringName:
 	var order := draw_order(poses)
 	order.reverse()

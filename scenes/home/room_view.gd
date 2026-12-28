@@ -16,14 +16,14 @@ const INVALID_CUE := Color("#9c3a40")
 var grid: SurfaceGrid
 var _backdrop: GridBackdrop
 var _camera_origin := Vector2.ZERO
-var sample_sofa := false
+var wall_selected := false
 var wall_color := Color.WHITE:
 	set(value):
 		wall_color = value
 		if _backdrop != null:
 			_backdrop.wall_color = value
 			_backdrop.queue_redraw()
-var sofa_color := Color.WHITE
+var finishes: Dictionary = {}
 var catalog: ContentCatalog
 var _source_room: RoomDefinition
 var placements: Array[Dictionary] = []
@@ -86,13 +86,16 @@ func show_snapshot(content: ContentCatalog, snapshot: Dictionary) -> void:
 			_backdrop = GridBackdrop.new()
 			_backdrop.show_behind_parent = true
 			add_child(_backdrop)
-		_backdrop.show_grid(grid, selected)
+		_backdrop.show_grid(grid, _guide_item(selected, preview))
 	else:
 		if _backdrop != null:
 			_backdrop.hide()
 		catalog = FurnitureLayout.project(content, snapshot.get("furniture", {}), snapshot.get("placements", []))
 	wall_color = PaintPalette.color_for(snapshot, &"wall")
-	sofa_color = PaintPalette.color_for(snapshot, &"sofa")
+	finishes = {}
+	for id: StringName in PaintPalette.DEFAULTS:
+		if id != &"wall":
+			finishes[id] = PaintPalette.color_for(snapshot, id)
 	_sync_camera()
 	placements.clear()
 	unresolved_placements.clear()
@@ -117,6 +120,14 @@ func show_snapshot(content: ContentCatalog, snapshot: Dictionary) -> void:
 	queue_redraw()
 
 
+# A selected piece shows its outline. Reserve the placement grid for an
+# actual drag or for an item armed in the tray.
+func _guide_item(item: ItemDefinition, result: PlacementResolver.Result) -> ItemDefinition:
+	if item != null and result == null and grid.poses.has(item.item_id):
+		return null
+	return item
+
+
 func set_preview(item: ItemDefinition, result: PlacementResolver.Result = null,
 		source: ItemDefinition = null) -> void:
 	# Sub-cell motion changes the desired anchor but not the projected scene.
@@ -127,8 +138,10 @@ func set_preview(item: ItemDefinition, result: PlacementResolver.Result = null,
 			and preview.is_valid() == result.is_valid():
 		preview = result
 		return
-	if grid != null and selected != item:
-		_backdrop.show_grid(grid, item)
+	if grid != null:
+		var guide := _guide_item(item, result)
+		if _backdrop.active != (guide.item_id if guide else &""):
+			_backdrop.show_grid(grid, guide)
 	selected = item
 	preview = result
 	drag_source = source
@@ -199,6 +212,15 @@ func canvas_point(point: Vector2) -> Vector2:
 func room_distance(viewport_units: float) -> float:
 	var origin := canvas_point(catalog.room.bounds.position)
 	return room_point(origin + Vector2(viewport_units, 0.0)).distance_to(catalog.room.bounds.position)
+
+
+func wall_area() -> Rect2:
+	return Rect2(SurfaceGrid.WALL_ORIGIN, Vector2(SurfaceGrid.GRID.wall) * SurfaceGrid.PITCH)
+
+
+func on_free_wall(point: Vector2) -> bool:
+	return catalog.room.wall_mask != null and wall_area().has_point(point) \
+			and not catalog.room.landmark_rect(&"window").has_point(point)
 
 
 func find_item(point: Vector2, tolerance := 0.0) -> ItemDefinition:
@@ -286,7 +308,7 @@ func _draw() -> void:
 		var item := catalog.find_item(id)
 		var anchor: Vector2 = catalog.room.fixed_anchor(id)
 		if item != null and anchor.is_finite():
-			paint_item(self, item, item.visual_rect_at(anchor), SOURCE_OPACITY if drag_source == item else 1.0)
+			_paint_piece(item, item.visual_rect_at(anchor), SOURCE_OPACITY if drag_source == item else 1.0)
 			if selected == item and preview == null:
 				_draw_selection_corners(item.visual_rect_at(anchor).grow(1.0))
 	var moving := catalog.room.movable_fixture(drag_source.item_id) if drag_source != null else null
@@ -294,13 +316,9 @@ func _draw() -> void:
 		var item := catalog.find_item(entry["item_id"])
 		var area := item.visual_rect_at(_saved_anchor(entry))
 		var carried: bool = moving != null and moving.display_surface_id == entry.surface_id
-		paint_item(self, item, area, SOURCE_OPACITY if drag_source == item or carried else 1.0, sofa_color)
+		_paint_piece(item, area, SOURCE_OPACITY if drag_source == item or carried else 1.0)
 		if selected == item and preview == null:
 			_draw_selection_corners(area.grow(1.0))
-	if sample_sofa:
-		var sample := catalog.find_item(&"sofa")
-		if placement_of(sample).is_empty():
-			paint_item(self, sample, sample.visual_rect_at(Vector2(120, 144)), 1.0, sofa_color)
 	if selected != null:
 		_draw_placement_guides()
 		if ghost.is_finite():
@@ -324,20 +342,16 @@ func _draw_grid_scene(frame: Rect2) -> void:
 					0, factor * grid.scale_at(id, scene))
 			_draw_contact(catalog.find_item(id), Vector2.ZERO)
 	draw_set_transform(frame.position, 0, factor)
-	var sample := sample_sofa and not scene.has(&"sofa")
-	if sample:
-		_draw_contact(catalog.find_item(&"sofa"), Vector2(120, 144))
+	if wall_selected:
+		_draw_selection_corners(wall_area())
 	for id in order:
 		var opacity := 1.0
 		if id == active and preview != null and not ghost_valid:
 			opacity = SOURCE_OPACITY if outside else 0.5
-		paint_item(self, catalog.find_item(id), grid.visual(id, scene), opacity, sofa_color)
-	if sample:
-		var sofa := catalog.find_item(&"sofa")
-		paint_item(self, sofa, sofa.visual_rect_at(Vector2(120, 144)), 1.0, sofa_color)
+		_paint_piece(catalog.find_item(id), grid.visual(id, scene), opacity)
 	if active and outside and ghost.is_finite():
 		var area := selected.visual_rect_at(ghost)
-		paint_item(self, selected, area, 0.55, sofa_color)
+		_paint_piece(selected, area, 0.55)
 		draw_circle(area.get_center(), 6, INVALID_CUE, true, -1, true)
 		_mark(area.get_center(), 3)
 	elif active and scene.has(active):
@@ -401,6 +415,8 @@ func _mark(center: Vector2, radius: float) -> void:
 
 
 func _draw_selection_corners(area: Rect2) -> void:
+	draw_rect(area, Color("#fff1d2"), false, 1.9, true)
+	draw_rect(area, VALID_CUE, false, 0.9, true)
 	var corners := [area.position, Vector2(area.end.x, area.position.y),
 		Vector2(area.position.x, area.end.y), area.end]
 	var directions := [Vector2.ONE, Vector2(-1, 1), Vector2(1, -1), -Vector2.ONE]
@@ -423,8 +439,6 @@ func _draw_floor_contacts() -> void:
 	for entry in placements:
 		if entry.surface_id == &"floor":
 			_draw_contact(catalog.find_item(entry.item_id), _saved_anchor(entry))
-	if sample_sofa and placement_of(catalog.find_item(&"sofa")).is_empty():
-		_draw_contact(catalog.find_item(&"sofa"), Vector2(120, 144))
 
 
 func _draw_contact(item: ItemDefinition, anchor: Vector2) -> void:
@@ -454,14 +468,14 @@ func _draw_candidate() -> void:
 	var cue := INVALID_CUE
 	if ghost_valid:
 		cue = SNAP_CUE if preview.snapped else VALID_CUE
-	paint_item(self, selected, area, 1.0 if ghost_valid else 0.65, sofa_color)
+	_paint_piece(selected, area, 1.0 if ghost_valid else 0.65)
 	var fixture := catalog.room.movable_fixture(selected.item_id)
 	if fixture != null:
 		for entry in placements:
 			if entry.surface_id == fixture.display_surface_id:
 				var child := catalog.find_item(entry.item_id)
 				var at := _saved_anchor(entry) + ghost - fixture.pivot_position
-				paint_item(self, child, child.visual_rect_at(at), 1.0 if ghost_valid else 0.65)
+				_paint_piece(child, child.visual_rect_at(at), 1.0 if ghost_valid else 0.65)
 	draw_rect(area.grow(1.0), cue, false, 1.5)
 	var mark := area.position + Vector2(area.size.x - 1.0, 1.0)
 	draw_circle(mark, 5.0, cue)
@@ -505,6 +519,10 @@ func _draw_placeholder_room(stage: Rect2) -> void:
 			draw_rect(Rect2(glass.position.x, glass.get_center().y - 1.0, glass.size.x, 2.0), BORDER)
 
 
+func _paint_piece(item: ItemDefinition, area: Rect2, opacity: float) -> void:
+	paint_item(self, item, area, opacity, finishes.get(item.item_id, Color.WHITE))
+
+
 static func paint_item(canvas: CanvasItem, item: ItemDefinition, area: Rect2, opacity := 1.0,
 		paint := Color.WHITE) -> void:
 	var visual_size := item.visual_rect_at(Vector2.ZERO).size
@@ -512,6 +530,8 @@ static func paint_item(canvas: CanvasItem, item: ItemDefinition, area: Rect2, op
 			and is_equal_approx(area.size.aspect(), visual_size.aspect()):
 		var tint := Color(1.0, 1.0, 1.0, opacity)
 		if item.paint_mask:
+			if paint == Color.WHITE:
+				paint = PaintPalette.original_color(item.item_id)
 			canvas.draw_texture_rect(item.paint_mask, area, false, Color(paint, opacity))
 		if item.texture_row_boundaries.is_empty():
 			canvas.draw_texture_rect(item.texture, area, false, tint)

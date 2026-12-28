@@ -1,21 +1,23 @@
 class_name PaintPanel
 extends PanelContainer
 
-## Changes stay local until Apply. Moving between targets discards the preview.
+## The selected target stays fixed. Only Apply sends a change to the session.
 signal preview_changed(target: StringName, color: Color)
 signal confirmed(target: StringName, color_id: StringName)
 signal dismissed
 
 const HomeSkin := preload("res://scenes/home/home_skin.gd")
 const CHECK_ICON := preload("res://assets/ui/icons/check.svg")
+const RESTORE_ICON := preload("res://assets/ui/icons/rotate-ccw.svg")
+const BOTTOM_PAD := 15.0
 
-var _actions := Control.new()
-var _restore_button: Button
-var _cancel_button: Button
-var _snapshot: Dictionary
 var _target: StringName
 var _picked: StringName
-var _tabs: Dictionary[StringName, Button] = {}
+var _title := Label.new()
+var _region := Label.new()
+var _legend := Label.new()
+var _apply_button: Button
+var _restore_button: Button
 var _swatches: Array[Button] = []
 
 
@@ -24,109 +26,101 @@ func _ready() -> void:
 	var paper := HomeSkin.tray_style()
 	paper.set_content_margin(SIDE_LEFT, HomeSkin.PAD)
 	paper.set_content_margin(SIDE_RIGHT, HomeSkin.PAD)
+	paper.set_content_margin(SIDE_BOTTOM, BOTTOM_PAD)
 	add_theme_stylebox_override("panel", paper)
 	var stack := VBoxContainer.new()
 	stack.add_theme_constant_override("separation", 0)
 	add_child(stack)
-	_actions.custom_minimum_size.y = 56
-	_actions.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stack.add_child(_actions)
-	var choices := HBoxContainer.new()
-	choices.add_theme_constant_override("separation", 10)
-	stack.add_child(choices)
-	var tabs := VBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 0)
-	choices.add_child(tabs)
-	for id: StringName in [&"wall", &"sofa"]:
-		var tab := _action(tabs, "PAINT_WALL" if id == &"wall" else "ITEM_SOFA", _select.bind(id))
-		tab.toggle_mode = true
-		tab.custom_minimum_size.x = 90
-		_tabs[id] = tab
+	var header := _row(stack)
+	_label(header, _title, "PaintTitle", HomeSkin.INK, 18)
+	_label(header, _region, "PaintRegion", Color("#895938"), 14)
+	_region.size_flags_horizontal = SIZE_EXPAND_FILL
+	var close := _action(header, "HOME_CLOSE_MARK", dismissed.emit)
+	HomeSkin.button(close, StyleBoxEmpty.new(), HomeSkin.box(Color("#f5d195"), 24), false, 22)
+	close.accessibility_name = tr("SHELL_CLOSE")
+	close.tooltip_text = "SHELL_CLOSE"
+	close.size_flags_horizontal = SIZE_FILL
 	var grid := GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override("v_separation", 0)
 	grid.add_theme_constant_override("h_separation", 0)
-	grid.size_flags_horizontal = SIZE_EXPAND_FILL
-	choices.add_child(grid)
+	stack.add_child(grid)
 	for i in PaintPalette.IDS.size():
-		var id := PaintPalette.IDS[i]
-		var button := _action(grid, "", _preview.bind(id))
-		button.accessibility_name = tr("PAINT_" + String(id).to_upper())
-		button.tooltip_text = button.accessibility_name
-		button.toggle_mode = true
-		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var chip := StyleBoxFlat.new()
-		chip.bg_color = PaintPalette.COLORS[i]
-		chip.set_corner_radius_all(20)
-		chip.set_expand_margin_all(-5)
-		chip.set_border_width_all(1)
-		chip.border_color = Color("#64483855")
-		for state in [&"normal", &"hover"]:
-			button.add_theme_stylebox_override(state, chip)
-		var chosen := chip.duplicate() as StyleBoxFlat
-		chosen.set_border_width_all(3)
-		chosen.border_color = Color("#402f34")
-		for state in [&"pressed", &"hover_pressed"]:
-			button.add_theme_stylebox_override(state, chosen)
-		_swatches.append(button)
-	var furniture := _action(_actions, "HOME_FURNITURE", dismissed.emit)
-	HomeSkin.tab(furniture, false)
-	furniture.size = Vector2(86, 50)
-	furniture.position = Vector2(0, 5)
-	var colors := _action(_actions, "HOME_COLORS", _restore_current)
-	HomeSkin.tab(colors, true)
-	colors.size = Vector2(78, 50)
-	colors.position = Vector2(90, 5)
-	_restore_button = _action(_actions, "PAINT_RESTORE", _restore)
-	_cancel_button = _action(_actions, "PAINT_CANCEL", dismissed.emit)
-	for control in [_restore_button, _cancel_button]:
-		HomeSkin.action(control, false, 25)
-		control.size = Vector2(112, 50)
-	var apply := _action(_actions, "PAINT_APPLY", _confirm)
-	HomeSkin.action(apply, true)
-	apply.icon = CHECK_ICON
-	apply.size = Vector2(104, 50)
-	apply.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	apply.position = Vector2(_actions.size.x - 104, 5)
+		_add_swatch(grid, i)
+	var details := _row(stack)
+	_label(details, _legend, "PaintLegend", HomeSkin.TEAL, 15)
+	_legend.size_flags_horizontal = SIZE_EXPAND_FILL
+	_restore_button = _action(details, "PAINT_RESTORE", _restore)
+	HomeSkin.button(_restore_button, StyleBoxEmpty.new(), HomeSkin.box(Color("#f5d195"), 16))
+	_restore_button.icon = RESTORE_ICON
+	_restore_button.add_theme_constant_override("icon_max_width", 17)
+	_restore_button.custom_minimum_size.x = 106
+	_restore_button.size_flags_horizontal = SIZE_FILL
+	var actions := _row(stack)
+	HomeSkin.action(_action(actions, "PAINT_CANCEL", dismissed.emit))
+	_apply_button = _action(actions, "PAINT_APPLY", _confirm)
+	HomeSkin.action(_apply_button, true)
+
+
+func _add_swatch(grid: GridContainer, index: int) -> void:
+	var id := PaintPalette.IDS[index]
+	var button := _action(grid, "", _preview.bind(id))
+	button.accessibility_name = tr("PAINT_" + String(id).to_upper())
+	button.tooltip_text = button.accessibility_name
+	button.toggle_mode = true
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var chip := HomeSkin.box(PaintPalette.COLORS[index], 19, Color("#8a583b"), 1)
+	chip.set_expand_margin_all(-6)
+	var chosen := chip.duplicate() as StyleBoxFlat
+	chosen.set_border_width_all(3)
+	chosen.border_color = HomeSkin.TEAL
+	HomeSkin.button(button, chip, chosen)
+	_swatches.append(button)
 
 
 func layout_for(viewport: Vector2) -> void:
 	var tray := HomeSkin.tray_rect(viewport)
-	size = tray.size
-	position = tray.position
-	_cancel_button.position = Vector2(0, HomeSkin.PAD - position.y)
-	_restore_button.position = Vector2(size.x - 2 * HomeSkin.PAD - 112, HomeSkin.PAD - position.y)
+	# The header, two swatch rows, legend and actions all keep a full touch target.
+	size = Vector2(tray.size.x, 5 * HomeSkin.TARGET + BOTTOM_PAD)
+	position = Vector2(tray.position.x, viewport.y - size.y)
 
 
-func _restore_current() -> void:
-	_select(_target)
+func _row(parent: Control) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	parent.add_child(row)
+	return row
+
+
+func _label(parent: Control, label: Label, node_name: String, color: Color, font_size: int) -> void:
+	label.name = node_name
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	parent.add_child(label)
 
 
 func _action(parent: Control, key: String, callback: Callable) -> Button:
 	var button := Button.new()
 	button.text = key
-	button.custom_minimum_size = Vector2(50, 50)
-	button.add_theme_font_size_override("font_size", 14)
+	button.custom_minimum_size = Vector2.ONE * HomeSkin.TARGET
 	button.size_flags_horizontal = SIZE_EXPAND_FILL
-	button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	button.pressed.connect(callback)
 	parent.add_child(button)
 	return button
 
 
-func present(snapshot: Dictionary, target: StringName) -> void:
-	_snapshot = snapshot
-	show()
-	_select(target)
-	_tabs[target].grab_focus()
-
-
-func _select(target: StringName) -> void:
+func present(snapshot: Dictionary, target: StringName, can_save: bool) -> void:
 	_target = target
-	for id in _tabs:
-		HomeSkin.tab(_tabs[id], id == target)
-		_tabs[id].set_pressed_no_signal(id == target)
-	_preview(PaintPalette.id_for(_snapshot, target))
+	_apply_button.disabled = not can_save
+	_apply_button.text = "PAINT_APPLY" if can_save else "PAINT_PREVIEW_ONLY"
+	_apply_button.icon = CHECK_ICON if can_save else null
+	var suffix := String(target).to_upper()
+	_title.text = "PAINT_WALL" if target == &"wall" else "ITEM_" + suffix
+	_region.text = "PAINT_REGION_" + suffix
+	show()
+	_preview(PaintPalette.id_for(snapshot, target))
+	var active := PaintPalette.IDS.find(_picked)
+	(_swatches[active] if active >= 0 else _restore_button).grab_focus()
 
 
 func _restore() -> void:
@@ -139,8 +133,13 @@ func _preview(id: StringName) -> void:
 		var active := PaintPalette.IDS[i] == id
 		_swatches[i].set_pressed_no_signal(active)
 		_swatches[i].icon = CHECK_ICON if active else null
-	preview_changed.emit(_target, PaintPalette.COLORS[PaintPalette.IDS.find(id)])
+	var tone := "PAINT_RESTORE" if id.is_empty() else "PAINT_" + String(id).to_upper()
+	_legend.text = tr("PAINT_SELECTION") % [tr(_region.text), tr(tone)]
+	var index := PaintPalette.IDS.find(id)
+	var color := PaintPalette.COLORS[index] if index >= 0 else PaintPalette.original_color(_target)
+	preview_changed.emit(_target, color)
 
 
 func _confirm() -> void:
-	confirmed.emit(_target, _picked)
+	if not _apply_button.disabled:
+		confirmed.emit(_target, _picked)

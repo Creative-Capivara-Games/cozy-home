@@ -7,6 +7,10 @@ const CHECK := preload("res://assets/ui/icons/check.svg")
 const BACK := preload("res://assets/ui/icons/arrow-left.svg")
 const UNDO := preload("res://assets/ui/icons/rotate-ccw.svg")
 const STORE := preload("res://assets/ui/icons/archive.svg")
+const BRUSH := preload("res://assets/ui/home/decorate.svg")
+const COMPACT_HEIGHT := 80.0
+const ACTION_HEIGHT := 126.0
+const CONFIRM_HEIGHT := 178.0
 
 @onready var personalize: Button = %Personalize
 @onready var navigation: Button = %ToNeighborhood
@@ -34,11 +38,20 @@ var _dock_style := HomeSkin.box(HomeSkin.PAPER, 28, HomeSkin.INK, 2, 3)
 var _trim := HomeSkin.box(Color.TRANSPARENT, 24, HomeSkin.GOLD, 1)
 var _tray_style := HomeSkin.tray_style()
 var _zoom_style := HomeSkin.box(HomeSkin.PAPER, 26, HomeSkin.INK, 2, 2)
-var paint_available := false
+var _empty := false
+var _placing := false
+var _selection := ""
+var _can_paint := false
+var _confirm_text := ""
+var _tray_rect: Rect2
+var _title := Label.new()
+var _hint := Label.new()
+var _cancel_store := Button.new()
 var action_label := "":
 	set(value):
 		if action_label != value:
 			action_label = value
+			_style_return_action()
 			_position_overlays()
 
 
@@ -56,10 +69,32 @@ func _ready() -> void:
 	HomeSkin.action(settings, false, 25)
 	settings.add_theme_constant_override("icon_max_width", 24)
 	HomeSkin.action(edit, false, 25)
-	HomeSkin.action(return_item, false, 25)
+	_style_return_action()
 	HomeSkin.action(done, true)
-	HomeSkin.tab(furniture, true)
-	HomeSkin.tab(personalize, false)
+	HomeSkin.action(personalize, true)
+	personalize.icon = BRUSH
+	personalize.expand_icon = true
+	personalize.texture_filter = TEXTURE_FILTER_LINEAR
+	personalize.text = "PAINT_OPEN"
+	# Reuse the previous tab's cancellation connection for the contextual close.
+	furniture.text = "HOME_CLOSE_MARK"
+	furniture.tooltip_text = "SHELL_CLOSE"
+	HomeSkin.button(furniture, StyleBoxEmpty.new(), HomeSkin.box(Color("#f5d195"), 24), false, 22)
+	_cancel_store.name = "CancelStore"
+	_cancel_store.text = "SHELL_CANCEL"
+	_cancel_store.pressed.connect(furniture.pressed.emit)
+	HomeSkin.action(_cancel_store)
+	add_child(_cancel_store)
+	_title.name = "SelectionTitle"
+	_title.add_theme_font_size_override("font_size", 18)
+	_title.add_theme_color_override("font_color", HomeSkin.INK)
+	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	add_child(_title)
+	_hint.name = "SelectionHint"
+	_hint.add_theme_font_size_override("font_size", 14)
+	_hint.add_theme_color_override("font_color", Color("#754739"))
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	add_child(_hint)
 	edit.icon = BACK
 	done.icon = CHECK
 	var paper := HomeSkin.box(HomeSkin.PAPER, 16, HomeSkin.INK, 1, 2)
@@ -71,6 +106,21 @@ func _ready() -> void:
 	_position_overlays()
 
 
+func _style_return_action() -> void:
+	if action_label == "DECOR_UNDO":
+		HomeSkin.action(return_item, false, 25)
+	elif action_label == "DECOR_STORE_ALL":
+		HomeSkin.action(return_item, true)
+	else:
+		var normal := HomeSkin.box(Color("#ffdfaa"), 16, HomeSkin.INK, 2, 2)
+		var pressed := HomeSkin.box(Color("#f5d195"), 16)
+		for style in [normal, pressed]:
+			style.set_content_margin(SIDE_LEFT, 10)
+			style.set_content_margin(SIDE_RIGHT, 10)
+		HomeSkin.button(return_item, normal, pressed)
+		return_item.add_theme_constant_override("icon_max_width", 20)
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		_name_controls()
@@ -78,6 +128,7 @@ func _notification(what: int) -> void:
 
 func _name_controls() -> void:
 	settings.accessibility_name = tr("DECOR_SETTINGS")
+	furniture.accessibility_name = tr("SHELL_CLOSE")
 	zoom_in.accessibility_name = tr(zoom_in.tooltip_text)
 	zoom_out.accessibility_name = tr(zoom_out.tooltip_text)
 
@@ -88,15 +139,28 @@ func show_room_view(enabled: bool) -> void:
 	_update_feedback()
 
 
-func set_drawer(open: bool) -> void:
+func set_drawer(open: bool, empty := false) -> void:
 	_drawer = open
+	_empty = empty
+	_position_overlays()
+
+
+func has_context() -> bool:
+	return not _selection.is_empty()
+
+
+func set_context(title: String, can_paint: bool, confirm_text := "", placing := false) -> void:
+	_selection = title
+	_can_paint = can_paint
+	_confirm_text = confirm_text
+	_placing = placing
 	_position_overlays()
 
 
 func clear_drop_area(edge: float) -> void:
 	if size.x > size.y or edit.visible:
 		return
-	var toolbar_top := HomeSkin.tray_rect(size).position.y if _drawer else inventory.position.y
+	var toolbar_top := _tray_rect.position.y if _drawer or has_context() else inventory.position.y
 	if edge >= toolbar_top:
 		_retracted = true
 		_position_overlays()
@@ -110,7 +174,8 @@ func restore_controls() -> void:
 
 func set_saving(saving: bool) -> void:
 	_saving = saving
-	for button in [navigation, inventory, personalize, settings, return_item, done, edit, room_view]:
+	for button in [navigation, inventory, personalize, settings, return_item, done, edit, room_view,
+			furniture, _cancel_store]:
 		button.disabled = saving
 	set_zoom(_room_zoom)
 
@@ -130,11 +195,13 @@ func set_status(message: String) -> void:
 func _update_feedback() -> void:
 	_feedback_timer.stop()
 	var transient := status.text in ["DECOR_INVALID", "DECOR_FURNITURE_BLOCKED",
-			"DECOR_SAVED", "DECOR_RETURNED", "DECOR_SAVE_FAILED", "SHELL_SAVE_CHANGED"]
+			"DECOR_SAVED", "DECOR_RETURNED", "DECOR_SAVE_FAILED", "SHELL_SAVE_CHANGED",
+			"PAINT_SAVED", "PAINT_SAVE_FAILED"]
 	_feedback.visible = not status.text.is_empty() and (
-			not edit.visible or transient or status.text == "DECOR_SAVING")
+			not edit.visible or transient or status.text in ["DECOR_SAVING", "PAINT_SAVING"])
 	if transient:
-		_feedback_timer.start(5.0 if status.text in ["DECOR_SAVE_FAILED", "SHELL_SAVE_CHANGED"] else 3.5)
+		var failed := status.text in ["DECOR_SAVE_FAILED", "PAINT_SAVE_FAILED", "SHELL_SAVE_CHANGED"]
+		_feedback_timer.start(5.0 if failed else 3.5)
 
 
 func header_end() -> float:
@@ -146,9 +213,11 @@ func covers(point: Vector2) -> bool:
 	if _header.visible and (_dock_rect.has_point(local) or inventory.get_global_rect().has_point(point)
 			or settings.get_global_rect().has_point(point)):
 		return true
-	if furniture.visible and size.x <= size.y and HomeSkin.tray_rect(size).has_point(local) and local.y < size.y - 90:
-		return true
-	for control: Control in [_zoom, _feedback, edit, return_item, furniture, personalize, done]:
+	if _tray_rect.has_point(local):
+		# Leave stored tiles to DecorationInventory for taps, drags and scrolling.
+		if has_context() or _empty or (size.x <= size.y and local.y < size.y - 90):
+			return true
+	for control: Control in [_zoom, _feedback, edit, return_item, furniture, personalize, done, _cancel_store]:
 		if control.visible and control.get_global_rect().has_point(point):
 			return true
 	return false
@@ -157,13 +226,10 @@ func covers(point: Vector2) -> bool:
 func _position_overlays() -> void:
 	if not is_node_ready():
 		return
-	_header.visible = not edit.visible and not _drawer and not _retracted
+	_header.visible = not edit.visible and not _drawer and not _retracted and not has_context()
 	_header.size = size
-	_zoom.visible = _drawer
+	_zoom.visible = _drawer and not has_context()
 	var wide := size.x > size.y
-	furniture.visible = _drawer and not _retracted
-	personalize.visible = furniture.visible and paint_available
-	done.visible = furniture.visible
 	var width := minf(360.0, size.x - MARGIN * 2.0)
 	var left := floorf((size.x - width) / 2.0)
 	var base := size.y - 90
@@ -181,18 +247,6 @@ func _position_overlays() -> void:
 	_zoom.position = Vector2(size.x - _zoom.size.x - MARGIN, MARGIN)
 	edit.position = Vector2(MARGIN, MARGIN)
 	edit.size = Vector2(112, 50)
-	return_item.text = action_label if not action_label.is_empty() else "DECOR_RETURN_SHORT"
-	return_item.icon = UNDO if action_label == "DECOR_UNDO" else STORE
-	return_item.tooltip_text = return_item.text
-	return_item.size = Vector2(return_item.get_combined_minimum_size().x + 30, 50)
-	return_item.position = Vector2(MARGIN, header_end() + 6 if edit.visible else MARGIN)
-	var tray := HomeSkin.tray_rect(size)
-	furniture.position = tray.position + Vector2(12, 10)
-	furniture.size = Vector2(86, 50)
-	personalize.position = furniture.position + Vector2(90, 0)
-	personalize.size = Vector2(78, 50)
-	done.position = tray.position + Vector2(tray.size.x - 116, 10)
-	done.size = Vector2(104, 50)
 	if wide:
 		# Native wide layouts keep the historical room and side tray accessible.
 		var right := size.x - 116
@@ -203,13 +257,90 @@ func _position_overlays() -> void:
 		navigation.size = Vector2(104, 76)
 		room_view.size = navigation.size
 		inventory.size = Vector2(104, 86)
-		furniture.position = Vector2(right, 76)
-		personalize.position = Vector2(right, 132)
-		done.position = Vector2(right, 188)
+	_layout_tray(wide)
 	_feedback.size = Vector2(minf(304.0, size.x - MARGIN * 2), 0)
-	var y := return_item.position.y + 56 if return_item.visible else header_end() + 6
+	var y := MARGIN if has_context() else header_end() + 6
 	_feedback.position = Vector2((size.x - _feedback.size.x) / 2, y)
 	queue_redraw()
+
+
+func _layout_tray(wide: bool) -> void:
+	var context := has_context()
+	var confirming := context and not _confirm_text.is_empty()
+	var stored := _drawer and not context and not _empty
+	var open := (_drawer or context) and not _retracted
+	furniture.visible = open and (context or _placing)
+	personalize.visible = open and context and _can_paint and not confirming
+	_cancel_store.visible = open and confirming
+	done.visible = open and not context
+	_title.visible = open and not (wide and stored)
+	_hint.visible = open and (confirming or (_empty and not context))
+	return_item.text = action_label if not action_label.is_empty() else "DECOR_RETURN_SHORT"
+	return_item.tooltip_text = return_item.text
+	return_item.icon = UNDO if action_label == "DECOR_UNDO" else STORE
+	if not context:
+		return_item.size = Vector2(return_item.get_combined_minimum_size().x + 30, 50)
+		return_item.position = Vector2(MARGIN, header_end() + 6 if edit.visible else MARGIN)
+	_tray_rect = Rect2()
+	if not open and not stored:
+		return
+	var tray := HomeSkin.tray_rect(size)
+	if context or _empty:
+		var height := CONFIRM_HEIGHT if confirming else ACTION_HEIGHT
+		if not context:
+			height = COMPACT_HEIGHT
+		tray.position.y = size.y - height
+		tray.size.y = height
+	elif wide:
+		tray = Rect2(6, header_end(), 82, size.y - header_end())
+	elif _retracted:
+		tray.position.y += 68
+		tray.size.y -= 68
+	_tray_rect = tray
+	if wide and stored:
+		done.position = Vector2(size.x - 116, 76)
+		done.size = Vector2(104, 50)
+		furniture.position = Vector2(size.x - 89, 132)
+		furniture.size = Vector2(50, 50)
+		return
+	if context:
+		_layout_selection(tray, confirming)
+		return
+	done.position = Vector2(tray.end.x - 116, tray.position.y + (15 if _empty else 10))
+	done.size = Vector2(104, 50)
+	furniture.position = done.position - Vector2(56, 0)
+	furniture.size = Vector2(50, 50)
+	_title.text = "DECOR_EMPTY_LANDSCAPE" if _empty else "HOME_STORED"
+	_title.position = tray.position + Vector2(16, 12 if _empty else 22)
+	_title.size = Vector2((furniture.position.x if _placing else done.position.x) - _title.position.x, 26)
+	if _empty:
+		_hint.text = "HOME_TAP_ITEM"
+		_hint.position = _title.position + Vector2(0, 28)
+		_hint.size = Vector2(_title.size.x, 24)
+
+
+func _layout_selection(tray: Rect2, confirming: bool) -> void:
+	var left := tray.position.x + MARGIN
+	var available := tray.size.x - 2 * MARGIN
+	var half := floorf((available - 10) / 2)
+	var row := tray.end.y - 65
+	_title.text = _selection
+	_title.position = tray.position + Vector2(16, 16)
+	_title.size = Vector2(available - 60, 28)
+	furniture.position = Vector2(tray.end.x - MARGIN - 50, tray.position.y + 5)
+	furniture.size = Vector2(50, 50)
+	if confirming:
+		_hint.text = _confirm_text
+		_hint.position = tray.position + Vector2(16, 53)
+		_hint.size = Vector2(available - 8, 54)
+		_cancel_store.position = Vector2(left, row)
+		_cancel_store.size = Vector2(half, 50)
+	var split := confirming or (return_item.visible and personalize.visible)
+	var width := half if split else available
+	return_item.size = Vector2(width, 50)
+	return_item.position = Vector2(tray.end.x - MARGIN - width if confirming else left, row)
+	personalize.size = Vector2(width, 50)
+	personalize.position = Vector2(tray.end.x - MARGIN - width, row)
 
 
 func _draw() -> void:
@@ -217,14 +348,9 @@ func _draw() -> void:
 		draw_style_box(_dock_style, _dock_rect)
 		draw_style_box(_trim, _dock_rect.grow(-4))
 		draw_style_box(_dock_style, inventory.get_rect().grow(2))
-	if _drawer:
-		var tray := HomeSkin.tray_rect(size)
-		if size.x > size.y:
-			tray = Rect2(6, header_end(), 82, size.y - header_end())
-		elif _retracted:
-			tray.position.y += 68
-			tray.size.y -= 68
-		draw_style_box(_tray_style, tray)
+	if _tray_rect.has_area():
+		draw_style_box(_tray_style, _tray_rect)
+	if _zoom.visible:
 		draw_style_box(_zoom_style, _zoom.get_rect().grow(2))
 		var center := _zoom.get_rect().get_center()
 		draw_line(center - Vector2(0, 12), center + Vector2(0, 12), HomeSkin.GOLD, 1)

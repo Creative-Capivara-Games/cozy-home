@@ -549,3 +549,45 @@ msgstr "%s no inventário"
 
 msgid "HOME_IN_ROOM"
 msgstr "%s na sala"
+
+msgid "HOME_STORED"
+msgstr "Guardados"
+
+msgid "HOME_TAP_ITEM"
+msgstr "Toque em uma peça."
+
+msgid "HOME_CLOSE_MARK"
+msgstr "×"
+
+msgid "PAINT_REGION_WALL"
+msgstr "Pintura"
+
+msgid "PAINT_REGION_SOFA"
+msgstr "Estofado"
+
+msgid "PAINT_REGION_CABINET"
+msgstr "Portas"
+
+msgid "PAINT_REGION_PLANT"
+msgstr "Vaso"
+
+msgid "PAINT_REGION_FLOOR_LAMP"
+msgstr "Cúpula"
+
+msgid "PAINT_REGION_FIXED_SHELF"
+msgstr "Tábua"
+
+msgid "PAINT_SELECTION"
+msgstr "%s · %s"
+
+msgid "PAINT_SAVED"
+msgstr "Cor aplicada."
+
+msgid "PAINT_SAVING"
+msgstr "Salvando a cor…"
+
+msgid "PAINT_SAVE_FAILED"
+msgstr "A cor anterior foi mantida. Tente de novo."
+
+msgid "PAINT_PREVIEW_ONLY"
+msgstr "Só prévia"

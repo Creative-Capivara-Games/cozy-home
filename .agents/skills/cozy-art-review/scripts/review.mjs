@@ -48,7 +48,10 @@ const layer = key => {
   assert.ok(layers.has(key), 'Missing layer ' + key);
   return layers.get(key);
 };
-function paint(key, color) {
+const original = {
+  fixed_shelf: '#fcc481', cabinet: '#629e90', plant: '#ed806d', floor_lamp: '#e6b866', sofa: '#ed806d',
+};
+function paint(key, color = original[key]) {
   const mask = layer(key + '_mask');
   assert.ok(palette.includes(color), key);
   assert.match(mask, /fill="white"/, key);
@@ -65,9 +68,9 @@ assert.match(layer('wall'), /translate\(0 27\)">\s*<rect x="19" y="18" width="46
 mkdirSync('build', { recursive: true });
 const at = (x, y, body) => '<g transform="translate(' + x + ' ' + y + ')">' + body + '</g>';
 const room = [
-  paint('wall', '#ffedcb'), at(0, 127, plane('floor', 273, finishes.floor)), at(161, 62, layer('fixed_shelf')),
+  paint('wall', '#ffedcb'), at(0, 127, plane('floor', 273, finishes.floor)), at(161, 62, paint('fixed_shelf')),
   at(175, 46, layer('vintage_figure')), at(107, 45, layer('framed_show_poster_r2')),
-  at(183, 116, layer('cabinet')), at(39, 114, layer('plant')), at(155, 92, layer('floor_lamp')), at(81, 118, paint('sofa', '#ed806d')),
+  at(183, 116, paint('cabinet')), at(39, 114, paint('plant')), at(155, 92, paint('floor_lamp')), at(81, 118, paint('sofa')),
 ].join('');
 const labels=[['01','Sofá','1,79 × 0,89 m'],['02','Assento','0,42 m do piso'],['03','Janela','1,21 × 1,13 m'],['04','Peitoril','1,03 m do piso'],['05','Luminária','1,42 m de altura'],['06','Prateleira','1,71 m do piso'],['07','Vaso com planta','0,84 m de altura'],['08','Quadro','0,76 × 0,97 m'],['09','Miniatura','0,42 × 0,47 m'],['10','Armário','1,32 × 0,95 m']];
 const drawing=`<svg width="1380" height="1010" xmlns="http://www.w3.org/2000/svg" font-family="DejaVu Sans">
@@ -103,16 +106,16 @@ console.log(manifest.assets.length, 'SVGs checked,', cast.length, 'portraits,',
 // Reassemble the same registered planes with isolated material changes.
 // Keep the trim, boards, window and light fixed in every column.
 const variants = [
-  [finishes.ceiling, '#ffedcb', finishes.floor, '#ed806d'],
+  [finishes.ceiling, '#ffedcb', finishes.floor],
   ['#fff5db', '#ffedcb', '#f5cf99', '#ffedcb'],
   ['#537677', '#55aaa2', '#986046', '#55aaa2'],
 ];
-const proofs = variants.map(([ceiling, wall, floor, sofa], index) => `<svg x="${index * 244}" width="240" height="620" overflow="hidden">` + [
+const proofs = variants.map(([ceiling, wall, floor, swatch], index) => `<svg x="${index * 244}" width="240" height="620" overflow="hidden">` + [
   plane('ceiling', 220, ceiling),
   at(0, 220, paint('wall', wall)),
   at(0, 347, plane('floor', 273, floor)),
-  at(161, 282, layer('fixed_shelf')), at(167, 336, layer('cabinet')),
-  at(171, 306, layer('plant')), at(47, 330, layer('floor_lamp')), at(74, 346, paint('sofa', sofa)),
+  at(161, 282, paint('fixed_shelf', swatch)), at(167, 336, paint('cabinet', swatch)),
+  at(171, 306, paint('plant', swatch)), at(47, 330, paint('floor_lamp', swatch)), at(74, 346, paint('sofa', swatch)),
 ].join('') + '</svg>');
 writeFileSync('build/finishes.svg',
   '<svg xmlns="http://www.w3.org/2000/svg" width="1092" height="780" viewBox="0 50 728 520">' +
