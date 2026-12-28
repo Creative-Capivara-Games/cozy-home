@@ -177,7 +177,13 @@ func set_color(target: StringName, color_id: StringName) -> Error:
 		return ERR_BUSY
 	if _state == null:
 		return ERR_UNCONFIGURED
-	if not PaintPalette.accepts(_catalog, _state.owned_item_ids, target, color_id):
+	# Only the editor may use an empty ID to clear an authored finish.
+	# The decoder still requires a known swatch for every saved override.
+	if color_id.is_empty():
+		if not PaintPalette.ORIGINALS.has(target) \
+				or not PaintPalette.can_save_target(_catalog, _state.owned_item_ids, target):
+			return ERR_INVALID_PARAMETER
+	elif not PaintPalette.accepts(_catalog, _state.owned_item_ids, target, color_id):
 		return ERR_INVALID_PARAMETER
 	var saved := _state.encode()
 	if PaintPalette.id_for(saved, target) == color_id:
