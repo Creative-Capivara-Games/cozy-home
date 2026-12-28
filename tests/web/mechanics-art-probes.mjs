@@ -1,5 +1,5 @@
 import { gridFrame, hasSurfaceGrid } from './room-geometry-fixture.mjs';
-import { gameArea, homeDock, portrait } from './portrait-fixture.mjs';
+import { gameArea, homeDock, hasLocalPaint, portrait } from './portrait-fixture.mjs';
 import { portraitSprites, portraitTextures } from './portrait-art.mjs';
 import { existsSync } from 'node:fs';
 import { expect } from '@playwright/test';
@@ -33,6 +33,11 @@ export function checkPackedMechanicsArt(pack) {
   for (const path of paths) {
     expect(existsSync(new URL('../../' + path, import.meta.url)), path).toBe(hasMechanicsArt);
     expect(files.has(path + '.import'), 'Packed texture: ' + path).toBe(hasMechanicsArt);
+  }
+  for (const item of ['plant', 'fixed_shelf', 'cabinet', 'floor_lamp']) {
+    const mask = 'assets/art/v02/' + item + '_mask.svg';
+    expect(existsSync(new URL('../../' + mask, import.meta.url)), mask).toBe(hasLocalPaint);
+    expect(files.has(mask + '.import'), 'Packed tint mask: ' + item).toBe(hasLocalPaint);
   }
   expect(files.has(ceilingPath + '.import'), 'Packed ceiling matches the room').toBe(continuousRoom);
   expect(files.has(azulejoPath + '.import'), 'Packed Home backdrop').toBe(hasAzulejo);
@@ -157,6 +162,7 @@ function locateSprite(frame, id, area, inventory, zoom = 1, preview = false) {
         }
         let score = 0;
         let hits = 0;
+        let ink = 0;
         for (const [dx, dy, sample] of candidates) {
           let weight = matchSample(frame, sample, x + 0.5 + dx * scale, y + 0.5 + dy * scale);
           if (!weight && preview) {
@@ -168,8 +174,14 @@ function locateSprite(frame, id, area, inventory, zoom = 1, preview = false) {
                 if (underGuide(pixel(frame, px + ox, py + oy), sample)) weight = 1;
           }
           score += weight;
-          if (weight > 0) hits++;
+          if (weight > 0) {
+            hits++;
+            if (sample !== 0xfff5d9) ink++;
+          }
         }
+        // The compact empty panel is the poster's paper color. A real poster
+        // tile must also contain a printed mark at its authored offset.
+        if (hasLocalPaint && tray && id === 'poster' && !ink) continue;
         if (hits < 10 || (best && score <= best.score)) continue;
         const [x1, y1, x2, y2] = silhouette;
         const left = x + 0.5 + (x1 - ax - 0.5) * scale;
@@ -198,18 +210,23 @@ function currentRoomImage(frame, overview = false) {
   const yAt = y => Math.round(top + y * scale);
   const pixelAt = (x, y) => pixel(frame, xAt(x), yAt(y));
   if (portrait) {
-    // Avoid seams between the perspective floorboards at y=130.
-    const columns = continuousRoom ? [18, 21, 24, 27, 218, 221, 230, 233] : [20, 26, 32, 38, 200, 206, 212, 218];
-    const intact = columns.map(x => pixelAt(x, 124) === 0xb46a45 && pixelAt(x, 130) === 0xeaaa70);
+    // On the 14 cm floor sample the clear centres of adjacent unstained boards.
+    // The wall, rail and wood must still agree in both outer thirds of the frame.
+    const columns = hasLocalPaint ? [19, 20, 24, 25, 205, 206, 210, 211]
+      : continuousRoom ? [18, 21, 24, 27, 218, 221, 230, 233] : [20, 26, 32, 38, 200, 206, 212, 218];
+    const intact = columns.map(x => pixelAt(x, 124) === 0xb46a45 && pixelAt(x, hasLocalPaint ? 132 : 130) === 0xeaaa70);
     if (intact.filter(Boolean).length < 5 || intact.slice(0, 4).filter(Boolean).length < 2
         || intact.slice(4).filter(Boolean).length < 2) return null;
-    if (pixelAt(150, 45) !== 0xffedcb || pixelAt(12, continuousRoom ? 133 : 145) !== 0xeaaa70) return null;
+    if (pixelAt(150, 45) !== 0xffedcb || pixelAt(hasLocalPaint ? 19 : 12, continuousRoom ? 133 : 145) !== 0xeaaa70) return null;
     if (continuousRoom) {
       // In edit mode the rejection notice can cover the middle of the
       // cornice. In overview Voltar covers the left edge on short screens.
       const trimX = hasSurfaceGrid && !overview ? 10 : 80;
-      if (pixelAt(80, -30) !== 0xb1c8b1 || pixelAt(trimX, -7) !== 0xaf6740
-          || pixelAt(231, homeDock ? 181 : 182) !== 0xeaaa70) return null;
+      if (pixelAt(80, -30) !== 0xb1c8b1 || pixelAt(trimX, -7) !== 0xaf6740) return null;
+      if (hasLocalPaint) {
+        // The clear front board at (230,183) composites #f1b67a38 over #eaaa70.
+        if (pixelAt(230, 183) !== 0xecad72) return null;
+      } else if (pixelAt(231, homeDock ? 181 : 182) !== 0xeaaa70) return null;
     } else {
       const paper = [0xe9efdb, 0xfff9e6, 0xc8dcbf, 0xd4debd, 0xffcc61];
       if (!paper.includes(pixel(frame, game.x + 6, Math.round(top * 0.75)))) return null;
@@ -264,8 +281,7 @@ function artProbe(frame, key) {
   if (key === '@stage' || key === '@stage:overview') return currentRoomImage(frame, key === '@stage:overview');
   if (key.startsWith('@')) {
     const area = { x: 0, y: 0, width: frame.width, height: frame.height };
-    // The dock repeats placed pieces as thumbnails. Disambiguate their
-    // projection and location when the scenario requires a particular role.
+    // Keep room and tray roles separate so unexpected duplicates are observable.
     const [id, role, scale = '1'] = key.slice(1).split(':');
     if (role === 'room') {
       const game = gameArea(frame);
