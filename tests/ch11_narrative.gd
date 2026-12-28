@@ -229,6 +229,8 @@ func _check_migration() -> void:
 
 func _check_personalization() -> void:
 	var palette: Script = load(FIXTURE.PALETTE)
+	var local_paint := preload("res://tests/room_geometry_fixture.gd").has_local_paint()
+	var unsupported := &"vintage_figure" if local_paint else &"plant"
 	_check(palette.IDS == [&"cream", &"peach", &"coral", &"honey", &"sage", &"lagoon", &"sky", &"lilac"]
 			and palette.COLORS.size() == 8, "palette has eight stable identifiers and swatches")
 	var directory := _path("personalization")
@@ -247,7 +249,7 @@ func _check_personalization() -> void:
 			and palette.id_for(game.snapshot(), &"wall") == &"cream"
 			and palette.id_for(game.snapshot(), &"sofa") == &"coral", "v2 acquires default colors in memory")
 	_check(await game.call("set_color", &"wall", &"cream") == OK
-			and await game.call("set_color", &"plant", &"sky") == ERR_INVALID_PARAMETER
+			and await game.call("set_color", unsupported, &"sky") == ERR_INVALID_PARAMETER
 			and await game.call("set_color", &"sofa", &"unknown") == ERR_INVALID_PARAMETER
 			and _slots(directory) == [raw, backup], "unchanged or invalid colors do not migrate v2")
 	repository.fail_write = true
@@ -278,8 +280,34 @@ func _check_personalization() -> void:
 			and palette.id_for(game.snapshot(), &"sofa") == &"sky"
 			and await game.call("set_color", &"sofa", &"coral") == OK
 			and game.snapshot().personalization == {}, "restoring individual colors removes only their overrides")
+	if local_paint:
+		var untouched := _slots(directory)
+		_check(await game.call("set_color", &"cabinet", &"sky") == ERR_INVALID_PARAMETER
+				and await game.call("set_color", &"cabinet", &"") == ERR_INVALID_PARAMETER
+				and await game.call("set_color", &"wall", &"") == ERR_INVALID_PARAMETER
+				and _slots(directory) == untouched, "unowned finishes and invalid resets cannot write")
+		repository.fail_write = true
+		_check(await game.call("set_color", &"plant", &"sky") == ERR_CANT_CREATE
+				and game.snapshot().personalization == {} and _slots(directory) == untouched,
+				"failed pot finish preserves both slots")
+		repository.fail_write = false
+		_check(await game.call("set_color", &"plant", &"sky") == OK
+				and await game.call("set_color", &"floor_lamp", &"honey") == OK
+				and await game.call("set_color", &"fixed_shelf", &"sage") == OK
+				and await game.continue_game() == OK, "starter finishes survive a save round trip")
+		var colors := game.snapshot()
+		_check(await rival.call("set_color", &"fixed_shelf", &"sky") == ERR_BUSY
+				and rival.snapshot() == colors, "stale shelf paint adopts all winning finishes")
+		_check(palette.id_for(colors, &"plant") == &"sky" and palette.id_for(colors, &"floor_lamp") == &"honey"
+				and palette.id_for(colors, &"fixed_shelf") == &"sage"
+				and colors.placements == detached.placements, "three independent finishes preserve exact poses")
+		_check(await game.call("set_color", &"plant", &"") == OK
+				and await game.continue_game() == OK and not game.snapshot().personalization.living_room.has("plant")
+				and palette.id_for(game.snapshot(), &"floor_lamp") == &"honey",
+				"Original removes only the selected pot override")
 	for invalid in [null, [], {"attic": {}}, {"living_room": 2}, {"living_room": {"sofa": 3}},
-			{"living_room": {"plant": "sky"}}, {"living_room": {"wall": "unknown"}}]:
+			{"living_room": {"plant": ""}}, {"living_room": {"cabinet": "sky"}},
+			{"living_room": {unsupported: "sky"}}, {"living_room": {"wall": "unknown"}}]:
 		var data := expected.duplicate(true)
 		data.personalization = invalid
 		_check(SaveState.decode(data, CATALOG) == null, "invalid v3 palette rejected: " + str(invalid))
