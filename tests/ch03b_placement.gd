@@ -218,7 +218,8 @@ func _empty_inventory(tree: SceneTree, expect: Callable) -> void:
 	await _frames(tree)
 	_click(home, room.canvas_point(Vector2(120, 149)), false)
 	await _frames(tree)
-	var compact := slots.get_child_count() == 3 if dock else slots.get_child_count() == 0 and control.visible
+	var local_paint := GEOMETRY_FIXTURE.has_local_paint()
+	var compact := _empty_tray(home, tray, slots, control, dock, local_paint)
 	expect.call(session.snapshot().placements.size() == 3 and GEOMETRY_FIXTURE.stored_keys(home).is_empty()
 			and compact and tray.size.y <= 76.0 and not tray.covers(home.size / 2.0),
 			"Placing the last movable object leaves the room clear and no items in storage")
@@ -230,13 +231,15 @@ func _empty_inventory(tree: SceneTree, expect: Callable) -> void:
 	if dock:
 		home.get_node("%InventoryButton").button_pressed = true
 		await _frames(tree)
-	compact = tray.visible and slots.get_child_count() == 3 if dock else control.visible
+	compact = _empty_tray(home, tray, slots, control, dock, local_paint)
 	expect.call(compact and GEOMETRY_FIXTURE.stored_keys(home).is_empty()
 			and tray.size.y <= 76.0 and not tray.covers(home.size / 2.0),
 			"Reloading keeps the tray compact in portrait when all furniture is in the room")
 	home.get_parent().size = Vector2(844, 390)
 	await _frames(tree)
-	if dock:
+	if local_paint:
+		compact = _empty_tray(home, tray, slots, control, dock, local_paint)
+	elif dock:
 		compact = tray.visible and slots.get_child_count() == 3 and tray.size.x <= 70.0 \
 				and not tray.get_global_rect().intersects(room.image_rect())
 	else:
@@ -250,13 +253,23 @@ func _empty_inventory(tree: SceneTree, expect: Callable) -> void:
 		expect.call(store.is_visible_in_tree(), "Selecting a placed item offers an explicit inventory-return action")
 		store.pressed.emit()
 		await _frames(tree)
-		expect.call((dock or not control.visible) and slots.get_child_count() == (3 if dock else 1)
+		expect.call((dock or not control.visible) and slots.get_child_count() == (3 if dock and not local_paint else 1)
 				and GEOMETRY_FIXTURE.stored_keys(home) == ["ITEM_FLOOR_LAMP"]
 				and GEOMETRY_FIXTURE.item_key(slots.get_child(0)) == "ITEM_FLOOR_LAMP"
 				and reloaded.snapshot().placements.size() == 2,
 				"Returning one item puts exactly one object in storage at the start of the tray")
 	home.get_parent().queue_free()
 	await _frames(tree)
+
+
+func _empty_tray(home: Control, tray: Control, slots: Control, control: Control, dock: bool, local_paint: bool) -> bool:
+	if not dock:
+		return slots.get_child_count() == 0 and control.visible
+	if not local_paint:
+		return tray.visible and slots.get_child_count() == 3
+	var title: Label = home.get_node("HUD/SelectionTitle")
+	return slots.get_child_count() == 0 and not tray.visible and title.is_visible_in_tree() \
+			and title.text == "DECOR_EMPTY_LANDSCAPE" and home.get_node("%Done").is_visible_in_tree()
 
 
 func _gestures(tree: SceneTree, expect: Callable) -> void:
