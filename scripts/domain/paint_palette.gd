@@ -45,9 +45,6 @@ static func accepts(catalog: ContentCatalog, owned: Array[StringName], target: S
 static func can_save_target(catalog: ContentCatalog, owned: Array[StringName], target: StringName) -> bool:
 	if catalog.room.room_id != ROOM_ID:
 		return false
-	match target:
-		&"wall":
-			return catalog.room.find_surface(target) != null
-		&"sofa":
-			return owned.has(target) and catalog.find_item(target) != null
-	return false
+	if target == &"wall":
+		return catalog.room.find_surface(target) != null
+	return DEFAULTS.has(target) and owned.has(target) and catalog.find_item(target) != null
