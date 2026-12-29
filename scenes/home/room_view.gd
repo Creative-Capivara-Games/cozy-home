@@ -33,6 +33,7 @@ var _reset_on_visible_layout := false
 var selected: ItemDefinition
 var preview: PlacementResolver.Result
 var drag_source: ItemDefinition
+var _pending_scene: Dictionary
 
 var ghost: Vector2:
 	get:
@@ -76,7 +77,15 @@ func _sync_camera() -> void:
 			_reset_on_visible_layout = false
 
 
+# Keep the snapped destination on screen until the save returns. Only the
+# session snapshot can make the move permanent or roll it back on failure.
+func hold_drop(scene: Dictionary) -> void:
+	_pending_scene = scene
+	queue_redraw()
+
+
 func show_snapshot(content: ContentCatalog, snapshot: Dictionary) -> void:
+	_pending_scene = {}
 	_source_room = content.room
 	grid = null
 	if uses_surface_grid and content.room.find_surface(&"cabinet_top") != null:
@@ -331,7 +340,7 @@ func _draw_grid_scene(frame: Rect2) -> void:
 	_backdrop.position = frame.position
 	_backdrop.scale = factor
 	var active := selected.item_id if selected != null else &""
-	var scene := grid.poses
+	var scene := grid.poses if _pending_scene.is_empty() else _pending_scene
 	var outside: bool = preview != null and (preview.candidate.is_empty() or preview.candidate.reason == &"outside")
 	if preview != null and not outside:
 		scene = preview.candidate.scene
@@ -344,10 +353,18 @@ func _draw_grid_scene(frame: Rect2) -> void:
 	draw_set_transform(frame.position, 0, factor)
 	if wall_selected:
 		_draw_selection_corners(wall_area())
+	# The candidate replaces the moving group in the projected scene.
+	# Draw its committed pose underneath, including objects carried on top.
+	if drag_source != null and preview != null and not outside:
+		for id in order:
+			if _in_drag_group(id) and grid.visual(id, grid.poses) != grid.visual(id, scene):
+				_paint_piece(catalog.find_item(id), grid.visual(id, grid.poses), SOURCE_OPACITY)
 	for id in order:
 		var opacity := 1.0
-		if id == active and preview != null and not ghost_valid:
-			opacity = SOURCE_OPACITY if outside else 0.5
+		if outside and _in_drag_group(id):
+			opacity = SOURCE_OPACITY
+		elif id == active and preview != null and not ghost_valid:
+			opacity = 0.5
 		_paint_piece(catalog.find_item(id), grid.visual(id, scene), opacity)
 	if active and outside and ghost.is_finite():
 		var area := selected.visual_rect_at(ghost)
@@ -360,6 +377,12 @@ func _draw_grid_scene(frame: Rect2) -> void:
 		else:
 			_highlight(scene[active], scene, ghost_valid)
 	draw_set_transform(Vector2.ZERO)
+
+
+func _in_drag_group(id: StringName) -> bool:
+	if drag_source == null or not grid.poses.has(id):
+		return false
+	return id == drag_source.item_id or SurfaceGrid.TOPS.get(grid.poses[id].surface, &"") == drag_source.item_id
 
 
 func _highlight(at: Dictionary, scene: Dictionary, valid: bool) -> void:

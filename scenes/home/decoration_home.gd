@@ -405,6 +405,7 @@ func _pointer_button(id: int, point: Vector2, pressed: bool, cancelled: bool) ->
 			cancel_interaction()
 			if target.is_valid() and not target.candidate.is_empty():
 				var at: Dictionary = target.candidate.at
+				_room.hold_drop(target.candidate.scene)
 				await _save_decoration(_session.place_grid.bind(item.item_id, at.surface, at.cell), "DECOR_SAVED")
 			elif target.is_valid():
 				await _place(item, target.surface, target.anchor)
@@ -425,7 +426,7 @@ func _handle_stage_tap(point: Vector2) -> bool:
 		var surface := _room.drop_surface(_item, _room.room_point(point))
 		if surface and surface.surface_type != &"floor":
 			return false
-	var wall := not _room_view and _inventory_open and _room.on_free_wall(_room.room_point(point))
+	var wall := not _room_view and _room.on_free_wall(_room.room_point(point))
 	cancel_interaction()
 	if wall:
 		_room.wall_selected = true
