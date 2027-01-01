@@ -11,7 +11,7 @@ git status --short --branch
 git log -3 --oneline
 git diff --stat 7a8f833...HEAD
 art/diorama/study.sh check
-art/diorama/study.sh papel --quick
+art/diorama/study.sh mel --quick
 ```
 
 For an existing checkout, inspect local edits first, fetch the branch explicitly and switch to it without overwriting local work. Read [AGENTS.md](../../AGENTS.md), [the runbook](../IMPLEMENTATION_RUNBOOK.md), [the study guide](../../art/diorama/README.md) and [manifest](../../art/diorama/manifest.json). Use [production](../../.agents/skills/cozy-blender-production/SKILL.md), [review](../../.agents/skills/cozy-diorama-review/SKILL.md) and [export](../../.agents/skills/cozy-diorama-export/SKILL.md) for offline 0.3. The [0.2 direction](../V02_DIRECTION.md) still governs the game.
@@ -28,12 +28,18 @@ The design is an original Brazilian living room from around the turn of the mill
 
 Commit 5fd18d8 contains the self-contained [master](../../art/diorama/rooms/living_room.blend), hidden figures, material assets and review tools. See [the finish sheet](../../art/diorama/proofs/comparison.png) and [scale proof](../../art/diorama/proofs/scale.png). The independent radio and books travel with their supports in Blender. The framed stage recalls Davi's show. The other reward sits on the shelf. These are visual studies, not new inventory entries.
 
-**Pending decision** — Ask the owner to choose Mel, Papel or Jardim or identify refinements. Recommend Papel for sticker-like outlines at small size. Keep the choice open in the manifest until the owner explicitly approves. The source opens in Mel. The other finishes are nondestructive render recipes. An in-game phone capture cannot exist yet.
+## Phase 2 checkpoint · Mel
 
-## Next work after the visual choice
+The owner explicitly selected **Mel** from the sheets at 5fd01ea. Continue with the warm Cycles lighting and brown Freestyle outlines of the Blender master. The older Papel scale proof is a geometric reference with identical dimensions. The choice is recorded in the manifest. Keep it through future work unless the owner changes direction.
 
-1. Record the chosen finish and exact source revision. Build an offline export trial with the cabinet and plant first. Render the empty room, isolated transparent objects, separate contact shadows and paint masks using one camera and one pixel scale. Keep each crop's pivot offset. Compare a recomposition against the full reference and verify there are no inherited shadows or duplicate plants.
-2. Test the same contract on the sofa, wall poster, shelf, figure and lamp. Export only necessary orientations. Record physical envelopes separately from screen selection, silhouette and support footprints. The JSON measurement report contains conservative mesh bounds and is unsuitable as a collision map.
+See [how the geometry and materials were built](../../art/diorama/proofs/materials.png) and the [empty, restored and moved layouts](../../art/diorama/proofs/layers.png). Rebuild all offline sprite assets using [Phase 2 commands](../../art/diorama/README.md#mel--phase-2-offline-export). The kit is a generated build output. No previous work directory is required. Use the tracked master and scripts. The full render includes bounced light and inter-object shadows, so the layered image is a visual approximation. The static proof measured a mean absolute RGB channel difference of 7.10 out of 255 across 864,526 opaque reference pixels in the initial build. Inspect the actual images as well as the numeric comparison.
+
+An early swap hid the lake figure behind the cabinet. The proof now draws dependents after their current host. Verify that the plant is on the shelf, the figure and radio sit on the cabinet and no previous plant remains. Negative checks reject a floating or overhanging pot. The floor and two walls remain one image with the window. Materials and dimensions are reusable. No separate rooms or exterior have been built.
+
+## Next work
+
+1. Inspect the Mel kit on both walls, especially the rotated shelf, carried pieces and posters. Check crops, paint masks on light and dark colours and hand-authored physical envelopes. The turned.png proof tests the cabinet, plant, radio and sofa in a second layout. Extend it to the wall shelf and its dependents. Keep the prototype isolated from player saves. The original frontal room and #95 controls remain operational.
+2. The owner asked about future rooms and exterior views. A possible path is separate room-local layouts with shared item definitions and a house overview opening each room. For a cutaway house, specify transforms from each local floor to a common plan plus consistent door, window and wall positions. The current window is baked into the empty background. A connected layout would need modular walls or a matching exterior render. Confirm scope before adding rooms or persisted IDs.
 3. Prototype in an isolated Godot scene with disposable state. Inspect [SurfaceGrid](../../scripts/domain/surface_grid.gd) and [RoomView](../../scenes/home/room_view.gd). Reuse placement rules, grid pitch, group actions and inverse input concepts. The current floor magnification and single wall are specific to the frontal room. Define both wall planes, rotation footprints and occlusion before changing any persisted pose. Preserve the original 0.2 path and avoid interpreting legacy cells as compact-room positions.
 4. Check 320 × 568, 390 × 844 and desktop with the tray open and closed. Exercise a shelf transfer, moving and storing an occupied cabinet, undo, overlapping selection, cancellation and zoom. Keep touch regions at least 44 CSS px with assisted snapping. Plan save compatibility with the owner before any schema or geometry change. Follow the protected-test and serial Web process for gameplay integration.
 5. Keep separate decisions for visual acceptance, physical-device review, licensing, publication and merge. No public preview is needed for an offline study.

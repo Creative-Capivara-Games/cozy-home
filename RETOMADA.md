@@ -2,7 +2,7 @@
 
 ## Vila do Ipê v0.3 · estudo de diorama
 
-> Retome `Creative-Capivara-Games/cozy-home` pela versão mais recente da branch `feat/diorama-v03`. Leia [o handoff do diorama](docs/gameplay/diorama-handoff.md), `AGENTS.md` e [o guia do Blender](art/diorama/README.md). Confira o último checkpoint e a escolha de acabamento antes de avançar. A sala frontal continua disponível. Não faça merge nem publique no Firebase.
+> Retome `Creative-Capivara-Games/cozy-home` pela versão mais recente da branch `feat/diorama-v03`. Leia [o handoff do diorama](docs/gameplay/diorama-handoff.md), `AGENTS.md` e [o guia do Blender](art/diorama/README.md). O acabamento escolhido é Mel. Confira o checkpoint da Fase 2 e as instruções para reproduzir a montagem por peças. A sala frontal continua disponível. Não faça merge nem publique no Firebase.
 
 ## Histórico da sala frontal v0.2
 

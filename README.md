@@ -2,7 +2,7 @@
 
 ## Vila do Ipê v0.3 · offline diorama study
 
-[Resume the study](docs/gameplay/diorama-handoff.md) · [Compare finishes](art/diorama/proofs/comparison.png) · [Open the Blender guide](art/diorama/README.md)
+[Resume the study](docs/gameplay/diorama-handoff.md) · [Mel materials](art/diorama/proofs/materials.png) · [Layer study](art/diorama/proofs/layers.png) · [Open the Blender guide](art/diorama/README.md)
 
 The branch keeps the frontal game playable. Blender is only needed to reproduce or edit the separate diorama study.
 

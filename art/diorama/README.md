@@ -29,3 +29,25 @@ The check command writes `dimensions-m.json` and a standalone `materials.blend`.
 * At 320 px, a 20 cm world-axis step projects to about 9.2 px. The sofa spans about 82 px along its long edge. Test 44 CSS px selection targets separately in the future game. The comparison sheet measures visual readability only.
 * Check camera, geometry, visible contact, material choices and provenance before refreshing hashes via `sha256sum art/diorama/rooms/living_room.blend art/diorama/references/finishes.json`. Update draft entries after an intentional edit. Keep artistic approval separate.
 * For context and the next decision see [the handoff](../../docs/gameplay/diorama-handoff.md).
+
+## Mel · Phase 2 offline export
+
+The owner selected Mel at 5fd01ea. [Material breakdown](proofs/materials.png) · [Assembly proof](proofs/layers.png). Blender alone produces the two diagnostic passes, the unoccupied architecture, the objects, their alternate views and the visibility masks. The packaging step uses the same PNG codec as the project's Web checks, available after `npm ci` with the committed lockfile. No new dependencies enter the game.
+
+Run from the project root with Blender 4.3.2, Node 24 and Inkscape 1.4. Keep the full Mel reference alongside the kit until the comparison has passed.
+
+```sh
+art/diorama/study.sh check
+art/diorama/study.sh mel
+art/diorama/study.sh materials
+node art/diorama/scripts/compare.mjs --materials
+art/diorama/study.sh layers
+node art/diorama/scripts/pack.mjs
+node art/diorama/scripts/compare.mjs --layers
+```
+
+- The master uses 18 matte materials. Wooden boards, flowers, woven patterns and the poster are original geometry. The clay and unlit views are temporary overrides rendered from the same camera. They never change the saved file.
+- `build/diorama/passes/` contains intermediate renders. `build/diorama/mel-kit/` is the portable kit. Its 18 images comprise a room with window, eleven independent object groups and six quarter-turn views. Nine white alpha masks separate paint from ornament. Ten independent contact patches follow compatible items. These are soft approximations. Isolating objects changes reflected light and removes fixed cast shadows.
+- `layout.json` uses metres in Blender axes and top-left pixels in image space. Project a pivot with `origin_px + x * axes_px_per_m[0] + y * axes_px_per_m[1] + z * axes_px_per_m[2]`. Subtract `pivot_px` to place the sprite and mask. Subtract `contact_pivot_px` for the shadow. Round only at the final blit. The reference canvas is 1200 px square. Alternate views use their source pivot for rendering. A placement system must supply an appropriate position for the selected wall or floor.
+- `contact_m` contains a centre offset and dimensions in floor or wall coordinates. `top_m` provides a support centre in XYZ relative to its parent and full XY dimensions. Child `offset_m` uses the master pose. Remap the local offsets when moving between supports or turning furniture. Do not use alpha bounds as collision dimensions.
+- Three static compositions exercise carrying, recolouring, switching supports and a quarter turn of the cabinet with radio and plant. See restored.png, moved.png and turned.png in build/diorama. The packer uses the original proof order with children drawn over their current support. General overlap sorting, directional variants of decorations when a complete group turns, and touch hit testing remain game work. There is no new runtime catalog or saved record.
