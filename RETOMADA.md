@@ -1,8 +1,10 @@
 # Retomada · Cozy Home
 
-## Vila do Ipê v0.3 · Fase 3B · tapete editável
+## Vila do Ipê v0.3 · Fase 3C · rotação e cores
 
-> Retome a branch local `feat/mel-rug`, derivada de `feat/mel-playtest`. O [tapete editável](docs/gameplay/diorama-handoff.md#phase-3b) está implementado em `c105a44`. Abra **Testar sala Mel**, toque no tapete ou no atalho **Tapete** e arraste para baixo do sofá. Experimente **Guardar**, recolocar e desfazer. Falta a avaliação desta versão no celular físico.
+> Retome a branch local `feat/mel-decor`, baseada em `90c8c58`. Leia o [handoff da Fase 3C](docs/gameplay/diorama-handoff.md#phase-3c) e `AGENTS.md`. A implementação está em `afab92a`. Em **Testar sala Mel**, selecione sofá, armário ou tapete e use **Girar 90°**. Experimente girar o armário com livros em cima. Sem peça selecionada, use **Cores da sala** para testar as paredes e o piso. O layout é temporário.
+
+> A [Fase 3B](https://github.com/Creative-Capivara-Games/cozy-home/pull/98) com o tapete editável foi aprovada no preview de `90c8c58`. A Fase 3C está apenas no ambiente local. Faltam revisão no celular físico e autorização para compartilhá-la no GitHub e publicar outro preview. Não faça merge.
 
 > A [Fase 3A](docs/gameplay/mel-playtest.md) foi testada no commit `f466cf7` do [PR #97](https://github.com/Creative-Capivara-Games/cozy-home/pull/97). A autorização cobriu um único preview de três dias. Não renove, publique outra versão ou faça merge sem nova autorização.
 

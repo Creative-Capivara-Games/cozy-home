@@ -2,21 +2,52 @@
 
 ## Start here
 
+Resume local `feat/mel-decor`. The owner approved the editable rug on [PR #98](https://github.com/Creative-Capivara-Games/cozy-home/pull/98), [Web CI](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/53205896901) at `90c8c58`. Its verified Firebase preview was scoped to Phase 3B. The next candidate is local. Obtain authorization for new public content or hosting. Do not merge, renew a channel or publish to live.
+
+## Phase 3C
+
+Runtime commit `afab92a` builds on `90c8c58`. Follow the [playtest setup](mel-playtest.md) and [art recipe](../../art/diorama/README.md#mel--phase-3c-runtime-export). The original room, protected files, GameSession and save schema are unchanged. The playtest keeps the last 40 actions until reload.
+
+1. Choose **Testar sala Mel**. Tap the sofa and use **Girar 90°**. Turn the rug with the **Tapete** shortcut, store it, then place it again. A piece near a wall shifts just enough to fit. A turn blocked by another piece should leave the selection, room and undo history intact. Try turning a stored item before placement.
+2. Place the cabinet near the right wall. Transfer the books from the shelf and turn the cabinet four times. Check book orientation, contact, shadow, tapping through transparent margins, storage and undo. Transfer an object back to the shelf. Only the sofa, cabinet and rug have independent turns. The lamp stays upright, wall pieces keep their assigned wall and smaller items inherit the support orientation.
+3. Clear the selection. Open **Cores da sala**, preview the left and right walls independently and choose a wood tone under **Piso**. Each surface has five choices plus the original finish. The circular arrow resets just that surface. **Cancelar** or Back discards the draft. **Aplicar** commits all changes as one undoable step. Check the trim, curtains, window and plank lines.
+4. Move the sofa past the lamp and cabinet, then try selecting the rug underneath. Depth and picking use the same order, with the rug under furniture, floor pieces ordered by their projected footprints and supported objects drawn above their owner. Tall intersections, wall clearances and contact shadows remain approximations in this 2D playtest.
+
+### Local validation
+
+The Blender source check passed with 14 groups and 18 materials. The expanded layer comparison measured mean channel difference 7.10/255 on 864,526 opaque reference pixels. All 61 runtime PNG hashes matched. The project art review script also passed its existing master and SVG checks. Pending reviews include physical phone, artist acceptance and commercial rights.
+
+Separate local probes exercised 4,608 rug placements (1,152 cell centres in each orientation), both pairs of carried props, transfers, blocked turns, walls, storage and undo. Chromium runs used emulated touch at 320 × 568 and 390 × 844 and a mouse at 1280 × 720. They checked four cabinet views, independent color previews, cancel, undo, rug interactions, interrupted drags, zoom and transfers. Frame comparisons confirmed the visible window stayed unchanged. These focused probes are outside the protected regression suite.
+
+At `afab92a0a3b9ba831ff3eeeac7ba29112430cf04`, `./tools/build.sh all` passed 1,477 checks and exported Web. The local artifact used run ID 1 and attempt 1. `node tools/hosting/artifact.mjs prepare` and `verify` passed, including verification after the browser run. `npm run test:web` passed 4 artifact checks and 87 Playwright scenarios (36 desktop, 51 mobile, 15 desktop skips) in 11.5 minutes. No remote CI or Firebase run was requested for this local candidate.
+
+- Content checksum `b9b621bfa11e1ed3fd4f8e315ef48ac56ee9666bb6a9591cd5edfd5911623a76`
+- Hosting manifest SHA-256 `844d2dd18f8aa8996e7043255acb7183608c2a00cd4029efd385f4fc139af529`
+
+To restore from the incremental bundle in a new checkout, fetch the Phase 3B base `90c8c581acb96877b31a5c8a4042e1229ab637c2` from `feat/mel-rug` first. With a clean tree and no existing branch of the same name, run the following from the repository root.
+
+```sh
+git bundle verify /path/to/Mel-3C.bundle
+git fetch /path/to/Mel-3C.bundle refs/heads/feat/mel-decor:refs/heads/feat/mel-decor
+git switch feat/mel-decor
+git log -2 --oneline
+```
+
+## Earlier previews
+
 The owner approved the [Phase 3A playtest](mel-playtest.md) on `feat/mel-playtest` at `f466cf7`. [Web CI](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/53172645733) and [Firebase Hosting](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/53174064187) passed. The preview authorization covered this candidate alone. Do not merge or renew.
 
 ## Phase 3B
 
-The editable rug is implemented locally on `feat/mel-rug` at `c105a44`, based on the approved Phase 3A candidate. State remains disposable. No save or art format changed. Use the [playtest setup](mel-playtest.md) with this checkout. The PR #97 preview contains only Phase 3A.
+The editable rug was implemented on `feat/mel-rug` at `c105a44`, based on the approved Phase 3A candidate. State remains disposable. No save or art format changed. Use the [playtest setup](mel-playtest.md) with this checkout. The PR #97 preview contains only Phase 3A.
 
 1. Tap a visible part of the rug or the **Tapete** shortcut at the left of the tray. The selected rug is outlined and floor furniture becomes translucent. Tap the highlighted shortcut to cancel. Drag the rug or its shortcut, or tap a floor destination while selected. Check that the rug stays inside the room, including at maximum zoom.
 2. Move the rug under the sofa. Select it again via the shortcut and use **Guardar**. The inventory opens on the page containing the rug. Leave the floor bare or drag the rug back into the room. Undo placement, storage and movement separately. The furniture should keep its original positions.
 3. Check overlapping objects, interrupted touch, zoom, transferring books from the shelf to the cabinet and **Guardar tudo**. MelRoom caches sprite alpha masks for picking because Godot 4.7.2 does not expose the old texture opacity call to GDScript. Nearby selection only applies outside visible sprites.
 
-Local checks covered the release Web export with Playwright Chromium on touch viewports of 320 × 568 and 390 × 844 and desktop mouse at 1280 × 720. A separate Godot probe checked all 1,152 floor cell centres for bounds, layer order, furniture independence, storage and undo. These probes are separate from the protected suite. Physical review of the rug and any new public preview remain pending.
+Local checks covered the release Web export with Playwright Chromium on touch viewports of 320 × 568 and 390 × 844 and desktop mouse at 1280 × 720. A separate Godot probe checked all 1,152 floor cell centres for bounds, layer order, furniture independence, storage and undo. These probes are separate from the protected suite. The owner subsequently approved the Phase 3B preview on PR #98.
 
 At `c105a44`, `./tools/build.sh all` passed 1,477 checks and exported Web. The local artifact passed prepare and verification. For `npm run test:web`, use a Tesseract data directory with English, Portuguese and the system TSV configuration. An initial run lacked that configuration. The complete run with it passed four artifact tests and 87 Playwright scenarios (36 desktop, 51 mobile) with 15 desktop skips. No protected files changed.
-
-Furniture rotation, wall and floor customization and depth refinements remain proposals for this phase.
 
 ## Phase 2 source
 
