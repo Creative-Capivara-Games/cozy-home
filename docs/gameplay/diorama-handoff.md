@@ -2,20 +2,17 @@
 
 ## Start here
 
-Resume `feat/mel-decor`. The owner approved the Phase 3C mechanics at `5463614` on [PR #99](https://github.com/Creative-Capivara-Games/cozy-home/pull/99). UI and personalization remain open for review. [Web CI](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/53211080717) and [Firebase Hosting](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/53212545856) passed for that commit. The authorization covered one three-day preview. Do not merge, renew or publish another build without approval.
+Resume the local review branch `docs/mel-ui-review` based on `feat/mel-decor`. The owner approved the Phase 3C mechanics at `5463614` on [PR #99](https://github.com/Creative-Capivara-Games/cozy-home/pull/99). UI and personalization remain open for review. [Web CI](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/53211080717) and [Firebase Hosting](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/53212545856) passed for that commit. The authorization covered one three-day preview. Do not merge, renew or publish another build without approval.
 
 ## Phase 3D
 
-**Full UI and personalization review · planned.** Schedule this review after the Phase 3C mechanics playtest and before integrating Mel into the main game. The existing room and Mel are both playable, so the team can compare the same tasks before committing to final controls.
+**Full UI and personalization review · ready for owner review.** Keep this checkpoint between the mechanics playtest and integration into the main game. Open the [annotated walkthrough](../../experiments/mel-ui/Revisao-Sala-Mel.pdf) and the [offline prototype guide](../../experiments/mel-ui/README.md). No production controls changed.
 
-Prepare a side-by-side walkthrough of the current game and Mel. Cover the menu and settings, room navigation, inventory, decoration and customization, then follow a neighborhood activity through dialogue, minigame, reward and return home. Flag inconsistent actions, unclear selection states, legibility and touch reach. Compare phone layouts with desktop mouse input.
+- Pages 1–3 compare the missing per-item customization path with the previous room. Try a dedicated **Personalizar** action (A) and immediate swatches (B). Keep wall and floor colors distinct from upholstery.
+- Pages 4–5 compare the separate rug shortcut with two alternatives. Try stored and placed tabs (C) and a single list with stable positions (D). Preserve access to a rug covered by furniture.
+- Pages 6–14 cover navigation, settings, activities, rewards, feedback, viewport differences and the review script. Recheck the overlapping save notice and invalid-drop marker on a physical phone.
 
-Bring two reported issues to the review.
-
-- **Direct customization.** In Mel, tapping or clicking a piece no longer offers the previous customization path. Compare the same item in both rooms. Show how to reach its finishes and how selection, movement, rotation, cancel and undo interact. Include the separate **Cores da sala** flow for walls and flooring.
-- **Rug in the tray.** The placed rug has its own **Tapete** bubble beside the inventory. Compare its presentation with other items when stored, placed and covered by furniture. Check that players can find and select it under the sofa.
-
-Bring annotated screens and alternatives to the owner. Record decisions and follow-up work after review. The gesture, tray layout and visual treatment remain undecided.
+Next, collect the owner's feedback on the two choices independently. Record any revised alternatives and physical-device results before implementing changes. No default in the prototype represents an approved design.
 
 ## Phase 3C
 

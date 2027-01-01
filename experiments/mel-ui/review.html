@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vila do Ipê · Oficina da Sala Mel</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#442f2c;--teal:#155e5a;--paper:#fffaed;--line:#dfceb3;--gold:#ffcb76;--red:#994332}
+body{margin:0;background:#f5f0e5;color:var(--ink);font:16px/1.42 system-ui,sans-serif}
+main{display:grid;grid-template-columns:1fr 394px;gap:7%;max-width:1000px;padding:32px;margin:auto;align-items:center;min-height:100svh}
+h1{font:600 clamp(40px,5vw,61px)/1 Georgia,serif;margin:16px 0;letter-spacing:-.04em}
+.kicker{font-size:12px;font-weight:800;color:var(--red);letter-spacing:.16em;text-transform:uppercase}
+p{margin:8px 0 17px}
+h2{font-size:16px;margin:22px 0 8px}
+small{display:block;color:#6b5145;font-size:14px;margin:7px 0}
+button{font:inherit;font-size:14px;font-weight:700;color:var(--ink);min-height:46px;min-width:44px;cursor:pointer;border:1px solid var(--line);background:var(--paper);border-radius:13px;padding:6px 10px;touch-action:manipulation}
+button:focus-visible,canvas:focus-visible{outline:3px solid #bf502d;outline-offset:2px}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.5;cursor:default}
+button[aria-pressed=true],.strong{background:var(--teal);color:white;border-color:var(--teal)}
+.row{display:flex;gap:7px;align-items:center}
+.row>*{flex:1}
+.row>button{padding:6px}
+aside .row button{text-align:left;padding:9px 10px}
+aside b{color:var(--teal)}
+.task{border-left:4px solid #d2894c;padding-left:14px;margin-top:23px;font-size:15px}
+.note{margin-top:20px;border-top:1px solid var(--line);padding-top:12px;font-size:13px}
+#demo{background:var(--paper);border-radius:28px;overflow:hidden;box-shadow:0 20px 55px #78573a22,0 0 0 1px #dec9ac;min-width:0}
+header,.line{display:flex;align-items:center;justify-content:space-between;gap:6px}
+header{padding:8px 13px}
+header button,.plain{background:transparent;border:0;color:var(--teal);padding:0 5px}
+header strong{font:700 20px Georgia;text-align:center}
+canvas{display:block;background:radial-gradient(#e6c99b 1px,transparent 1.5px) 0 0/22px 22px,#faebcd;cursor:pointer;width:100%;height:auto;aspect-ratio:1;-webkit-tap-highlight-color:transparent}
+#message{min-height:42px;padding:10px 4px;text-align:center;font-weight:650;font-size:14px;background:#faebcd;color:#654839}
+#tray{padding:4px 12px 14px;border-top:2px solid #eccb96;min-height:195px}
+.line{min-height:48px;font-size:17px}
+.line span{font-weight:500;font-size:13px}
+.items{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.items button{padding:6px 0 4px;font-size:13px;background:#fff1d5}
+.items button.on{border:2px solid var(--teal);background:#e5efe6;color:var(--teal)}
+.items img{height:39px;width:92%;display:block;object-fit:contain;margin:0 auto 3px}
+.items span{display:block;font-size:11px;font-weight:500}
+.tabs{margin-top:4px}
+.tabs [aria-pressed=true]{background:var(--gold);color:var(--ink);border-color:#e6a042}
+.swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:6px}
+.swatches button{min-height:44px;padding:0;border:1px solid #80594594;background:var(--swatch);color:#312723;font-size:19px}
+.swatches [aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--paper);border:3px solid var(--teal)}
+.actions{margin-top:6px}
+.actions button,.actions button:disabled{font-size:13px}
+.empty{margin-top:20px;text-align:center;color:#795342;font-size:14px}
+@media(max-width:810px){
+ main{display:flex;flex-direction:column;padding:20px 12px;gap:18px}
+ main>*{width:100%;max-width:440px}
+ h1{font-size:36px;margin:8px 0}
+ aside p{font-size:14px}
+ .note{margin-top:9px} h2{margin-top:12px}
+ aside .row button{padding:6px;font-size:13px}
+ canvas{max-height:calc(100svh - 312px);min-height:236px;width:auto;max-width:100%;margin:auto}
+ .stage{background:#faebcd}
+ #tray{padding-inline:8px}
+ #tray button{font-size:13px}
+ #tray .items button{font-size:12px}
+ .line{font-size:16px}
+}
+</style>
+<main>
+<aside>
+<div class="kicker">Vila do Ipê &nbsp; / &nbsp; Fase 3D</div>
+<h1>Oficina da Sala Mel</h1>
+<p>Combine uma opção de cada grupo e experimente na sala. As quatro combinações estão em avaliação.</p>
+<h2>01 &nbsp; Ao tocar no sofá</h2>
+<div class="row" id="paintOptions"><button data-mode="A">A · Personalizar</button><button data-mode="B">B · Cores diretas</button></div>
+<small id="paintHint"></small>
+<h2>02 &nbsp; Na bandeja</h2>
+<div class="row" id="trayOptions"><button data-mode="C">C · Duas abas</button><button data-mode="D">D · Lista única</button></div>
+<small id="trayHint"></small>
+<p class="task"><b>Experimente</b><br>Deixe o sofá lilás. Depois, encontre o tapete pela bandeja, guarde e recoloque. Troque de opção e compare os caminhos.</p>
+<small class="note">Protótipo local com quatro peças, duas orientações e posições predefinidas. Só o sofá tem amostras de cor. Nada é salvo no jogo.</small>
+</aside>
+<section id="demo" aria-label="Simulação da interface">
+<header><button id="reset">Reiniciar</button><strong>Sala Mel</strong><button id="undo">Desfazer</button></header>
+<div class="stage"><canvas width="1200" height="1200" aria-label="Sala de teste. Use também os cartões da bandeja para selecionar os objetos."></canvas></div>
+<div id="message" role="status"></div>
+<div id="tray"></div>
+</section>
+</main>
+<script>
+const layers = /* LAYERS */
+const $=selector=>document.querySelector(selector);
+const ctx=$('canvas').getContext('2d');
+const tray=$('#tray');
+const names={rug:'Tapete',sofa:'Sofá',plant:'Planta',cabinet:'Armário'};
+const colors={'Original':'#ed806d','Sálvia':'#97be8c','Lagoa':'#65b8b3','Céu':'#87bde0','Lilás':'#baa6d8'};
+const initial=()=>({placed:['rug','sofa'],color:'Original',turn:{},near:true});
+let board=initial(), historySteps=[], selected='', filter='stored', paint='A', list='C', draft='', hits=[];
+const preload=[];
+for(const p of Object.values(layers)){
+  for(const field of ['image','mask','shadow']){
+    if(!p[field])continue;
+    const image=new Image();
+    image.src=p[field];
+    p[field]=image;
+    preload.push(image.decode());
+  }
+}
+const offscreen=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
+function upholstery(part,tone){
+  if(tone==='Original')return part.image;
+  const {width:w,height:h}=part.image;
+  const out=offscreen(w,h), g=out.getContext('2d');
+  g.drawImage(part.mask,0,0);
+  const mask=g.getImageData(0,0,w,h).data;
+  g.clearRect(0,0,w,h);
+  g.drawImage(part.image,0,0);
+  const pixels=g.getImageData(0,0,w,h), data=pixels.data;
+  const rgb=colors[tone].slice(1).match(/../g).map(x=>parseInt(x,16));
+  for(let i=0;i<data.length;i+=4){
+    if(!mask[i+3])continue;
+    const shade=Math.max(data[i],data[i+1],data[i+2])/236;
+    for(let j=0;j<3;j++)data[i+j]+=(Math.min(255,rgb[j]*shade)-data[i+j])*mask[i+3]/255;
+  }
+  g.putImageData(pixels,0,0);
+  return out;
+}
+const inRoom=id=>board.placed.includes(id);
+const part=id=>layers[id+(board.turn[id]?'_turn':'')];
+function thumbnail(id){
+  const p=part(id);
+  if(id!=='sofa'||board.color==='Original')return p.image.src;
+  const small=offscreen(104,98);
+  small.getContext('2d').drawImage(upholstery(p,board.color),0,0,104,98);
+  return small.toDataURL();
+}
+function scene(){
+  hits=[];
+  ctx.clearRect(0,0,1200,1200);
+  for(const id of ['room','clock','fixed_shelf','books','vintage_figure','rug','cabinet','sofa','plant']){
+    if(names[id]&&!inRoom(id))continue;
+    const p=part(id);
+    let {x,y}=p;
+    if(id==='rug'&&board.near){x-=board.turn.rug?118:162;y-=60}
+    if(id==='sofa'&&board.turn.sofa){x+=56;y+=32}
+    if(id==='plant'){x=681;y=1015}
+    ctx.save();
+    if(selected==='rug'&&names[id]&&id!=='rug')ctx.globalAlpha=.46;
+    if(p.shadow)ctx.drawImage(p.shadow,x-p.offset[0],y-p.offset[1]);
+    x=Math.round(x-p.pivot[0]);y=Math.round(y-p.pivot[1]);
+    const img=id==='sofa'?upholstery(p,draft||board.color):p.image;
+    if(selected===id){
+      ctx.shadowColor='#ffb122';ctx.shadowBlur=8;
+      for(const [dx,dy] of [[-5,0],[5,0],[0,5],[0,-5]]){
+        ctx.shadowOffsetX=dx;ctx.shadowOffsetY=dy;ctx.drawImage(img,x,y);
+      }
+      ctx.shadowBlur=ctx.shadowOffsetX=ctx.shadowOffsetY=0;
+    }
+    ctx.drawImage(img,x,y);
+    ctx.restore();
+    if(names[id])hits.unshift({id,img,x,y});
+  }
+}
+function button(key,label,cls=''){
+  return '<button class="'+cls+'" data-key="'+key+'">'+label+'</button>';
+}
+function render(status=''){
+  scene();
+  $('#undo').disabled=!historySteps.length||!!draft;
+  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',[paint,list].includes(b.dataset.mode)));
+  $('#paintHint').textContent=paint==='A'?'A seleção mostra as ações. Personalizar abre a paleta.':'A seleção já mostra as cores junto das ações do sofá.';
+  $('#trayHint').textContent=list==='C'?'Guardados e Na sala separam as peças por localização.':'A posição do cartão é fixa. A legenda indica onde a peça está.';
+  const editing=!!draft;
+  const inline=selected==='sofa'&&paint==='B';
+  const swatches='<div class="swatches">'+Object.entries(colors).map(([name,color])=>{
+    const active=name===(draft||board.color);
+    return '<button aria-label="'+name+'" aria-pressed="'+active+'" title="'+name+'" data-key="color/'+name+'" style="--swatch:'+color+'">'+(active?'✓':'')+'</button>';
+  }).join('')+'</div>';
+  let message='Toque na peça ou no cartão.';
+  if(selected){
+    message=editing?'Confira a cor antes de aplicar.':selected==='rug'?'Tapete em destaque.':'Escolha uma ação abaixo.';
+    const title=selected==='sofa'?'Sofá · '+(draft||board.color):names[selected];
+    const turn=['sofa','rug'].includes(selected)?button('turn','Girar 90°'):'';
+    let actions=button('store','Guardar')+turn;
+    if(selected==='sofa'&&!inline)actions+=button('paint','Personalizar','strong');
+    if(selected==='rug')actions+=button('slide',board.near?'Centralizar':inRoom('sofa')?'Sob o sofá':'À esquerda','strong');
+    tray.innerHTML='<div class="line"><b>'+title+'</b>'+(editing?'<span>Prévia</span>':button('close','Voltar','plain'))+'</div>'+
+      (editing||inline?swatches:'')+'<div class="row actions">'+(editing?button('cancel','Cancelar')+button('apply','Aplicar','strong'):actions)+'</div>';
+  }else{
+    const all=Object.keys(names);
+    const group=filter==='stored'?all.filter(id=>!inRoom(id)):all.filter(inRoom);
+    const visible=list==='D'?all:group;
+    const tab=(key,label,count)=>'<button aria-pressed="'+(filter===key)+'" data-key="'+key+'">'+label+' · '+count+'</button>';
+    tray.innerHTML=(list==='C'?'<div class="row tabs">'+tab('stored','Guardados',all.length-board.placed.length)+tab('placed','Na sala',board.placed.length)+'</div>':'<div class="line"><b>Inventário</b><span>4 peças</span></div>')+
+      (visible.length?'<div class="items">'+visible.map(id=>button('item/'+id,'<img alt="" src="'+thumbnail(id)+'">'+names[id]+'<span>'+(inRoom(id)?'Na sala':'Guardado')+'</span>',inRoom(id)?'on':'')).join('')+'</div>':'<div class="empty">Nenhuma peça nesta aba.</div>');
+  }
+  $('#message').textContent=status||message;
+}
+function step(){historySteps.push(structuredClone(board))}
+function select(id){draft='';selected=id;render()}
+function act(k){
+  if(k.startsWith('item/')){
+    const id=k.slice(5);
+    if(inRoom(id))return select(id);
+    step();board.placed.push(id);filter='placed';selected=id;
+    return render(names[id]+' de volta à sala.');
+  }
+  if(k.startsWith('color/')){draft=k.slice(6);return render()}
+  if(k==='stored'||k==='placed'){filter=k;return render()}
+  if(k==='close'||k==='cancel')return select(draft?selected:'');
+  if(k==='paint'){draft=board.color;return render()}
+  if(k==='apply'){
+    if(board.color!==draft){step();board.color=draft}
+    draft=selected='';return render('Cor aplicada ao sofá.');
+  }
+  if(k==='turn'){step();board.turn[selected]=!board.turn[selected];return render()}
+  if(k==='slide'){step();board.near=!board.near;return render()}
+  if(k==='store'){
+    step();board.placed=board.placed.filter(id=>id!==selected);
+    selected='';filter='stored';return render('Toque no cartão para recolocar.');
+  }
+}
+tray.onclick=e=>{const b=e.target.closest('button');if(b)act(b.dataset.key)};
+$('canvas').onclick=e=>{
+  if(draft)return render('Aplique ou cancele a cor primeiro.');
+  const r=e.target.getBoundingClientRect();
+  const probe=offscreen(1,1).getContext('2d',{willReadFrequently:true});
+  for(const {id,img,x,y} of hits){
+    const u=Math.floor((e.clientX-r.left)*1200/r.width-x),v=Math.floor((e.clientY-r.top)*1200/r.height-y);
+    if(u<0||v<0||u>=img.width||v>=img.height)continue;
+    probe.clearRect(0,0,1,1);probe.drawImage(img,u,v,1,1,0,0,1,1);
+    if(probe.getImageData(0,0,1,1).data[3]>48)return select(id===selected?'':id);
+  }
+  select('');
+};
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
+  const mode=b.dataset.mode;
+  if('AB'.includes(mode))paint=mode;else list=mode;
+  filter='stored';draft=selected='';render();
+});
+$('#reset').onclick=()=>{board=initial();historySteps=[];filter='stored';select('')};
+$('#undo').onclick=()=>{if(historySteps.length){board=historySteps.pop();draft=selected='';filter='stored';render('Última ação desfeita.')}};
+Promise.all(preload).then(()=>render());
+</script>
+</html>
