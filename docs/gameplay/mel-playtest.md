@@ -15,3 +15,9 @@ The owner authorized one three-day public Firebase preview of this playtest afte
 - Follow [the Mel layer process](../../art/diorama/README.md#mel--phase-2-offline-export) through pack and comparison. Then run `node art/diorama/scripts/runtime.mjs` from the root. Review the tracked PNGs and hashes under assets/art/mel and the generated scenes/mel/mel_art.gd together. No runtime 3D engine or AI image generation is involved.
 - MelLayout projects metric poses using the Blender camera basis. Floor and wall snaps use 10 cm increments with edge clamping. Contact centres handle offset origins. Supported objects use a single row on the shelf or cabinet. Only the plant can also move to the floor. Undo keeps up to 40 edits. The scene is isolated from GameSession and save coordinates.
 - This slice has fixed orientations and a baked window. Depth sorting, contact shadows, physical clearances and assisted picking are approximations. Check unusual overlaps, especially tall objects at wall edges. Rotation, paint, other rooms, exterior, story integration and persistence remain separate work. No changes to protected tooling or tests belong in this preview PR.
+
+## Browser review evidence
+
+Local Godot Web export in Chromium at 390 × 844 with emulated touch. The books moved from the shelf to the cabinet. Storing everything exposes the empty room and the inventory pages. The browser dispatches a normal release for a cancelled touch in the pinned template, so the scene intercepts DOM touchcancel first. Recheck this by interrupting an inventory drag over a valid floor tile. The cabinet should remain in the tray and undo should stay disabled.
+
+[Books on the cabinet](mel-transfer.png) · [Empty room](mel-empty.png)

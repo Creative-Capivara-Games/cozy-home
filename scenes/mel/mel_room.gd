@@ -36,12 +36,24 @@ var _pressed := ""
 var _dragging := false
 var _candidate: Dictionary = {}
 var _message := ""
+var _web_canvas: JavaScriptObject
+var _web_cancel: JavaScriptObject
 
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	resized.connect(_resize)
 	_resize()
+	if OS.has_feature("web"):
+		# The Web template turns DOM touchcancel into a normal release.
+		_web_canvas = JavaScriptBridge.get_interface("document").querySelector("canvas")
+		_web_cancel = JavaScriptBridge.create_callback(func(_args: Array) -> void: cancel())
+		_web_canvas.addEventListener("touchcancel", _web_cancel, true)
+
+
+func _exit_tree() -> void:
+	if _web_canvas != null:
+		_web_canvas.removeEventListener("touchcancel", _web_cancel, true)
 
 
 func _resize() -> void:
@@ -53,6 +65,12 @@ func _resize() -> void:
 
 
 func cancel() -> void:
+	if _dragging and _pressed.begins_with("item/"):
+		selected = ""
+	_reset_pointer()
+
+
+func _reset_pointer() -> void:
 	_finger = -1
 	_pressed = ""
 	_dragging = false
@@ -328,7 +346,7 @@ func _pointer(index: int, p: Vector2, down: bool, motion: bool, canceled: bool) 
 		return
 	var action := _pressed
 	var moved := _dragging
-	cancel()
+	_reset_pointer()
 	if action.begins_with("item/"):
 		var id := action.trim_prefix("item/")
 		if moved:
