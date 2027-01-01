@@ -1,0 +1,126 @@
+{
+  "origin": "Original Blender geometry and materials authored for Cozy Home with Codex and bpy. No external models, images or character assets.",
+  "license": "Original project study. Commercial rights review pending.",
+  "tool": "Blender 4.3.2 / Cycles CPU / Freestyle",
+  "seed": 0,
+  "recipe": "art/diorama/README.md, then node art/diorama/scripts/runtime.mjs",
+  "reference": "art/diorama/manifest.json",
+  "finish": "mel",
+  "status": "Authorized for temporary playtest only",
+  "files": [
+    {
+      "file": "room.png",
+      "width": 1200,
+      "height": 1200,
+      "sha256": "7ac8c954302f15fce84bc0ac40807339784468af72e6b5764c19bbc1bd675704"
+    },
+    {
+      "file": "clock.png",
+      "width": 98,
+      "height": 144,
+      "sha256": "8e15eecddb3053bc6889ef41cbf53e0c87be584bfdcb372191732f13c43fcc40"
+    },
+    {
+      "file": "framed_show_poster.png",
+      "width": 150,
+      "height": 265,
+      "sha256": "b31227a9a0eee4b9655b0ac40c436576f3d87f26ca4b4264a3ffa5b8cb092539"
+    },
+    {
+      "file": "fixed_shelf.png",
+      "width": 249,
+      "height": 181,
+      "sha256": "cff572688064a9e1a6ab47dbf133969aeaf7c600f5dc24275821d285c74fe946"
+    },
+    {
+      "file": "books.png",
+      "width": 110,
+      "height": 116,
+      "sha256": "27156a04e9f0bb0d44d2645f42c148b1f172955878e397ffa5699ee1bfbdfa92"
+    },
+    {
+      "file": "books_contact.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "52950015ec7a9887c15022a60c425adca8e49a6e289cf4e3da5cac82f033c0ca"
+    },
+    {
+      "file": "vintage_figure.png",
+      "width": 109,
+      "height": 134,
+      "sha256": "be6300302a1e26cd29ef6882c1a619aba65fd0f11e65705382cbdcede8eb3fee"
+    },
+    {
+      "file": "vintage_figure_contact.png",
+      "width": 98,
+      "height": 98,
+      "sha256": "b014f5782d0fb57c29cfa68eba2d3fd522c6e623fd63d95f374245a1e341f5b7"
+    },
+    {
+      "file": "rug.png",
+      "width": 588,
+      "height": 350,
+      "sha256": "665b298776d809d92aabf779c3145bb6e34b739cfb9cd8e685c8702e8930a1ac"
+    },
+    {
+      "file": "cabinet.png",
+      "width": 297,
+      "height": 337,
+      "sha256": "d3f4f896df3a5e3fd72c6b0c41c122d68998f559230c663b161e2c6dcedc7249"
+    },
+    {
+      "file": "cabinet_contact.png",
+      "width": 340,
+      "height": 340,
+      "sha256": "659de7617142a56222c53b17b00866df08697f028814949fc3f96d61f2f0abcc"
+    },
+    {
+      "file": "radio.png",
+      "width": 130,
+      "height": 137,
+      "sha256": "8340673dc0e01833f7be604bc4d17d1d83023c49b3c89bc612bb5547de97f074"
+    },
+    {
+      "file": "radio_contact.png",
+      "width": 140,
+      "height": 140,
+      "sha256": "5e316c54d763abf9fb1897a644a64b67786737469558e4e42c71c55becfea01d"
+    },
+    {
+      "file": "plant.png",
+      "width": 161,
+      "height": 207,
+      "sha256": "d1c54b825aaca93914d9dc00caf46d0b94536df902d0122aaf69adaf35c78391"
+    },
+    {
+      "file": "plant_contact.png",
+      "width": 100,
+      "height": 100,
+      "sha256": "c7fcf2c8cc61ffa6f008f7e9813cdd11d544b849182c8d701f6b03f3ff2dcd7b"
+    },
+    {
+      "file": "sofa.png",
+      "width": 408,
+      "height": 388,
+      "sha256": "1181b57683d72960b1fbcea9c1e68bb276ac9975d826e51c5077183dc71f1f42"
+    },
+    {
+      "file": "sofa_contact.png",
+      "width": 462,
+      "height": 462,
+      "sha256": "cfd91b336580ec54f43640e07fd5d34aaaa1af016c26e71a55dd82fcaf028e5f"
+    },
+    {
+      "file": "floor_lamp.png",
+      "width": 146,
+      "height": 335,
+      "sha256": "11c6fbf0e7768cfc98613383401c5ff0857601fa18e7d447a8612862c1ab85d3"
+    },
+    {
+      "file": "floor_lamp_contact.png",
+      "width": 154,
+      "height": 154,
+      "sha256": "ab08d2ae18b5cbe665ba83c195a13a188e469ceafd6c3d1f603b0d10a779bac5"
+    }
+  ]
+}

@@ -2,7 +2,11 @@
 
 ## Start here
 
-The current study lives on [feat/diorama-v03](https://github.com/Creative-Capivara-Games/cozy-home/tree/feat/diorama-v03) in Creative-Capivara-Games/cozy-home. Resume from its latest remote head. A clean checkout, Blender 4.3.2 and the repository instructions suffice. Previous chat, photographs, Blender scratch scripts and cloud workspace are unnecessary. Use Brazilian Portuguese with the owner and English for technical documentation.
+For Phase 3A, check out `feat/mel-playtest` and read [the playable room guide](mel-playtest.md). The owner authorized a three-day public preview of this candidate alone after CI. Check the PR and its linked workflow runs for actual status and expiration. Do not merge or renew. The original offline study and earlier boundaries below describe Phase 2.
+
+## Phase 2 source
+
+The offline study lives on [feat/diorama-v03](https://github.com/Creative-Capivara-Games/cozy-home/tree/feat/diorama-v03) in Creative-Capivara-Games/cozy-home. Resume from its latest remote head. A clean checkout, Blender 4.3.2 and the repository instructions suffice. Previous chat, photographs, Blender scratch scripts and cloud workspace are unnecessary. Use Brazilian Portuguese with the owner and English for technical documentation.
 
 ```sh
 git clone --single-branch --branch feat/diorama-v03 https://github.com/Creative-Capivara-Games/cozy-home.git
@@ -36,7 +40,7 @@ See [how the geometry and materials were built](../../art/diorama/proofs/materia
 
 An early swap hid the lake figure behind the cabinet. The proof now draws dependents after their current host. Verify that the plant is on the shelf, the figure and radio sit on the cabinet and no previous plant remains. Negative checks reject a floating or overhanging pot. The floor and two walls remain one image with the window. Materials and dimensions are reusable. No separate rooms or exterior have been built.
 
-## Next work
+## Phase 2 backlog (see Phase 3A guide for implemented scope)
 
 1. Inspect the Mel kit on both walls, especially the rotated shelf, carried pieces and posters. Check crops, paint masks on light and dark colours and hand-authored physical envelopes. The turned.png proof tests the cabinet, plant, radio and sofa in a second layout. Extend it to the wall shelf and its dependents. Keep the prototype isolated from player saves. The original frontal room and #95 controls remain operational.
 2. The owner asked about future rooms and exterior views. A possible path is separate room-local layouts with shared item definitions and a house overview opening each room. For a cutaway house, specify transforms from each local floor to a common plan plus consistent door, window and wall positions. The current window is baked into the empty background. A connected layout would need modular walls or a matching exterior render. Confirm scope before adding rooms or persisted IDs.

@@ -591,3 +591,69 @@ msgstr "A cor anterior foi mantida. Tente de novo."
 
 msgid "PAINT_PREVIEW_ONLY"
 msgstr "Só prévia"
+
+msgid "MEL_OPEN"
+msgstr "Testar sala Mel"
+
+msgid "MEL_TITLE"
+msgstr "Sala Mel"
+
+msgid "MEL_TEMPORARY"
+msgstr "Teste sem salvar"
+
+msgid "MEL_PLANT"
+msgstr "Planta"
+
+msgid "MEL_RADIO"
+msgstr "Rádio"
+
+msgid "MEL_POSTER"
+msgstr "Quadro"
+
+msgid "MEL_CLOCK"
+msgstr "Relógio"
+
+msgid "MEL_BOOKS"
+msgstr "Livros"
+
+msgid "MEL_LAMP"
+msgstr "Luminária"
+
+msgid "MEL_RUG"
+msgstr "Tapete"
+
+msgid "MEL_FIGURE"
+msgstr "Miniatura"
+
+msgid "MEL_STORE"
+msgstr "Guardar"
+
+msgid "MEL_NO_ROOM"
+msgstr "Tente outro lugar"
+
+msgid "MEL_DROP"
+msgstr "Solte para colocar %s"
+
+msgid "MEL_HINT"
+msgstr "Arraste uma peça para a sala"
+
+msgid "MEL_PAN"
+msgstr "Arraste o fundo para navegar"
+
+msgid "MEL_LEFT"
+msgstr "Toque na parede da esquerda"
+
+msgid "MEL_RIGHT"
+msgstr "Toque na parede da direita"
+
+msgid "MEL_PLANT_HELP"
+msgstr "Use o chão ou um móvel"
+
+msgid "MEL_TOP"
+msgstr "Use a prateleira ou o armário"
+
+msgid "MEL_FLOOR"
+msgstr "Toque no chão para colocar"
+
+msgid "MEL_COMPLETE"
+msgstr "Tudo na sala! Toque para rearrumar."

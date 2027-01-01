@@ -19,6 +19,7 @@ const UiMotion = preload("res://scenes/ui/ui_motion.gd")
 @onready var _menu_settings: Button = _menu.get_node("%SettingsButton")
 @onready var _no_save: Label = _menu.get_node("%NoSave")
 
+var _mel: Control
 var _current_screen: Control
 var _settings_opener: Button
 var _repository: SaveRepository
@@ -38,6 +39,7 @@ func _ready() -> void:
 	_repository = SaveRepository.new(catalog)
 	_session = GameSession.new(catalog, _repository)
 	_new_game_button.pressed.connect(_request_new_game)
+	_menu.get_node("%MelButton").pressed.connect(_open_mel)
 	_continue_button.pressed.connect(_continue_game)
 	_home.get_node("%ToNeighborhood").pressed.connect(_visit_neighborhood)
 	_neighborhood.get_node("%ToHome").pressed.connect(show_home)
@@ -62,6 +64,24 @@ func _ready() -> void:
 		return
 	_neighborhood.populate(catalog)
 	await _show_save_menu()
+	if OS.has_feature("web") and JavaScriptBridge.get_interface("window").location.search == "?sala=mel":
+		_open_mel()
+
+
+func _open_mel() -> void:
+	if _current_screen != _menu or _menu_settings.disabled or _settings.visible:
+		return
+	if not _mel:
+		_mel = preload("res://scenes/mel/mel_room.tscn").instantiate()
+		add_child(_mel)
+		_mel.exit_requested.connect(_close_mel)
+	_stage.hide()
+	_current_screen = _mel
+	_mel.show()
+
+
+func _close_mel() -> void:
+	_show_screen(_menu, "%MelButton")
 
 
 func set_continue_available(available: bool) -> void:
@@ -326,6 +346,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _cancel_viewport_gestures() -> void:
+	if _mel:
+		_mel.cancel()
 	_finish_screen_entrance()
 	_home.cancel_interaction()
 	_activity_flow.cancel_interaction()

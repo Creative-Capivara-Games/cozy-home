@@ -1,6 +1,10 @@
 # Retomada · Cozy Home
 
-## Vila do Ipê v0.3 · estudo de diorama
+## Vila do Ipê v0.3 · sala Mel jogável
+
+> Retome a branch `feat/mel-playtest`. Leia [o guia da Fase 3A](docs/gameplay/mel-playtest.md) e [o handoff](docs/gameplay/diorama-handoff.md). A autorização cobre um preview público de três dias após a CI. Confira o resultado real no PR. Não renove o link nem faça merge sem nova autorização. Falta validar em celular físico.
+
+## Histórico do estudo de diorama
 
 > Retome `Creative-Capivara-Games/cozy-home` pela versão mais recente da branch `feat/diorama-v03`. Leia [o handoff do diorama](docs/gameplay/diorama-handoff.md), `AGENTS.md` e [o guia do Blender](art/diorama/README.md). O acabamento escolhido é Mel. Confira o checkpoint da Fase 2 e as instruções para reproduzir a montagem por peças. A sala frontal continua disponível. Não faça merge nem publique no Firebase.
 
