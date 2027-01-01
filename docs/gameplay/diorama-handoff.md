@@ -6,11 +6,15 @@ The owner approved the [Phase 3A playtest](mel-playtest.md) on `feat/mel-playtes
 
 ## Phase 3B
 
-The owner requested an independently editable rug. In Phase 3A the rug starts on the floor. It has its own sprite and placement data, but nearby furniture takes priority when picking. Reuse the existing `rug` item and make its controls easy to discover.
+The editable rug is implemented locally on `feat/mel-rug` at `c105a44`, based on the approved Phase 3A candidate. State remains disposable. No save or art format changed. Use the [playtest setup](mel-playtest.md) with this checkout. The PR #97 preview contains only Phase 3A.
 
-- On touch and mouse, select the rug by an exposed area and show the selection and **Tapete** label. Keep a way to select it when furniture covers it.
-- Move the rug underneath furniture, store it in the inventory and place it back on the floor. The room must also work without a rug.
-- Verify that moving, storing and restoring the rug leaves the furniture in place. Undo must restore the previous arrangement. Check that the rug stays below furniture and above the floor when zoomed in or out.
+1. Tap a visible part of the rug or the **Tapete** shortcut at the left of the tray. The selected rug is outlined and floor furniture becomes translucent. Tap the highlighted shortcut to cancel. Drag the rug or its shortcut, or tap a floor destination while selected. Check that the rug stays inside the room, including at maximum zoom.
+2. Move the rug under the sofa. Select it again via the shortcut and use **Guardar**. The inventory opens on the page containing the rug. Leave the floor bare or drag the rug back into the room. Undo placement, storage and movement separately. The furniture should keep its original positions.
+3. Check overlapping objects, interrupted touch, zoom, transferring books from the shelf to the cabinet and **Guardar tudo**. MelRoom caches sprite alpha masks for picking because Godot 4.7.2 does not expose the old texture opacity call to GDScript. Nearby selection only applies outside visible sprites.
+
+Local checks covered the release Web export with Playwright Chromium on touch viewports of 320 × 568 and 390 × 844 and desktop mouse at 1280 × 720. A separate Godot probe checked all 1,152 floor cell centres for bounds, layer order, furniture independence, storage and undo. These probes are separate from the protected suite. Physical review of the rug and any new public preview remain pending.
+
+At `c105a44`, `./tools/build.sh all` passed 1,477 checks and exported Web. The local artifact passed prepare and verification. For `npm run test:web`, use a Tesseract data directory with English, Portuguese and the system TSV configuration. An initial run lacked that configuration. The complete run with it passed four artifact tests and 87 Playwright scenarios (36 desktop, 51 mobile) with 15 desktop skips. No protected files changed.
 
 Furniture rotation, wall and floor customization and depth refinements remain proposals for this phase.
 
