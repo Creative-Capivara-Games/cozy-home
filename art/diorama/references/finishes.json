@@ -1,0 +1,22 @@
+{
+  "mel": {
+    "ink": 2.45, "fill": 0.0,
+    "colors": {}
+  },
+  "papel": {
+    "ink": 3.35, "fill": 0.57,
+    "colors": {
+      "wood": "b56b49", "plank": "e9b078", "oak": "d89b60", "cream": "ffebc1",
+      "coral": "df6164", "melon": "f68579", "turq": "23656e", "aqua": "70b6a0",
+      "sage": "c4d7af", "yellow": "fac047", "ink": "593c38"
+    }
+  },
+  "jardim": {
+    "ink": 1.65, "fill": 0.18,
+    "colors": {
+      "wood": "9b5d44", "oak": "cb925b", "plank": "e3b583", "cream": "ffedc9",
+      "sage": "f4c8ae", "aqua": "92b29e", "turq": "406867", "brick": "6e4866",
+      "coral": "925c83", "melon": "ce92a0", "yellow": "ffbd45", "pine": "216759"
+    }
+  }
+}

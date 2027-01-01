@@ -1,0 +1,26 @@
+{
+  "id": "living_room_v03_study",
+  "status": "draft",
+  "scope": "offline composition review",
+  "origin": "Original Blender geometry and materials authored for Cozy Home with Codex and bpy. No external models, images or character assets.",
+  "references": [
+    "docs/V02_DIRECTION.md",
+    "art/room/portrait.svg",
+    "assets/art/v02/davi_poster.svg",
+    "User-provided miniature sticker book photos for the open corner and decoration concept"
+  ],
+  "license": "Original project study. Commercial rights review pending.",
+  "tool": "Blender 4.3.2 / Cycles CPU / Freestyle",
+  "recipe": "Open the self-contained master and apply each references/finishes.json entry via scripts/render.py on a fresh load. Use study.sh check before rendering.",
+  "seed": 0,
+  "samples": 48,
+  "pixels": [1200, 1200],
+  "interior_m": [3.6, 3.2, 2.7],
+  "ortho_scale_m": 5.68,
+  "files": {
+    "rooms/living_room.blend": "883a68756e4a91d8cf24bdad1faad1649935dc8e6d22fb872246282311a935dd",
+    "references/finishes.json": "c427c875e77782196b0006d9ab3579f28cdb796e0cb862c57d04d8542fa191cf"
+  },
+  "approved_finish": null,
+  "physical_phone_review": "pending"
+}
