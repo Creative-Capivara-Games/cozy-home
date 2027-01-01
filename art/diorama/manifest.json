@@ -1,0 +1,64 @@
+{
+  "id": "living_room_v03_study",
+  "status": "draft",
+  "scope": "Mel direction selected. Layer kit and offline review sheets remain drafts.",
+  "origin": "Original Blender geometry and materials authored for Cozy Home with Codex and bpy. No external models, images or character assets.",
+  "references": [
+    "docs/V02_DIRECTION.md",
+    "art/room/portrait.svg",
+    "assets/art/v02/davi_poster.svg",
+    "User-provided miniature sticker book photos for the open corner and decoration concept"
+  ],
+  "license": "Original project study. Commercial rights review pending.",
+  "tool": "Blender 4.3.2 / Cycles CPU / Freestyle",
+  "recipe": "Open the self-contained master and apply each references/finishes.json entry via scripts/render.py on a fresh load. Use study.sh check before rendering.",
+  "seed": 0,
+  "samples": 48,
+  "pixels": [
+    1200,
+    1200
+  ],
+  "interior_m": [
+    3.6,
+    3.2,
+    2.7
+  ],
+  "ortho_scale_m": 5.68,
+  "files": {
+    "rooms/living_room.blend": "883a68756e4a91d8cf24bdad1faad1649935dc8e6d22fb872246282311a935dd",
+    "references/finishes.json": "c427c875e77782196b0006d9ab3579f28cdb796e0cb862c57d04d8542fa191cf"
+  },
+  "approved_finish": "mel",
+  "physical_phone_review": "pending",
+  "review_proofs": {
+    "proofs/comparison.png": "3ce5e2e15fbefffab49842b6cc1d10fc1e73cbfe3f9273e134ab9b8eca200cb6",
+    "proofs/scale.png": "3a65c7e4aa6dee427f7a72686e9db36404c1942deb77cb9e5d52747f34fcada6",
+    "proofs/materials.png": "1db5ad8e832dee8df9349840e0a92c7c1bec9ef85fe67e593798ff875c054f4d",
+    "proofs/layers.png": "0ceaf7e4532a46d79e0f85202dee2d9abd9691f65a88ed4fb0f2945f26b49988"
+  },
+  "finish_review": {
+    "source_commit": "5fd01ead3f3c55a4c96606312af76db82883fe1a",
+    "scope": "Owner selected Mel for the offline art direction and layer study. Individual sprite, phone and commercial reviews remain open."
+  },
+  "layer_study": {
+    "recipe": "art/diorama/README.md, Phase 2 offline export",
+    "finish": "mel",
+    "poses": 18,
+    "paint_masks": 9,
+    "mask_samples": 6,
+    "contact_shadows": 10,
+    "source": "rooms/living_room.blend",
+    "status": "draft"
+  },
+  "decor_study": {
+    "recipe": "art/diorama/README.md, Phase 3C runtime export",
+    "source": "rooms/living_room.blend",
+    "poses": 35,
+    "runtime_poses": 33,
+    "turn_groups": 7,
+    "surface_layers": 3,
+    "mask_samples": 6,
+    "runtime_manifest": "assets/art/mel/manifest.json",
+    "status": "draft"
+  }
+}
