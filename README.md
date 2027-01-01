@@ -1,5 +1,11 @@
 # Cozy Home — mobile-first, cloud-first decoration POC
 
+## Vila do Ipê v0.3 · offline diorama study
+
+[Resume the study](docs/gameplay/diorama-handoff.md) · [Compare finishes](art/diorama/proofs/comparison.png) · [Open the Blender guide](art/diorama/README.md)
+
+The branch keeps the frontal game playable. Blender is only needed to reproduce or edit the separate diorama study.
+
 ## Vila do Ipê v0.2 · local candidate
 
 See [the current direction and release scope](docs/V02_DIRECTION.md), [art inventory](assets/art/v02/manifest.json) and [project skills](.agents/skills). Run `node .agents/skills/cozy-art-review/scripts/review.mjs` to check the illustrations and recreate the room scale study and portrait sheet in `build/`. The candidate includes a portrait Web layout, five episodes, six residents and wall and sofa colors. Publication and owner review are pending.

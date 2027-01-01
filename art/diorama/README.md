@@ -17,7 +17,7 @@ art/diorama/study.sh papel --scale
 node art/diorama/scripts/compare.mjs
 ```
 
-Each invocation opens the saved composition in a fresh background Blender process. Full renders are 1200 × 1200 RGBA with a common camera and 48-sample limit. The quick preview uses 600 × 600 and 10 samples. Small differences in Cycles noise and Freestyle joins are possible across machines. The last command uses Node 24 and Inkscape 1.4 to produce a comparison with three 320 px images. All generated files go to `build/diorama/`. Use a writable XDG config directory on restricted machines.
+Each invocation opens the saved composition in a fresh background Blender process. Full renders are 1200 × 1200 RGBA with a common camera and 48-sample limit. The quick preview uses 600 × 600 and 10 samples. Small differences in Cycles noise and Freestyle joins are possible across machines. The last command uses Node 24 and Inkscape 1.4 to produce a comparison with three 320 px images and a scale sheet from the measured dimensions. All generated files go to `build/diorama/`. Use a writable XDG config directory on restricted machines.
 
 The check command writes `dimensions-m.json` and a standalone `materials.blend`. Use File → Append → materials.blend → Material or point the Asset Browser at its directory. Keep the master as the authority. Regenerate this library after edits. The three recipes live in [finishes.json](references/finishes.json). Mel uses the master as saved. Papel mixes in flat paint and heavier outlines. Jardim uses lighter outlines, a plum sofa and peach walls. All finishes share the geometry.
 

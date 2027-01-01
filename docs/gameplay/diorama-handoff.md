@@ -1,0 +1,47 @@
+# Vila do Ipê 0.3 · Diorama handoff
+
+## Start here
+
+The current study lives on [feat/diorama-v03](https://github.com/Creative-Capivara-Games/cozy-home/tree/feat/diorama-v03) in Creative-Capivara-Games/cozy-home. Resume from its latest remote head. A clean checkout, Blender 4.3.2 and the repository instructions suffice. Previous chat, photographs, Blender scratch scripts and cloud workspace are unnecessary. Use Brazilian Portuguese with the owner and English for technical documentation.
+
+```sh
+git clone --single-branch --branch feat/diorama-v03 https://github.com/Creative-Capivara-Games/cozy-home.git
+cd cozy-home
+git status --short --branch
+git log -3 --oneline
+git diff --stat 7a8f833...HEAD
+art/diorama/study.sh check
+art/diorama/study.sh papel --quick
+```
+
+For an existing checkout, inspect local edits first, fetch the branch explicitly and switch to it without overwriting local work. Read [AGENTS.md](../../AGENTS.md), [the runbook](../IMPLEMENTATION_RUNBOOK.md), [the study guide](../../art/diorama/README.md) and [manifest](../../art/diorama/manifest.json). Use [production](../../.agents/skills/cozy-blender-production/SKILL.md), [review](../../.agents/skills/cozy-diorama-review/SKILL.md) and [export](../../.agents/skills/cozy-diorama-export/SKILL.md) for offline 0.3. The [0.2 direction](../V02_DIRECTION.md) still governs the game.
+
+## Decisions and boundaries
+
+The owner chose a separate branch in the same repository. Start point 7a8f83319476ce68a8a2b8761ade3c159439e01a is the [#95](https://github.com/Creative-Capivara-Games/cozy-home/pull/95) decoration candidate. The branch inherits its grid, tray, paint and v5 logic. Review the study against feat/home-decoration while #95 is open to isolate the art diff. Check upstream status before any future rebase. Earlier work on art/room-master is historical.
+
+The owner approved starting the diorama direction and sharing its code, documentation and Blender studies on this public branch. Keep review in draft. No merge, Firebase publication, production rights approval, phone acceptance or replacement of the live room is authorized by this decision. Public visibility of a draft is intentional. On a low-token warning, prioritize saving scoped files, committing, updating this handoff and verifying the remote head. Leave no required sources exclusively in build/ or chat attachments.
+
+The design is an original Brazilian living room from around the turn of the millennium. The player should eventually decorate an open corner like a page of movable stickers. Keep the Godot 2D Web shell, stories, minigames, earned keepsakes, music, touch and mouse controls. Blender supplies the art offline. The view is fixed and orthographic. The compact room is an experiment. It has much less floor area than #95's 5.60 × 4.80 m room. An undoable decorating experience, large touch targets and reachable overlapping objects matter more than filling every cell.
+
+## Review checkpoint
+
+Commit 5fd18d8 contains the self-contained [master](../../art/diorama/rooms/living_room.blend), hidden figures, material assets and review tools. See [the finish sheet](../../art/diorama/proofs/comparison.png) and [scale proof](../../art/diorama/proofs/scale.png). The independent radio and books travel with their supports in Blender. The framed stage recalls Davi's show. The other reward sits on the shelf. These are visual studies, not new inventory entries.
+
+**Pending decision** — Ask the owner to choose Mel, Papel or Jardim or identify refinements. Recommend Papel for sticker-like outlines at small size. Keep the choice open in the manifest until the owner explicitly approves. The source opens in Mel. The other finishes are nondestructive render recipes. An in-game phone capture cannot exist yet.
+
+## Next work after the visual choice
+
+1. Record the chosen finish and exact source revision. Build an offline export trial with the cabinet and plant first. Render the empty room, isolated transparent objects, separate contact shadows and paint masks using one camera and one pixel scale. Keep each crop's pivot offset. Compare a recomposition against the full reference and verify there are no inherited shadows or duplicate plants.
+2. Test the same contract on the sofa, wall poster, shelf, figure and lamp. Export only necessary orientations. Record physical envelopes separately from screen selection, silhouette and support footprints. The JSON measurement report contains conservative mesh bounds and is unsuitable as a collision map.
+3. Prototype in an isolated Godot scene with disposable state. Inspect [SurfaceGrid](../../scripts/domain/surface_grid.gd) and [RoomView](../../scenes/home/room_view.gd). Reuse placement rules, grid pitch, group actions and inverse input concepts. The current floor magnification and single wall are specific to the frontal room. Define both wall planes, rotation footprints and occlusion before changing any persisted pose. Preserve the original 0.2 path and avoid interpreting legacy cells as compact-room positions.
+4. Check 320 × 568, 390 × 844 and desktop with the tray open and closed. Exercise a shelf transfer, moving and storing an occupied cabinet, undo, overlapping selection, cancellation and zoom. Keep touch regions at least 44 CSS px with assisted snapping. Plan save compatibility with the owner before any schema or geometry change. Follow the protected-test and serial Web process for gameplay integration.
+5. Keep separate decisions for visual acceptance, physical-device review, licensing, publication and merge. No public preview is needed for an offline study.
+
+Related work includes [#6](https://github.com/Creative-Capivara-Games/cozy-home/issues/6) and [#41](https://github.com/Creative-Capivara-Games/cozy-home/issues/41). Neither issue is closed by these proofs.
+
+## Verification from this study
+
+- A fresh single-branch clone of 5fd18d8 passed the Blender check, reproduced the same numeric dimensions and rendered a new Papel quick proof without any previous project files. The material-only library reopened with 18 marked assets. The validator rejected a 3 cm hover, a 10% sofa stretch, a detached radio and a perspective camera in disposable in-memory tests.
+- The v0.2 review checked 30 SVGs and six portraits. The inherited Godot runtime passed 1,477 local assertions and the Web export with Godot 4.7.2. No `art/diorama` paths were found in the PCK. On restricted Linux machines use writable XDG directories, for example `XDG_DATA_HOME="$PWD/.tools/data" XDG_CONFIG_HOME="$PWD/.tools/config" XDG_CACHE_HOME="$PWD/.tools/cache" ./tools/build.sh all`. The editor needs permission to open a local listening socket.
+- No runtime code or protected paths changed. The Web CI workflow targets PRs into main. A stacked draft into feat/home-decoration has no Web CI or release gate evidence of its own. The offline check and static proof do not cover interaction, collision, occlusion order, memory, touch or real device performance. No physical phone or commercial approval is recorded.

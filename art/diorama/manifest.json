@@ -14,13 +14,24 @@
   "recipe": "Open the self-contained master and apply each references/finishes.json entry via scripts/render.py on a fresh load. Use study.sh check before rendering.",
   "seed": 0,
   "samples": 48,
-  "pixels": [1200, 1200],
-  "interior_m": [3.6, 3.2, 2.7],
+  "pixels": [
+    1200,
+    1200
+  ],
+  "interior_m": [
+    3.6,
+    3.2,
+    2.7
+  ],
   "ortho_scale_m": 5.68,
   "files": {
     "rooms/living_room.blend": "883a68756e4a91d8cf24bdad1faad1649935dc8e6d22fb872246282311a935dd",
     "references/finishes.json": "c427c875e77782196b0006d9ab3579f28cdb796e0cb862c57d04d8542fa191cf"
   },
   "approved_finish": null,
-  "physical_phone_review": "pending"
+  "physical_phone_review": "pending",
+  "review_proofs": {
+    "proofs/comparison.png": "3ce5e2e15fbefffab49842b6cc1d10fc1e73cbfe3f9273e134ab9b8eca200cb6",
+    "proofs/scale.png": "3a65c7e4aa6dee427f7a72686e9db36404c1942deb77cb9e5d52747f34fcada6"
+  }
 }

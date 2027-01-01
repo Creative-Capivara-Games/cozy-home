@@ -28,4 +28,34 @@ const board = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w
 </svg>`;
 const svg = fileURLToPath(new URL('comparison.svg', output));
 writeFileSync(svg, board);
-execFileSync('inkscape', [svg, '-o', fileURLToPath(new URL('comparison.png', output))]);
+execFileSync('inkscape', [svg, '-o', fileURLToPath(new URL('comparison.png', output))], { stdio: "inherit" });
+
+const dimensions = JSON.parse(readFileSync(new URL('dimensions-m.json', output), 'utf8'));
+const scaleImage = readFileSync(new URL('papel-scale.png', output)).toString('base64');
+const ruler = [
+  ['Adulto em pé', 'Adult', 2],
+  ['Criança em pé', 'Child', 2],
+  ['Adulto sentado¹', 'Seated', 2],
+  ['Largura do sofá', 'sofa', 1],
+  ['Altura do armário', 'cabinet', 2],
+  ['Altura da luminária', 'floor_lamp', 2],
+].map(([label, key, axis], i) => {
+  const value = dimensions[key][axis].toFixed(2).replace('.', ',');
+  return `<g transform="translate(535 ${136 + i * 46})">
+    <text font-size="16">${label}</text>
+    <text x="251" font-size="17" text-anchor="end" font-weight="bold" fill="#23656e">${value} m</text>
+    <path d="M0 14H251" stroke="#e1d2bb"/>
+  </g>`;
+}).join('');
+const scale = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="820" height="510" font-family="DejaVu Sans" fill="#593c38">
+  <rect width="820" height="510" fill="#fffaf0"/>
+  <image x="6" y="5" width="500" height="500" xlink:href="data:image/png;base64,${scaleImage}"/>
+  <text x="535" y="53" font-size="14" font-weight="bold" fill="#23656e">VILA DO IPÊ   /   0.3</text>
+  <text x="535" y="89" font-size="26" font-weight="bold">Prova de escala</text>
+  ${ruler}
+  <text x="535" y="425" font-size="14">¹ Do piso ao topo da cabeça,</text>
+  <text x="535" y="447" font-size="14">com assento a 42 cm do piso.</text>
+</svg>`;
+const scaleFile = fileURLToPath(new URL('scale.svg', output));
+writeFileSync(scaleFile, scale);
+execFileSync('inkscape', [scaleFile, '-o', fileURLToPath(new URL('scale.png', output))], { stdio: "inherit" });
