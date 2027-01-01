@@ -2,7 +2,17 @@
 
 ## Start here
 
-For Phase 3A, check out `feat/mel-playtest` and read [the playable room guide](mel-playtest.md). The owner authorized a three-day public preview of this candidate alone after CI. Check the PR and its linked workflow runs for actual status and expiration. Do not merge or renew. The original offline study and earlier boundaries below describe Phase 2.
+The owner approved the [Phase 3A playtest](mel-playtest.md) on `feat/mel-playtest` at `f466cf7`. [Web CI](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/53172645733) and [Firebase Hosting](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/53174064187) passed. The preview authorization covered this candidate alone. Do not merge or renew.
+
+## Phase 3B
+
+The owner requested an independently editable rug. In Phase 3A the rug starts on the floor. It has its own sprite and placement data, but nearby furniture takes priority when picking. Reuse the existing `rug` item and make its controls easy to discover.
+
+- On touch and mouse, select the rug by an exposed area and show the selection and **Tapete** label. Keep a way to select it when furniture covers it.
+- Move the rug underneath furniture, store it in the inventory and place it back on the floor. The room must also work without a rug.
+- Verify that moving, storing and restoring the rug leaves the furniture in place. Undo must restore the previous arrangement. Check that the rug stays below furniture and above the floor when zoomed in or out.
+
+Furniture rotation, wall and floor customization and depth refinements remain proposals for this phase.
 
 ## Phase 2 source
 

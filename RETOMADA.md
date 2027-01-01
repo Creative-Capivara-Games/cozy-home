@@ -1,8 +1,10 @@
 # Retomada · Cozy Home
 
-## Vila do Ipê v0.3 · sala Mel jogável
+## Vila do Ipê v0.3 · planejamento da Fase 3B
 
-> Retome a branch `feat/mel-playtest`. Leia [o guia da Fase 3A](docs/gameplay/mel-playtest.md) e [o handoff](docs/gameplay/diorama-handoff.md). A autorização cobre um preview público de três dias após a CI. Confira o resultado real no PR. Não renove o link nem faça merge sem nova autorização. Falta validar em celular físico.
+> Retome a branch `feat/mel-playtest`. A Fase 3A da sala Mel foi aprovada. A Fase 3B deve incluir o [tapete como item decorativo](docs/gameplay/diorama-handoff.md#phase-3b). O jogador deve poder selecionar, mover, guardar e recolocar o tapete sem deslocar os móveis sobre ele.
+
+> A [Fase 3A](docs/gameplay/mel-playtest.md) foi testada no commit `f466cf7` do [PR #97](https://github.com/Creative-Capivara-Games/cozy-home/pull/97). A autorização cobriu um único preview de três dias. Não renove, publique outra versão ou faça merge sem nova autorização.
 
 ## Histórico do estudo de diorama
 
