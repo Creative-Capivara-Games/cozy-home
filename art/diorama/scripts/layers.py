@@ -23,6 +23,7 @@ ORDER = ["room", "clock", "framed_show_poster", "fixed_shelf", "books",
          "vintage_figure", "rug", "cabinet", "radio", "plant", "sofa", "floor_lamp"]
 # Support plane centre relative to the Blender pivot, width and depth in metres.
 TOPS = {"cabinet": [[0, 0, .95], [1.32, .50]], "fixed_shelf": [[0, -.145, 0], [1.21, .29]]}
+TURN_GROUPS = ("sofa", "cabinet", "rug", "radio", "books", "plant", "vintage_figure")
 
 
 def point(location):
@@ -64,9 +65,29 @@ def save(name):
     bpy.ops.render.render(write_still=True)
 
 
-def render_part(group, angle, mats):
+def room_masks(meshes, mats):
+    """Use the actual window, panelling and trim as holdouts for each finish."""
+    original = [o.active_material for o in meshes]
+    SCENE.render.use_freestyle = False
+    SCENE.cycles.samples = 6
+    for surface in ("left", "back", "floor"):
+        for o, material in zip(meshes, original):
+            wall = abs(o.dimensions.z - 2.7) < .005
+            board = material.name in ("oak", "plank") and abs(o.dimensions.z - .028) < .001
+            region = ("left" if o.dimensions.x < .2 else "back") if wall else "floor"
+            o.active_material = mats[o.parent.name == "architecture" and (wall or board) and region == surface]
+        save("room_" + surface)
+    for o, mat in zip(meshes, original):
+        o.active_material = mat
+    SCENE.cycles.samples = 48
+    SCENE.render.use_freestyle = True
+
+
+def render_part(group, angle, mats, decor=False):
     render = SCENE.render
     key = group if angle == 0 else group + "_turn"
+    if angle and angle != ANGLES.get(group):
+        key = group + "_q" + str(angle // 90 % 4)
     names = {"architecture", "window"} if group == "room" else {group}
     meshes = []
     for o in SCENE.objects:
@@ -102,10 +123,12 @@ def render_part(group, angle, mats):
     if group in TOPS:
         offset, area = TOPS[group]
         record["top_m"] = [numbers(root.matrix_world.to_3x3() @ Vector(offset)),
-                           area[::-1] if angle else area]
+                           area[::-1] if angle % 180 else area]
     save(key)
+    if group == "room" and decor:
+        room_masks(meshes, mats)
     marked = [paintable(o) for o in meshes]
-    record["paint"] = any(marked)
+    record["paint"] = any(marked) and (not angle or angle == ANGLES.get(group))
     if record["paint"]:
         # Opaque paint emits white. Every other visible mesh subtracts its own
         # silhouette, including the knobs, curtains, flowers, trim and leaves.
@@ -136,10 +159,16 @@ def main():
                               [(1, 0, 0), (0, 1, 0), (0, 0, 1)]],
             "proof_order": ORDER, "parts": {}}
     mats = [matte(False), matte(True)]
+    decor = "--decor" in sys.argv
     for group in ORDER:
-        for angle in [0, ANGLES[group]] if group in ANGLES else [0]:
-            key, part = render_part(group, angle, mats)
+        angles = [0, ANGLES[group]] if group in ANGLES else [0]
+        if decor and group in TURN_GROUPS:
+            angles = [0, 90, 180, -90]
+        for angle in angles:
+            key, part = render_part(group, angle, mats, decor)
             data["parts"][key] = part
+    if decor:
+        data["turn_groups"] = TURN_GROUPS
     (STAGE / "layout.json").write_text(json.dumps(data, indent=2) + "\n")
 
 

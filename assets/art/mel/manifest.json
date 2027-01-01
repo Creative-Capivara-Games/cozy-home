@@ -6,7 +6,7 @@
   "recipe": "art/diorama/README.md, then node art/diorama/scripts/runtime.mjs",
   "reference": "art/diorama/manifest.json",
   "finish": "mel",
-  "status": "Authorized for temporary playtest only",
+  "status": "Phase 3C draft. Owner art, device, publication and commercial reviews pending.",
   "files": [
     {
       "file": "room.png",
@@ -121,6 +121,258 @@
       "width": 154,
       "height": 154,
       "sha256": "ab08d2ae18b5cbe665ba83c195a13a188e469ceafd6c3d1f603b0d10a779bac5"
+    },
+    {
+      "file": "sofa_q1.png",
+      "width": 408,
+      "height": 343,
+      "sha256": "271246a8b38077d14785ddb2ecf0af28ff8d4008323230faab70a1240468256a"
+    },
+    {
+      "file": "sofa_q1_contact.png",
+      "width": 462,
+      "height": 462,
+      "sha256": "9144225e9b356cc2ffebb63a331991435ce1c9493883ae1f0e9a3e88ed00ac0e"
+    },
+    {
+      "file": "sofa_q2.png",
+      "width": 409,
+      "height": 343,
+      "sha256": "8b5698f6a98b8214356726b258a6f1ef921692f83860ce95b0802215d60953f9"
+    },
+    {
+      "file": "sofa_q2_contact.png",
+      "width": 462,
+      "height": 462,
+      "sha256": "cfd91b336580ec54f43640e07fd5d34aaaa1af016c26e71a55dd82fcaf028e5f"
+    },
+    {
+      "file": "sofa_turn.png",
+      "width": 409,
+      "height": 388,
+      "sha256": "6a616d4bc9059d65dc6dda52687fdb17d9af35575a8cdeaa33eed2766b5b1581"
+    },
+    {
+      "file": "sofa_turn_contact.png",
+      "width": 462,
+      "height": 462,
+      "sha256": "9144225e9b356cc2ffebb63a331991435ce1c9493883ae1f0e9a3e88ed00ac0e"
+    },
+    {
+      "file": "cabinet_turn.png",
+      "width": 297,
+      "height": 337,
+      "sha256": "ac243be5026dbb39f9af3d416047c6e55bbd7c00a0d215205caca2cd6eba7b51"
+    },
+    {
+      "file": "cabinet_turn_contact.png",
+      "width": 340,
+      "height": 340,
+      "sha256": "f39639cdec9d869de9be036d3ad32ae3e426b7d480421247b35622993c08965c"
+    },
+    {
+      "file": "cabinet_q2.png",
+      "width": 297,
+      "height": 337,
+      "sha256": "6c3d60e508c4829d816212e3e1055a15f0c504bd1397fac9a943d8cc3fa7b5c6"
+    },
+    {
+      "file": "cabinet_q2_contact.png",
+      "width": 340,
+      "height": 340,
+      "sha256": "659de7617142a56222c53b17b00866df08697f028814949fc3f96d61f2f0abcc"
+    },
+    {
+      "file": "cabinet_q3.png",
+      "width": 297,
+      "height": 337,
+      "sha256": "43ecb6015d85615a9fedc2e8c6de2834705b7892507e1516e287bad3e83416c8"
+    },
+    {
+      "file": "cabinet_q3_contact.png",
+      "width": 340,
+      "height": 340,
+      "sha256": "f39639cdec9d869de9be036d3ad32ae3e426b7d480421247b35622993c08965c"
+    },
+    {
+      "file": "rug_turn.png",
+      "width": 588,
+      "height": 350,
+      "sha256": "8f1fd655fc3a3b63aa8579694e2f09acaaa2dce2f24c56ca7c2461f13bc37da8"
+    },
+    {
+      "file": "rug_q2.png",
+      "width": 588,
+      "height": 350,
+      "sha256": "87ff8aabe03f45a4f6c37373a7bf9bcfa070ad29d342387c57892165268d029c"
+    },
+    {
+      "file": "rug_q3.png",
+      "width": 588,
+      "height": 350,
+      "sha256": "a10dd114e82af686286bb5c45eb978e258ab2b55fed6166e51c33621f52e1e83"
+    },
+    {
+      "file": "radio_turn.png",
+      "width": 131,
+      "height": 137,
+      "sha256": "8f8fe47834c308236286bf51a8448e3c9341913da852afbdffb9f70f070fcbfc"
+    },
+    {
+      "file": "radio_turn_contact.png",
+      "width": 140,
+      "height": 140,
+      "sha256": "f7643e54ba344b07a35a85e6daf816ccfa3a11bda83f0f84f17bc5a719bc6c3e"
+    },
+    {
+      "file": "radio_q2.png",
+      "width": 130,
+      "height": 137,
+      "sha256": "665bf868afccc201f8967f13eb8a33ba0b0000fcb410116fb27fa0004d3ad788"
+    },
+    {
+      "file": "radio_q2_contact.png",
+      "width": 140,
+      "height": 140,
+      "sha256": "5e316c54d763abf9fb1897a644a64b67786737469558e4e42c71c55becfea01d"
+    },
+    {
+      "file": "radio_q3.png",
+      "width": 130,
+      "height": 137,
+      "sha256": "3b5ac36e136233dc5146371e0252a9474f5f8bb49a1a9ae2f6eb0f4e1208f506"
+    },
+    {
+      "file": "radio_q3_contact.png",
+      "width": 140,
+      "height": 140,
+      "sha256": "f7643e54ba344b07a35a85e6daf816ccfa3a11bda83f0f84f17bc5a719bc6c3e"
+    },
+    {
+      "file": "books_q1.png",
+      "width": 110,
+      "height": 122,
+      "sha256": "bf560da942e3020d2e3e1529743216a65ae121e95095856f17f06945b10b7483"
+    },
+    {
+      "file": "books_q1_contact.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "16cb7210cc92b00c5af326eed3f6d17f4d8ba20e0b5e5d10ef9324ba536a24f7"
+    },
+    {
+      "file": "books_q2.png",
+      "width": 110,
+      "height": 122,
+      "sha256": "8f9d18e82d32d5137730793265e41c8700cf6b1ebea4e855d6b0c68d9917ea6f"
+    },
+    {
+      "file": "books_q2_contact.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "4e19182cab5728e1ed71d1ea738d5ae5cd73fe535a7673b57c4217a462dbc46a"
+    },
+    {
+      "file": "books_q3.png",
+      "width": 110,
+      "height": 116,
+      "sha256": "ef86daa27c1ffe242d930cac5ba113775560218011d1ed752b45a6b8fd19e537"
+    },
+    {
+      "file": "books_q3_contact.png",
+      "width": 256,
+      "height": 256,
+      "sha256": "fbae84a663e7bbc4c73fd8ece5d56609062205f24399afc39123d10aff5a721d"
+    },
+    {
+      "file": "plant_q1.png",
+      "width": 145,
+      "height": 207,
+      "sha256": "64b228f45279b890474301fb6f23c15cdafcfa07a6a0c52095ee3f66ba227241"
+    },
+    {
+      "file": "plant_q1_contact.png",
+      "width": 100,
+      "height": 100,
+      "sha256": "c7fcf2c8cc61ffa6f008f7e9813cdd11d544b849182c8d701f6b03f3ff2dcd7b"
+    },
+    {
+      "file": "plant_q2.png",
+      "width": 161,
+      "height": 207,
+      "sha256": "a25e53082ced29cfa83f0d5763848fa3f5b7cb68ad4b7ec393d3061e4b7fa379"
+    },
+    {
+      "file": "plant_q2_contact.png",
+      "width": 100,
+      "height": 100,
+      "sha256": "c7fcf2c8cc61ffa6f008f7e9813cdd11d544b849182c8d701f6b03f3ff2dcd7b"
+    },
+    {
+      "file": "plant_q3.png",
+      "width": 145,
+      "height": 207,
+      "sha256": "5620146547fa0df8f5283904c72d1c0b5b3a9e64e6081418a7c6b547cb63911d"
+    },
+    {
+      "file": "plant_q3_contact.png",
+      "width": 100,
+      "height": 100,
+      "sha256": "c7fcf2c8cc61ffa6f008f7e9813cdd11d544b849182c8d701f6b03f3ff2dcd7b"
+    },
+    {
+      "file": "vintage_figure_q1.png",
+      "width": 109,
+      "height": 154,
+      "sha256": "94c43e38b788f90ac7574ad877aa50406dcb6a2a1304a44b24d9c1cfa805b21c"
+    },
+    {
+      "file": "vintage_figure_q1_contact.png",
+      "width": 98,
+      "height": 98,
+      "sha256": "b014f5782d0fb57c29cfa68eba2d3fd522c6e623fd63d95f374245a1e341f5b7"
+    },
+    {
+      "file": "vintage_figure_q2.png",
+      "width": 109,
+      "height": 154,
+      "sha256": "65cf33c11091ba49cbde8b083ee127f481f263b2f3ef4f06677d2022e0429eb9"
+    },
+    {
+      "file": "vintage_figure_q2_contact.png",
+      "width": 98,
+      "height": 98,
+      "sha256": "b014f5782d0fb57c29cfa68eba2d3fd522c6e623fd63d95f374245a1e341f5b7"
+    },
+    {
+      "file": "vintage_figure_q3.png",
+      "width": 109,
+      "height": 134,
+      "sha256": "7a29bd0f9df67ecbbde255462ad98dd15196a3f31dd1e0ee63d676d9720b733c"
+    },
+    {
+      "file": "vintage_figure_q3_contact.png",
+      "width": 98,
+      "height": 98,
+      "sha256": "b014f5782d0fb57c29cfa68eba2d3fd522c6e623fd63d95f374245a1e341f5b7"
+    },
+    {
+      "file": "room_left.png",
+      "width": 1200,
+      "height": 1200,
+      "sha256": "bcfa4bc60db3c450dc13dfae4a39c016f570a9924742b2f3ef96e50274e0f20f"
+    },
+    {
+      "file": "room_back.png",
+      "width": 1200,
+      "height": 1200,
+      "sha256": "537b7e6170299af7acc466850a42da6bedd9ca73bc029e58a4f06f6052a5abb6"
+    },
+    {
+      "file": "room_floor.png",
+      "width": 1200,
+      "height": 1200,
+      "sha256": "a12464d93ce2bb9250cac3c9db198fe41ed756c635827c2a301df5d7d2072017"
     }
   ]
 }

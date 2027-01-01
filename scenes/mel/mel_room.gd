@@ -4,6 +4,19 @@ signal exit_requested
 
 const Art = preload("res://scenes/mel/mel_art.gd")
 const Layout = preload("res://scenes/mel/mel_layout.gd")
+const CHECK = preload("res://assets/ui/icons/check.svg")
+const SURFACES := {"left": "MEL_WALL_LEFT", "back": "MEL_WALL_RIGHT", "floor": "MEL_FLOOR_TAB"}
+const WALL_TONES := ["peach", "sage", "lagoon", "sky", "lilac"]
+const WOOD_TONES := {
+	"maple": Color("#ffe1ad"), "honey": Color("#efb361"), "cherry": Color("#c87759"),
+	"walnut": Color("#9d6956"), "ash": Color("#cac3b9"),
+}
+const TONE_LABELS := {
+	"original": "PAINT_RESTORE", "peach": "PAINT_PEACH", "sage": "PAINT_SAGE",
+	"lagoon": "PAINT_LAGOON", "sky": "PAINT_SKY", "lilac": "PAINT_LILAC",
+	"maple": "MEL_MAPLE", "honey": "PAINT_HONEY", "cherry": "MEL_CHERRY",
+	"walnut": "MEL_WALNUT", "ash": "MEL_ASH",
+}
 const BACK = preload("res://assets/ui/icons/arrow-left.svg")
 const NEXT = preload("res://assets/ui/icons/arrow-right.svg")
 const UNDO = preload("res://assets/ui/icons/rotate-ccw.svg")
@@ -37,6 +50,9 @@ var _pressed := ""
 var _dragging := false
 var _candidate: Dictionary = {}
 var _message := ""
+var _painting := false
+var _surface := "left"
+var _draft: Dictionary = {}
 var _web_canvas: JavaScriptObject
 var _web_cancel: JavaScriptObject
 
@@ -44,7 +60,9 @@ var _web_cancel: JavaScriptObject
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	# Read each sprite once. Transparent margins must let taps reach lower layers.
-	for id: String in Layout.ORDER:
+	for id: String in Art.PARTS:
+		if id == "room":
+			continue
 		var texture: Texture2D = Art.PARTS[id].texture
 		var mask := BitMap.new()
 		mask.create_from_image_alpha(texture.get_image(), .15)
@@ -168,6 +186,9 @@ func _draw() -> void:
 	var side := Art.SIZE * factor
 	var area := Rect2(_stage.get_center() + pan - Vector2.ONE * side * .5, Vector2.ONE * side)
 	draw_texture_rect(Art.PARTS.room.texture, area, false)
+	var finishes := _draft if _painting else board.finishes
+	for surface: String in finishes:
+		draw_texture_rect(Art.FINISHES[surface], area, false, _tone(finishes[surface]))
 	var scene := board.placed
 	if _dragging and _pressed.begins_with("item/") and not _candidate.is_empty():
 		scene = board.preview(selected, _candidate)
@@ -175,23 +196,30 @@ func _draw() -> void:
 		var alpha := .35 if id == selected and _dragging and _candidate.is_empty() else 1.0
 		if selected == "rug" and id != "rug" and scene[id].on in ["floor", "cabinet"]:
 			alpha = .52
-		_draw_piece(id, _screen(scene[id].at), factor, Color(1,1,1,alpha), id == selected)
+		var key := Layout.view(id, scene[id].get("turn", 0))
+		_draw_piece(key, _screen(scene[id].at), factor, Color(1,1,1,alpha), id == selected)
 	if _dragging and _pressed.begins_with("item/") and _candidate.is_empty() and _stage.has_point(_point):
-		_draw_piece(selected, _point + _grab, factor, Color(1,.62,.52,.78), false)
+		var key := board.inventory_view(selected)
+		if board.placed.has(selected):
+			key = Layout.view(selected, board.placed[selected].get("turn", 0))
+		_draw_piece(key, _point + _grab, factor, Color(1,.62,.52,.78), false)
 		draw_circle(_point, 12, Color("#983b32"))
 		for sign in [-1,1]:
 			draw_line(_point - Vector2(5,5*sign), _point + Vector2(5,5*sign), Color.WHITE, 2, true)
 	_draw_header()
-	_draw_tray()
+	if _painting:
+		_draw_paint()
+	else:
+		_draw_tray()
 
 
 func _draw_header() -> void:
 	draw_rect(Rect2(0,0,size.x,66), CREAM)
 	draw_rect(Rect2(0,64,size.x,2), Color("#e9cfaa"))
 	_button("back", Rect2(6,7,52,52), BACK)
-	_text(Rect2(60,4,size.x-120,34), tr("MEL_TITLE"), 23, INK, true)
+	_text(Rect2(60,4,size.x-120,34), tr("MEL_COLORS" if _painting else "MEL_TITLE"), 23, INK, true)
 	_text(Rect2(60,35,size.x-120,22), tr("MEL_TEMPORARY"), 13, Color("#80604e"))
-	_button("undo", Rect2(size.x-58,7,52,52), UNDO, not board.history.is_empty())
+	_button("undo", Rect2(size.x-58,7,52,52), UNDO, not _painting and not board.history.is_empty())
 
 
 func _hint() -> String:
@@ -221,7 +249,7 @@ func _draw_rug_control(y: float) -> void:
 	var rect := Rect2(9, y + 2, 126, 50)
 	_targets["item/rug"] = rect
 	_panel(rect.grow(-4), HONEY if active else CREAM, 14)
-	var tex: Texture2D = Art.PARTS.rug.texture
+	var tex: Texture2D = Art.PARTS[board.inventory_view("rug")].texture
 	var dims := tex.get_size() * (38.0 / tex.get_width())
 	draw_texture_rect(tex, Rect2(Vector2(rect.position.x + 29, rect.get_center().y) - dims * .5, dims), false)
 	_text(Rect2(rect.position.x + 49, y + 2, 54, 50), tr("MEL_RUG"), 14, INK, true)
@@ -232,12 +260,78 @@ func _draw_rug_control(y: float) -> void:
 			draw_line(centre - offset, centre + offset, INK, 2, true)
 
 
+func _draw_action(rect: Rect2) -> void:
+	if _dragging or (not selected.is_empty() and selected not in Layout.ROTATABLE):
+		_text(rect, _hint(), 14, INK, true)
+		return
+	var painting := selected.is_empty()
+	_targets["paint" if painting else "rotate"] = rect
+	_panel(rect.grow(-1), CREAM, 18, Color("#e5c395"))
+	var middle := rect.get_center()
+	if painting:
+		for i in 3:
+			draw_circle(middle + Vector2(-71 + 9*i, -9), 6, _tone(WALL_TONES[i]), true, -1, true)
+	else:
+		draw_texture_rect(UNDO, Rect2(middle - Vector2(56,19), Vector2(20,20)), false, TEAL)
+	_text(Rect2(rect.position + Vector2(26,4), Vector2(rect.size.x-26,23)),
+			tr("MEL_COLORS" if painting else "MEL_ROTATE"), 16, TEAL, true)
+	_text(Rect2(rect.position + Vector2(6,25), Vector2(rect.size.x-12,22)), _hint(), 13,
+			INK if _message.is_empty() else Color("#983b32"))
+
+
+func _tone(id: String) -> Color:
+	if WOOD_TONES.has(id):
+		return WOOD_TONES[id]
+	return PaintPalette.COLORS[PaintPalette.IDS.find(id)]
+
+
+func _draw_paint() -> void:
+	var y := _stage.end.y
+	draw_rect(Rect2(0,y,size.x,220), Color("#faeacb"))
+	var chosen: String = _draft.get(_surface, "original")
+	var cancel_rect := Rect2(8,y,104,52)
+	var apply_rect := Rect2(size.x-112,y,104,52)
+	_targets["cancel"] = cancel_rect
+	_targets["apply"] = apply_rect
+	_panel(cancel_rect.grow(-4), CREAM, 15)
+	_panel(apply_rect.grow(-4), TEAL, 15)
+	_text(cancel_rect, tr("PAINT_CANCEL"), 15, INK, true)
+	_text(apply_rect, tr("PAINT_APPLY"), 15, CREAM, true)
+	_text(Rect2(112,y,size.x-224,52), tr(TONE_LABELS[chosen]), 17, INK, true)
+	y += 58
+	_panel(Rect2(0,y,size.x,200), TEAL, 24)
+	var tab_width := (size.x-16)/3
+	var index := 0
+	for surface: String in SURFACES:
+		var rect := Rect2(8+index*tab_width,y+9,tab_width,54)
+		_targets["tab/"+surface] = rect
+		var active := surface == _surface
+		_panel(rect.grow(-3), HONEY if active else Color("#185654"), 14)
+		_text(rect.grow(-6), tr(SURFACES[surface]), 14, INK if active else CREAM, true)
+		index += 1
+	var tones := ["original"] + (WOOD_TONES.keys() if _surface == "floor" else WALL_TONES)
+	var width := (size.x-16)/tones.size()
+	for i in tones.size():
+		var id: String = tones[i]
+		var rect := Rect2(8+i*width,y+72,width,70)
+		var centre := rect.get_center()
+		_targets["tone/"+id] = rect
+		draw_circle(centre, 26, HONEY if chosen == id else CREAM, true, -1, true)
+		draw_circle(centre, 23, TEAL, true, -1, true)
+		draw_circle(centre, 21, CREAM if i == 0 else _tone(id), true, -1, true)
+		if i == 0:
+			draw_texture_rect(UNDO, Rect2(centre-Vector2(11,11),Vector2(22,22)), false, INK)
+		if chosen == id:
+			draw_circle(centre+Vector2(13,15), 10, INK, true, -1, true)
+			draw_texture_rect(CHECK, Rect2(centre+Vector2(5,7),Vector2(16,16)), false)
+
+
 func _draw_tray() -> void:
 	var y := _stage.end.y
 	draw_rect(Rect2(0,y,size.x,220), Color("#faeacb"))
 	_button("minus", Rect2(6,y,52,52), MINUS, zoom > 1)
 	_button("plus", Rect2(size.x-58,y,52,52), PLUS, zoom < 2.25)
-	_text(Rect2(60,y,size.x-120,52), _hint(), 14, INK, true)
+	_draw_action(Rect2(60,y,size.x-120,52))
 	y += 58
 	_panel(Rect2(0,y,size.x,200), TEAL, 24)
 	var items := board.stored()
@@ -271,7 +365,7 @@ func _draw_tray() -> void:
 		_panel(Rect2(rect.position + Vector2(0,3),rect.size), Color("#124443"), 13)
 		_panel(rect, Color("#ffedc2") if id == selected else CREAM, 13,
 				HONEY if id == selected else Color.TRANSPARENT)
-		var tex: Texture2D = Art.PARTS[id].texture
+		var tex: Texture2D = Art.PARTS[board.inventory_view(id)].texture
 		var dims := tex.get_size()
 		dims *= minf((width-8)/dims.x, 56/dims.y)
 		draw_texture_rect(tex, Rect2(rect.position + Vector2(width*.5,32)-dims*.5,dims),false)
@@ -285,11 +379,12 @@ func _pick(p: Vector2, cycle := false) -> String:
 	var order := Layout.draw_order(board.placed)
 	order.reverse()
 	for id in order:
-		var part: Dictionary = Art.PARTS[id]
+		var key := Layout.view(id, board.placed[id].get("turn", 0))
+		var part: Dictionary = Art.PARTS[key]
 		var tex: Texture2D = part.texture
 		var local: Vector2 = _projected(p) - Layout.project(board.placed[id].at) + part.pivot
 		var d := (local - tex.get_size()*.5).length() * _scale()
-		if Rect2(Vector2.ZERO,tex.get_size()).has_point(local) and _hit_masks[id].get_bitv(Vector2i(local)):
+		if Rect2(Vector2.ZERO,tex.get_size()).has_point(local) and _hit_masks[key].get_bitv(Vector2i(local)):
 			hits.append(id)
 		if d < distance and d < 25 and id != "rug":
 			distance = d
@@ -317,7 +412,9 @@ func _input(event: InputEvent) -> void:
 	elif event.device != InputEvent.DEVICE_ID_EMULATION and event is InputEventMouseMotion:
 		_pointer(-2,event.position,true,true,false)
 	elif event.is_action_pressed("ui_cancel"):
-		if selected.is_empty() and _finger == -1:
+		if _painting:
+			_act("cancel")
+		elif selected.is_empty() and _finger == -1:
 			_act("back")
 		else:
 			_finish("")
@@ -346,6 +443,9 @@ func _pointer(index: int, p: Vector2, down: bool, motion: bool, canceled: bool) 
 				_pressed = key
 				return
 		if _stage.has_point(p):
+			if _painting:
+				_pressed = "pan"
+				return
 			var hit := _pick(p)
 			if not selected.is_empty() and hit != selected:
 				_pressed = "place"
@@ -419,7 +519,34 @@ func _finish(id: String) -> void:
 
 
 func _act(action: String) -> void:
+	if _painting:
+		if action.begins_with("tab/"):
+			_surface = action.trim_prefix("tab/")
+		elif action.begins_with("tone/"):
+			var tone := action.trim_prefix("tone/")
+			if tone == "original":
+				_draft.erase(_surface)
+			else:
+				_draft[_surface] = tone
+		elif action in ["apply", "cancel", "back"]:
+			if action == "apply":
+				board.paint(_draft)
+			_painting = false
+			_draft.clear()
+		_finish("")
+		return
 	match action:
+		"paint":
+			_draft = board.finishes.duplicate()
+			_painting = true
+			_finish("")
+		"rotate":
+			if board.rotate_item(selected):
+				GameAudio.play_cue("place")
+			else:
+				_message = "MEL_ROTATE_BLOCKED"
+				GameAudio.play_cue("invalid")
+			queue_redraw()
 		"back":
 			_finish("")
 			exit_requested.emit()

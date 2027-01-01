@@ -51,3 +51,21 @@ node art/diorama/scripts/compare.mjs --layers
 - `layout.json` uses metres in Blender axes and top-left pixels in image space. Project a pivot with `origin_px + x * axes_px_per_m[0] + y * axes_px_per_m[1] + z * axes_px_per_m[2]`. Subtract `pivot_px` to place the sprite and mask. Subtract `contact_pivot_px` for the shadow. Round only at the final blit. The reference canvas is 1200 px square. Alternate views use their source pivot for rendering. A placement system must supply an appropriate position for the selected wall or floor.
 - `contact_m` contains a centre offset and dimensions in floor or wall coordinates. `top_m` provides a support centre in XYZ relative to its parent and full XY dimensions. Child `offset_m` uses the master pose. Remap the local offsets when moving between supports or turning furniture. Do not use alpha bounds as collision dimensions.
 - Three static compositions exercise carrying, recolouring, switching supports and a quarter turn of the cabinet with radio and plant. See restored.png, moved.png and turned.png in build/diorama. The packer uses the original proof order with children drawn over their current support. General overlap sorting, directional variants of decorations when a complete group turns, and touch hit testing remain game work. There is no new runtime catalog or saved record.
+
+## Mel · Phase 3C runtime export
+
+Start with the same setup and master. The plain `layers` mode above still reproduces the smaller offline study. To update the checked-in game textures, run the expanded render and export in this order.
+
+```sh
+art/diorama/study.sh check
+art/diorama/study.sh mel
+art/diorama/study.sh layers --decor
+node art/diorama/scripts/pack.mjs
+node art/diorama/scripts/compare.mjs --layers
+node art/diorama/scripts/runtime.mjs
+node .agents/skills/cozy-art-review/scripts/review.mjs
+```
+
+The full kit contains 35 poses. The game uses 33 of them, including the room, eleven original objects and three more views of each of seven groups. The turned shelf and poster are offline studies only. The sofa, cabinet and rug can turn independently. Books, radio, figure and plant turn with the cabinet. Each view uses a new render around the original pivot. Contact patches, offsets and support extents rotate in the horizontal plane.
+
+The architecture pass uses three holdouts for left plaster, back plaster and floorboards. The packer preserves the outlines and converts the exposed lighting to three full-canvas grayscale overlays for tinting. Check the window, borders, panelling and wood grain in the game after any geometry change. The mask selectors depend on the master dimensions and materials. Review the [texture hashes](../../assets/art/mel/manifest.json) and generated [view map](../../scenes/mel/mel_art.gd) together. Runtime builds use the committed files and do not run Blender.

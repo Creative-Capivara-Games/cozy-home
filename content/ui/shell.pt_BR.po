@@ -660,3 +660,33 @@ msgstr "Toque no chão para colocar"
 
 msgid "MEL_COMPLETE"
 msgstr "Tudo na sala! Toque para rearrumar."
+
+msgid "MEL_COLORS"
+msgstr "Cores da sala"
+
+msgid "MEL_ROTATE"
+msgstr "Girar 90°"
+
+msgid "MEL_ROTATE_BLOCKED"
+msgstr "Sem espaço para girar"
+
+msgid "MEL_WALL_LEFT"
+msgstr "Parede esq."
+
+msgid "MEL_WALL_RIGHT"
+msgstr "Parede dir."
+
+msgid "MEL_FLOOR_TAB"
+msgstr "Piso"
+
+msgid "MEL_MAPLE"
+msgstr "Bordo"
+
+msgid "MEL_CHERRY"
+msgstr "Cerejeira"
+
+msgid "MEL_WALNUT"
+msgstr "Nogueira"
+
+msgid "MEL_ASH"
+msgstr "Freixo"

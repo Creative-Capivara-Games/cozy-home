@@ -49,5 +49,16 @@
     "contact_shadows": 10,
     "source": "rooms/living_room.blend",
     "status": "draft"
+  },
+  "decor_study": {
+    "recipe": "art/diorama/README.md, Phase 3C runtime export",
+    "source": "rooms/living_room.blend",
+    "poses": 35,
+    "runtime_poses": 33,
+    "turn_groups": 7,
+    "surface_layers": 3,
+    "mask_samples": 6,
+    "runtime_manifest": "assets/art/mel/manifest.json",
+    "status": "draft"
   }
 }

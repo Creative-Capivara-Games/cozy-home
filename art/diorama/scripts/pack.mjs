@@ -16,7 +16,17 @@ const subtract = (a, b) => a.map((x, i) => x - b[i]);
 const blank = (width, height) => new PNG({ width, height, fill: true });
 mkdirSync(new URL('mel-kit/', dir), { recursive: true });
 assert.equal(layout.finish, 'mel');
-assert.equal(Object.keys(parts).length, 18);
+assert.equal(Object.keys(parts).length, layout.turn_groups ? 35 : 18);
+
+function quarterTurn([x,y], angle) {
+  switch (angle) {
+    case 90: return [-y,x];
+    case -90: return [y,-x];
+    case -180:
+    case 180: return [-x,-y];
+    default: return [x,y];
+  }
+}
 
 // Positions and radii in the object's local support plane. The shadows are
 // soft painted contact patches, never baked into furniture or the floor.
@@ -46,9 +56,7 @@ function contact(part) {
   for (let i = 0; i < image.data.length; i += 4) {
     const x = ((i/4) % image.width + .5 - radius) / axes[0][0];
     const y = (Math.floor(i/4/image.width) + .5 - radius) / axes[0][1];
-    let u = (x+y)/2, v = (x-y)/2;
-    if (part.rotation_deg === 90) [u,v] = [v,-u];
-    if (part.rotation_deg === -90) [u,v] = [-v,u];
+    const [u,v] = quarterTurn([(x+y)/2, (x-y)/2], -part.rotation_deg);
     let alpha = 0;
     for (const [a,b,w,h,opacity] of spots) {
       const t = Math.max(0, 1 - ((u-a)/w)**2 - ((v-b)/h)**2);
@@ -82,8 +90,10 @@ for (const [key, part] of Object.entries(parts)) {
   part.pivot_px = subtract(anchor, [x,y]);
   if (contacts[part.id]) {
     const [center, extent] = contacts[part.id];
-    part.contact_m = [center, part.rotation_deg && !['back','left'].includes(part.surface)
-      ? extent.toReversed() : extent];
+    const angle = ['back','left'].includes(part.surface) ? 0 : part.rotation_deg;
+    const rotated = quarterTurn(center,angle);
+    assert.deepEqual(quarterTurn(rotated,-angle), center, key + ' contact projection');
+    part.contact_m = [rotated, angle % 180 ? extent.toReversed() : extent];
   }
   part.image = key + '.png';
   save('mel-kit/' + key, sprite);
@@ -99,6 +109,28 @@ for (const [key, part] of Object.entries(parts)) {
     save('mel-kit/' + key + '_contact', shadow);
   }
   if (parts[part.surface]) part.offset_m = subtract(part.anchor_m, parts[part.surface].anchor_m);
+}
+if (layout.turn_groups) {
+  // Keep grain and lighting while tinting. The master supplies the strokes
+  // under these grayscale layers, and holdouts protect the ornaments.
+  const room = load('mel-kit/room');
+  layout.finishes = {};
+  for (const surface of ['left','back','floor']) {
+    const image = load('passes/room_' + surface);
+    assert.deepEqual([image.width,image.height], [size,size]);
+    let count = 0;
+    for (let i=0; i<image.data.length; i+=4) {
+      const peak = Math.max(room.data[i],room.data[i+1],room.data[i+2]);
+      const ink = Math.min(1, Math.max(0, (peak-110)/46));
+      const alpha = Math.round(Math.min(image.data[i+3],room.data[i+3]) * ink);
+      const light = Math.min(255, Math.round(peak * (surface === 'floor' ? 1.04 : 1.07)));
+      image.data.set(alpha ? [light,light,light,alpha] : [0,0,0,0], i);
+      if (alpha > 180) count++;
+    }
+    assert.ok(count > 30000 && count < 400000, surface + ' coverage ' + count);
+    layout.finishes[surface] = 'room_' + surface + '.png';
+    save('mel-kit/room_' + surface, image);
+  }
 }
 writeFileSync(new URL('mel-kit/layout.json', dir), JSON.stringify(layout, null, 2) + '\n');
 

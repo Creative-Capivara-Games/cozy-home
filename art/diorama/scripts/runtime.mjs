@@ -1,4 +1,5 @@
 // Promote only the selected Mel views and their contact layers into the Web slice.
+import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { PNG } from 'playwright-core/lib/utilsBundle';
@@ -27,7 +28,20 @@ const lines = [
   'const AXES := [' + layout.axes_px_per_m.map(vector).join(', ') + ']',
   'const PARTS := {'
 ];
-for (const id of layout.proof_order) {
+assert.ok(layout.turn_groups && layout.finishes, 'Rebuild using study.sh layers --decor and pack.mjs');
+const turns = {};
+const views = [...layout.proof_order];
+for (const id of layout.turn_groups) {
+  const keys = [id];
+  for (const [key,part] of Object.entries(layout.parts)) {
+    if (part.id !== id || !part.rotation_deg) continue;
+    keys[(part.rotation_deg / 90 + 4) % 4] = key;
+  }
+  assert.equal(new Set(keys.filter(Boolean)).size, 4, id);
+  turns[id] = keys;
+  views.push(...keys.slice(1));
+}
+for (const id of views) {
   const p = layout.parts[id];
   lines.push('\t"' + id + '": {',
     '\t\t"texture": ' + texture(p.image) + ',',
@@ -42,12 +56,20 @@ for (const id of layout.proof_order) {
     '\t\t"extent": ' + vector(p.top_m[1]) + ',');
   lines.push('\t},');
 }
+lines.push('}', 'const TURNS := {');
+for (const [id,keys] of Object.entries(turns)) {
+  lines.push('\t"' + id + '": ' + JSON.stringify(keys) + ',');
+}
+lines.push('}', 'const FINISHES := {');
+for (const [surface,file] of Object.entries(layout.finishes)) {
+  lines.push('\t"' + surface + '": ' + texture(file) + ',');
+}
 lines.push('}', '');
 writeFileSync(new URL('scenes/mel/mel_art.gd', root), lines.join('\n'));
 const manifest = {
   origin: source.origin, license: source.license, tool: source.tool, seed: source.seed,
   recipe: 'art/diorama/README.md, then node art/diorama/scripts/runtime.mjs',
   reference: 'art/diorama/manifest.json', finish: 'mel',
-  status: 'Authorized for temporary playtest only', files,
+  status: 'Phase 3C draft. Owner art, device, publication and commercial reviews pending.', files,
 };
 writeFileSync(new URL('assets/art/mel/manifest.json', root), JSON.stringify(manifest,null,2)+'\n');
