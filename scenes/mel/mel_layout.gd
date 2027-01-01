@@ -184,8 +184,13 @@ func target(id: String, point: Vector2, reach: float) -> Dictionary:
 	var pose: Dictionary
 	if FLOOR.has(id):
 		var half: Vector2 = FLOOR[id] * .5
-		var xy := floor_at(point).snapped(Vector2(.1, .1)).clamp(half, EXTENT - half)
+		var floor_point := floor_at(point)
+		var xy := floor_point.snapped(Vector2(.1, .1)).clamp(half, EXTENT - half)
 		pose = {"at": Vector3(xy.x, xy.y, 0), "on": "floor"}
+		# The rug covers most of the floor depth. Let any floor tap reach the
+		# nearest fitting centre, even near a corner or at maximum zoom.
+		if id == "rug" and Rect2(Vector2.ZERO, EXTENT).has_point(floor_point):
+			return pose
 	else:
 		var left := id == "clock"
 		var uv := wall_at(point, left).snapped(Vector2(.1, .1))

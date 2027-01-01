@@ -622,6 +622,9 @@ msgstr "Luminária"
 msgid "MEL_RUG"
 msgstr "Tapete"
 
+msgid "MEL_RUG_HELP"
+msgstr "Arraste ou toque no chão"
+
 msgid "MEL_FIGURE"
 msgstr "Miniatura"
 

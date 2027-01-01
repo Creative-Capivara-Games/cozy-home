@@ -27,6 +27,7 @@ var page := 0
 var zoom := 1.0
 var pan := Vector2.ZERO
 var _targets: Dictionary = {}
+var _hit_masks: Dictionary[String, BitMap] = {}
 var _stage: Rect2
 var _finger := -1
 var _start: Vector2
@@ -42,6 +43,12 @@ var _web_cancel: JavaScriptObject
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	# Read each sprite once. Transparent margins must let taps reach lower layers.
+	for id: String in Layout.ORDER:
+		var texture: Texture2D = Art.PARTS[id].texture
+		var mask := BitMap.new()
+		mask.create_from_image_alpha(texture.get_image(), .15)
+		_hit_masks[id] = mask
 	resized.connect(_resize)
 	_resize()
 	if OS.has_feature("web"):
@@ -166,6 +173,8 @@ func _draw() -> void:
 		scene = board.preview(selected, _candidate)
 	for id in Layout.draw_order(scene):
 		var alpha := .35 if id == selected and _dragging and _candidate.is_empty() else 1.0
+		if selected == "rug" and id != "rug" and scene[id].on in ["floor", "cabinet"]:
+			alpha = .52
 		_draw_piece(id, _screen(scene[id].at), factor, Color(1,1,1,alpha), id == selected)
 	if _dragging and _pressed.begins_with("item/") and _candidate.is_empty() and _stage.has_point(_point):
 		_draw_piece(selected, _point + _grab, factor, Color(1,.62,.52,.78), false)
@@ -200,9 +209,27 @@ func _hint() -> String:
 		return tr("MEL_RIGHT")
 	if selected == "plant":
 		return tr("MEL_PLANT_HELP")
+	if selected == "rug":
+		return tr("MEL_RUG_HELP")
 	if selected in Layout.TOP_ITEMS:
 		return tr("MEL_TOP")
 	return tr("MEL_FLOOR")
+
+
+func _draw_rug_control(y: float) -> void:
+	var active := selected == "rug"
+	var rect := Rect2(9, y + 2, 126, 50)
+	_targets["item/rug"] = rect
+	_panel(rect.grow(-4), HONEY if active else CREAM, 14)
+	var tex: Texture2D = Art.PARTS.rug.texture
+	var dims := tex.get_size() * (38.0 / tex.get_width())
+	draw_texture_rect(tex, Rect2(Vector2(rect.position.x + 29, rect.get_center().y) - dims * .5, dims), false)
+	_text(Rect2(rect.position.x + 49, y + 2, 54, 50), tr("MEL_RUG"), 14, INK, true)
+	if active:
+		var centre := rect.position + Vector2(110, 25)
+		for sign in [-1,1]:
+			var offset := Vector2(4, 4 * sign)
+			draw_line(centre - offset, centre + offset, INK, 2, true)
 
 
 func _draw_tray() -> void:
@@ -219,8 +246,11 @@ func _draw_tray() -> void:
 	var action := "DECOR_STORE_ALL" if not chosen else "MEL_STORE"
 	if not selected.is_empty() and not chosen:
 		action = "SHELL_CANCEL"
-	var header := tr("SHELL_INVENTORY") if selected.is_empty() else tr(LABELS[selected])
-	_text(Rect2(12,y+2,119,50), header, 17, CREAM, true)
+	if board.placed.has("rug") and selected in ["", "rug"]:
+		_draw_rug_control(y)
+	else:
+		var header := tr("SHELL_INVENTORY") if selected.is_empty() else tr(LABELS[selected])
+		_text(Rect2(12,y+2,119,50), header, 17, CREAM, true)
 	if not board.placed.is_empty() or not selected.is_empty():
 		var rect := Rect2(size.x-133,y+2,124,50)
 		_targets["store"] = rect
@@ -259,15 +289,13 @@ func _pick(p: Vector2, cycle := false) -> String:
 		var tex: Texture2D = part.texture
 		var local: Vector2 = _projected(p) - Layout.project(board.placed[id].at) + part.pivot
 		var d := (local - tex.get_size()*.5).length() * _scale()
-		if Rect2(Vector2.ZERO,tex.get_size()).has_point(local) and tex.is_pixel_opaque(int(local.x),int(local.y)):
+		if Rect2(Vector2.ZERO,tex.get_size()).has_point(local) and _hit_masks[id].get_bitv(Vector2i(local)):
 			hits.append(id)
 		if d < distance and d < 25 and id != "rug":
 			distance = d
 			nearby = id
-	if not nearby.is_empty() and (hits.is_empty() or hits[0] == "rug"):
-		return nearby
 	if hits.is_empty():
-		return ""
+		return nearby
 	if hits.has(selected):
 		return hits[(hits.find(selected)+1) % hits.size()] if cycle else selected
 	return hits[0]
@@ -351,7 +379,11 @@ func _pointer(index: int, p: Vector2, down: bool, motion: bool, canceled: bool) 
 		var id := action.trim_prefix("item/")
 		if moved:
 			_place(id,p)
-		elif id == selected and board.placed.has(id):
+		elif id == selected and board.placed.has(id) and _stage.has_point(_start):
+			if id == "rug":
+				_grab = Vector2.ZERO
+				_place(id, p)
+				return
 			var next := _pick(_start, true)
 			_finish("" if next == selected else next)
 		else:
@@ -393,15 +425,24 @@ func _act(action: String) -> void:
 			exit_requested.emit()
 			return
 		"undo":
+			var rug_was_placed := board.placed.has("rug")
 			board.undo()
+			if rug_was_placed and not board.placed.has("rug"):
+				_show_stored_rug()
 			_finish("")
 		"store":
 			if selected.is_empty() or board.placed.has(selected):
 				board.store(selected)
 				page = 0
+				if selected == "rug":
+					_show_stored_rug()
 			_finish("")
 		"page":
 			page = (page + 1) % ceili(board.stored().size() / 4.0)
 			_finish("")
 		"plus": _zoom(zoom+.25, _stage.get_center())
 		"minus": _zoom(zoom-.25, _stage.get_center())
+
+
+func _show_stored_rug() -> void:
+	page = floori(board.stored().find("rug") / 4.0)
