@@ -2,7 +2,20 @@
 
 ## Start here
 
-Resume local `feat/mel-decor`. The owner approved the editable rug on [PR #98](https://github.com/Creative-Capivara-Games/cozy-home/pull/98), [Web CI](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/53205896901) at `90c8c58`. Its verified Firebase preview was scoped to Phase 3B. The next candidate is local. Obtain authorization for new public content or hosting. Do not merge, renew a channel or publish to live.
+Resume `feat/mel-decor`. The owner approved the Phase 3C mechanics at `5463614` on [PR #99](https://github.com/Creative-Capivara-Games/cozy-home/pull/99). UI and personalization remain open for review. [Web CI](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/53211080717) and [Firebase Hosting](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/53212545856) passed for that commit. The authorization covered one three-day preview. Do not merge, renew or publish another build without approval.
+
+## Phase 3D
+
+**Full UI and personalization review · planned.** Schedule this review after the Phase 3C mechanics playtest and before integrating Mel into the main game. The existing room and Mel are both playable, so the team can compare the same tasks before committing to final controls.
+
+Prepare a side-by-side walkthrough of the current game and Mel. Cover the menu and settings, room navigation, inventory, decoration and customization, then follow a neighborhood activity through dialogue, minigame, reward and return home. Flag inconsistent actions, unclear selection states, legibility and touch reach. Compare phone layouts with desktop mouse input.
+
+Bring two reported issues to the review.
+
+- **Direct customization.** In Mel, tapping or clicking a piece no longer offers the previous customization path. Compare the same item in both rooms. Show how to reach its finishes and how selection, movement, rotation, cancel and undo interact. Include the separate **Cores da sala** flow for walls and flooring.
+- **Rug in the tray.** The placed rug has its own **Tapete** bubble beside the inventory. Compare its presentation with other items when stored, placed and covered by furniture. Check that players can find and select it under the sofa.
+
+Bring annotated screens and alternatives to the owner. Record decisions and follow-up work after review. The gesture, tray layout and visual treatment remain undecided.
 
 ## Phase 3C
 
@@ -19,7 +32,7 @@ The Blender source check passed with 14 groups and 18 materials. The expanded la
 
 Separate local probes exercised 4,608 rug placements (1,152 cell centres in each orientation), both pairs of carried props, transfers, blocked turns, walls, storage and undo. Chromium runs used emulated touch at 320 × 568 and 390 × 844 and a mouse at 1280 × 720. They checked four cabinet views, independent color previews, cancel, undo, rug interactions, interrupted drags, zoom and transfers. Frame comparisons confirmed the visible window stayed unchanged. These focused probes are outside the protected regression suite.
 
-At `afab92a0a3b9ba831ff3eeeac7ba29112430cf04`, `./tools/build.sh all` passed 1,477 checks and exported Web. The local artifact used run ID 1 and attempt 1. `node tools/hosting/artifact.mjs prepare` and `verify` passed, including verification after the browser run. `npm run test:web` passed 4 artifact checks and 87 Playwright scenarios (36 desktop, 51 mobile, 15 desktop skips) in 11.5 minutes. No remote CI or Firebase run was requested for this local candidate.
+At `afab92a0a3b9ba831ff3eeeac7ba29112430cf04`, `./tools/build.sh all` passed 1,477 checks and exported Web. The local artifact used run ID 1 and attempt 1. `node tools/hosting/artifact.mjs prepare` and `verify` passed, including verification after the browser run. `npm run test:web` passed 4 artifact checks and 87 Playwright scenarios (36 desktop, 51 mobile, 15 desktop skips) in 11.5 minutes. The subsequent PR #99 run used the documentation commit `5463614` above.
 
 - Content checksum `b9b621bfa11e1ed3fd4f8e315ef48ac56ee9666bb6a9591cd5edfd5911623a76`
 - Hosting manifest SHA-256 `844d2dd18f8aa8996e7043255acb7183608c2a00cd4029efd385f4fc139af529`
@@ -45,7 +58,7 @@ The editable rug was implemented on `feat/mel-rug` at `c105a44`, based on the ap
 2. Move the rug under the sofa. Select it again via the shortcut and use **Guardar**. The inventory opens on the page containing the rug. Leave the floor bare or drag the rug back into the room. Undo placement, storage and movement separately. The furniture should keep its original positions.
 3. Check overlapping objects, interrupted touch, zoom, transferring books from the shelf to the cabinet and **Guardar tudo**. MelRoom caches sprite alpha masks for picking because Godot 4.7.2 does not expose the old texture opacity call to GDScript. Nearby selection only applies outside visible sprites.
 
-Local checks covered the release Web export with Playwright Chromium on touch viewports of 320 × 568 and 390 × 844 and desktop mouse at 1280 × 720. A separate Godot probe checked all 1,152 floor cell centres for bounds, layer order, furniture independence, storage and undo. These probes are separate from the protected suite. The owner subsequently approved the Phase 3B preview on PR #98.
+Local checks covered the release Web export with Playwright Chromium on touch viewports of 320 × 568 and 390 × 844 and desktop mouse at 1280 × 720. A separate Godot probe checked all 1,152 floor cell centres for bounds, layer order, furniture independence, storage and undo. These probes are separate from the protected suite. The owner subsequently approved the Phase 3B preview on [PR #98](https://github.com/Creative-Capivara-Games/cozy-home/pull/98) at `90c8c58` after [Web CI](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/53205896901).
 
 At `c105a44`, `./tools/build.sh all` passed 1,477 checks and exported Web. The local artifact passed prepare and verification. For `npm run test:web`, use a Tesseract data directory with English, Portuguese and the system TSV configuration. An initial run lacked that configuration. The complete run with it passed four artifact tests and 87 Playwright scenarios (36 desktop, 51 mobile) with 15 desktop skips. No protected files changed.
 

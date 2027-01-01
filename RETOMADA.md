@@ -1,10 +1,14 @@
 # Retomada · Cozy Home
 
-## Vila do Ipê v0.3 · Fase 3C · rotação e cores
+## Vila do Ipê v0.3 · Fase 3D · revisão da interface e da personalização
 
-> Retome a branch local `feat/mel-decor`, baseada em `90c8c58`. Leia o [handoff da Fase 3C](docs/gameplay/diorama-handoff.md#phase-3c) e `AGENTS.md`. A implementação está em `afab92a`. Em **Testar sala Mel**, selecione sofá, armário ou tapete e use **Girar 90°**. Experimente girar o armário com livros em cima. Sem peça selecionada, use **Cores da sala** para testar as paredes e o piso. O layout é temporário.
+> A mecânica da Fase 3C foi aprovada no [PR #99](https://github.com/Creative-Capivara-Games/cozy-home/pull/99) em `5463614`. A interface e a personalização continuam em aberto. Retome em `feat/mel-decor` e leia o [plano da Fase 3D](docs/gameplay/diorama-handoff.md#phase-3d) e `AGENTS.md`.
 
-> A [Fase 3B](https://github.com/Creative-Capivara-Games/cozy-home/pull/98) com o tapete editável foi aprovada no preview de `90c8c58`. A Fase 3C está apenas no ambiente local. Faltam revisão no celular físico e autorização para compartilhá-la no GitHub e publicar outro preview. Não faça merge.
+> Reserve a próxima etapa para preparar a revisão da interface completa antes de integrar a Sala Mel ao jogo principal. Compare a personalização por toque ou clique com a sala anterior e avalie o atalho **Tapete**, que aparece como uma bolha separada na bandeja. Leve alternativas para a revisão antes de implementar mudanças. Não faça merge nem renove ou publique outro preview sem autorização.
+
+## Histórico dos testes da Sala Mel
+
+> A [Fase 3B](https://github.com/Creative-Capivara-Games/cozy-home/pull/98) com o tapete editável foi aprovada no preview de `90c8c58`.
 
 > A [Fase 3A](docs/gameplay/mel-playtest.md) foi testada no commit `f466cf7` do [PR #97](https://github.com/Creative-Capivara-Games/cozy-home/pull/97). A autorização cobriu um único preview de três dias. Não renove, publique outra versão ou faça merge sem nova autorização.
 
