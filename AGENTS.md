@@ -3,6 +3,7 @@
 Scope: this repository and the owner-approved issue. Do not modify other repositories, organization settings or shared assets without explicit approval. Use Conventional Commits and English for identifiers, code, commits, issue titles and technical documentation. Read README.md, the current issue and relevant documentation before implementing. Follow [the implementation runbook](docs/IMPLEMENTATION_RUNBOOK.md).
 
 ## Supervised autonomy
+- When the owner warns that tokens or context are running out (for example, “os tokens estão acabando”), immediately use [checkpoint-handoff](.agents/skills/checkpoint-handoff/SKILL.md) to commit current task work locally and prepare the handoff. A hypothetical example or a request to configure the trigger does not activate it.
 - Within approved scope, independently inspect, implement, validate, review and fix technical findings. Do not stop for routine implementation choices, focused checks or ordinary fixes.
 - Escalate meaningful product/acceptance-criteria changes, architectural contract or dependency changes, persistence/schema or compatibility changes, security/credential/exposure decisions and new costs or quota commitments. Record the decision and obtain explicit owner approval before the affected work; continue independent approved work when safe.
 - The primary agent owns the plan, integration, conflict resolution, verification and consolidated issue PR. Use native Codex subagents only when beneficial, following the runbook. Do not delegate approval or accountability.
