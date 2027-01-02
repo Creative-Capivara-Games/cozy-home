@@ -37,10 +37,11 @@ var _suppressed_hud_touches: Dictionary[int, bool] = {}
 var _pinching := false
 var _draining_pinch := false
 var _saving := false
-var _confirm_store := false
-var _inventory_open := true
+var _confirm_store := ""
+var _next_hit: ItemDefinition
+var _inventory_open := false
 var _room_view := false
-var _inventory_toggled := false
+var _scrolling := false
 var _web_canvas: JavaScriptObject
 var _web_cancel: JavaScriptObject
 
@@ -55,6 +56,8 @@ func _ready() -> void:
 	_inventory.item_selected.connect(_select_item)
 	_inventory.scrolled.connect(_cancel_room_gesture_for_scroll)
 	_hud.inventory.toggled.connect(_set_inventory_open)
+	_hud.done.pressed.connect(_set_inventory_open.bind(false))
+	_hud.furniture.pressed.connect(cancel_interaction)
 	_hud.room_view.pressed.connect(_set_room_view.bind(true))
 	_hud.edit.pressed.connect(_set_room_view.bind(false))
 	_hud.return_item.pressed.connect(_return_selected)
@@ -80,8 +83,8 @@ func present(catalog: ContentCatalog, session: GameSession) -> void:
 	var first_room := _catalog != catalog or _session != session
 	_catalog = catalog
 	_session = session
-	_hud.paint_available = catalog.room.wall_mask != null
 	cancel_interaction()
+	_inventory_open = false
 	_set_room_view(false)
 	_refresh()
 	if first_room:
@@ -102,16 +105,21 @@ func _refresh() -> void:
 	for entry in _room.placements:
 		placed.append(entry["item_id"])
 	var available: Array[ItemDefinition] = []
+	var displayed: Array[ItemDefinition] = []
 	# Room starters in storage become persisted inventory on their first move.
 	var stock: Array = snapshot.get("owned_item_ids", []).duplicate()
 	for fixture in _catalog.room.fixed_fixtures:
-		if fixture.starts_stored and not stock.has(fixture.item_id):
+		if not fixture.mount_surface_id.is_empty() and not stock.has(fixture.item_id):
 			stock.append(fixture.item_id)
 	for id: StringName in stock:
-		if not placed.has(id) and not _room.catalog.room.fixed_item_ids.has(id):
+		var visible_item: bool = _room.grid.poses.has(id) if _room.grid != null else (
+				placed.has(id) or _room.catalog.room.movable_fixture(id) != null)
+		if visible_item:
+			displayed.append(_catalog.find_item(id))
+		elif not _room.catalog.room.fixed_item_ids.has(id):
 			available.append(_catalog.find_item(id))
-	_inventory.sofa_color = _room.sofa_color
-	_inventory.show_items(available)
+	_inventory.finishes = _room.finishes.duplicate()
+	_inventory.show_items(available, displayed)
 	_update_return_action()
 	_layout_inventory()
 
@@ -123,62 +131,81 @@ func _layout_overlays() -> void:
 
 func _layout_inventory() -> void:
 	var landscape := size.x > size.y
-	var fit := _room.overview_rect() if _catalog != null else Rect2()
-	var compact := landscape and fit.has_area() and fit.position.x \
-			< DecorationHud.MARGIN + DecorationInventory.LANDSCAPE_WIDTH
-	# Follow the available gutter until the player chooses a tray state.
-	if not _inventory_toggled:
-		_inventory_open = not compact
-		_hud.inventory.set_pressed_no_signal(_inventory_open)
 	_inventory.layout_for(size, landscape, DecorationHud.MARGIN, _hud.header_end())
-	_inventory.visible = _inventory_open and not _room_view and not _paint.visible
-	var inventory_top := _inventory.position.y if _inventory.visible else size.y
-	var floor_top := size.y
-	if fit.has_area():
-		var room_bounds := _catalog.room.bounds
-		var floor_fraction := (_catalog.room.horizon_y - room_bounds.position.y) / room_bounds.size.y
-		floor_top = fit.position.y + fit.size.y * floor_fraction
-	_hud.fit_layout(fit, inventory_top, floor_top)
+	_sync_drawer()
+	_paint.layout_for(size)
+	if _paint.visible:
+		_fit_paint()
+
+
+func _sync_drawer() -> void:
+	var open := _inventory_open and not _room_view and not _paint.visible
+	_inventory.visible = open and not _inventory.is_empty() and not _hud.has_context()
+	_hud.inventory.set_pressed_no_signal(_inventory_open)
+	_hud.set_drawer(open, _inventory.is_empty())
+
+
+func _fit_paint() -> void:
+	# Keep the selected region above the palette without cropping a high shelf.
+	var bottom := _room.overview_rect().end.y
+	if _room.wall_selected:
+		bottom = _room.canvas_point(_room.wall_area().end).y - _room.global_position.y
+	elif _item and _room.grid and _room.grid.poses.has(_item.item_id):
+		var bounds := _room.grid.visual(_item.item_id, _room.grid.poses)
+		bottom = _room.canvas_point(bounds.end).y - _room.global_position.y
+	_room.position.y = minf(0.0, _paint.position.y - bottom - 14.0)
+
+
+func _paint_target() -> StringName:
+	if _room.wall_selected:
+		return &"wall"
+	if _item != null and _inventory.is_placed(_item) and _item.paint_mask != null \
+			and PaintPalette.DEFAULTS.has(_item.item_id):
+		return _item.item_id
+	return &""
 
 
 func _start_paint() -> void:
-	if _saving or _session == null:
+	var target := _paint_target()
+	if _saving or _session == null or target.is_empty() or not _confirm_store.is_empty():
 		return
-	var target := &"sofa" if _item and _item.item_id == &"sofa" else &"wall"
-	cancel_interaction()
+	_cancel_gestures()
 	_hud.hide()
 	_inventory.hide()
 	_room.set_overview(true)
-	# Keep the entire floor visible above the editor, even on shorter phones.
-	_room.position.y = minf(0.0, _paint.position.y - _room.overview_rect().end.y - 6.0)
-	_paint.present(_session.snapshot(), target)
+	var snapshot := _session.snapshot()
+	# Only offer a write for targets accepted by the existing save contract.
+	var can_save := PaintPalette.can_save_target(_catalog, snapshot.owned_item_ids, target)
+	_paint.present(snapshot, target, can_save)
+	_layout_inventory()
 
 
 func _preview_paint(target: StringName, color: Color) -> void:
-	var saved := _session.snapshot()
-	_room.wall_color = color if target == &"wall" else PaintPalette.color_for(saved, &"wall")
-	_room.sample_sofa = target == &"sofa"
-	_room.sofa_color = color if target == &"sofa" else PaintPalette.color_for(saved, &"sofa")
+	if target != _paint_target():
+		return
+	if target == &"wall":
+		_room.wall_color = color
+	else:
+		_room.finishes[target] = color
 	_room.queue_redraw()
 
 
 func _end_paint() -> void:
 	_paint.hide()
-	_room.sample_sofa = false
 	_room.position.y = 0.0
 	_room.set_overview(false)
 	_room.show_snapshot(_catalog, _session.snapshot())
 	_hud.show()
 	_layout_inventory()
-	if is_visible_in_tree():
+	if _hud.personalize.is_visible_in_tree():
 		_hud.personalize.grab_focus()
 
 
 func _apply_paint(target: StringName, color_id: StringName) -> void:
-	if _saving or not _paint.is_visible_in_tree():
+	if _saving or not _paint.is_visible_in_tree() or target != _paint_target():
 		return
 	_end_paint()
-	await _save_decoration(_session.set_color.bind(target, color_id), "DECOR_SAVED")
+	await _save_decoration(_session.set_color.bind(target, color_id), "PAINT_SAVED")
 
 
 func _zoom_from_hud(factor: float) -> void:
@@ -187,15 +214,22 @@ func _zoom_from_hud(factor: float) -> void:
 		_room.zoom_at(factor, _room.get_global_rect().get_center())
 
 
-func _set_inventory_open(open: bool) -> void:
+func _dismiss_context() -> void:
 	_cancel_gestures()
-	_inventory_toggled = true
+	if _room.wall_selected or (_item and _inventory.is_placed(_item)):
+		_clear_selection()
+
+
+func _set_inventory_open(open: bool) -> void:
+	_dismiss_context()
 	_inventory_open = open
 	_layout_inventory()
+	if is_visible_in_tree():
+		(_hud.done if open else _hud.inventory).grab_focus()
 
 
 func _set_room_view(enabled: bool) -> void:
-	_cancel_gestures()
+	_dismiss_context()
 	_room_view = enabled
 	_update_return_action()
 	_room.set_overview(enabled)
@@ -211,13 +245,13 @@ func _select_item(item: ItemDefinition) -> void:
 	cancel_interaction()
 	_item = item
 	var fixture := _catalog.room.movable_fixture(item.item_id)
-	if fixture != null:
+	if _inventory.is_placed(item):
+		_hud.set_status("")
+	elif fixture != null:
 		var mount := _catalog.room.find_surface(fixture.mount_surface_id)
 		_hud.set_status("DECOR_FLOOR_MOUNT" if mount.surface_type == &"floor" else "DECOR_MOUNT")
-	elif _room.placement_of(item).is_empty():
-		_hud.set_status("DECOR_LEGACY_SELECTED" if _has_saved_placement(item) else tr("DECOR_SELECTED") % tr(item.name_key))
 	else:
-		_hud.set_status("")
+		_hud.set_status("DECOR_LEGACY_SELECTED" if _has_saved_placement(item) else tr("DECOR_SELECTED") % tr(item.name_key))
 	_room.set_preview(item)
 	_inventory.set_selected(item)
 	_update_return_action()
@@ -225,7 +259,12 @@ func _select_item(item: ItemDefinition) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or _session == null or _saving or _paint.visible:
+	if not is_visible_in_tree() or _session == null or _saving:
+		return
+	if _paint.visible:
+		if event.is_action_pressed("ui_cancel"):
+			_end_paint()
+			get_viewport().set_input_as_handled()
 		return
 	if event is InputEventScreenTouch:
 		_handle_room_touch(event)
@@ -235,13 +274,11 @@ func _input(event: InputEvent) -> void:
 		elif _room_touches.has(event.index):
 			_move_touch(event.index, event.position)
 			get_viewport().set_input_as_handled()
-		elif _inventory.handle_drag(event):
-			get_viewport().set_input_as_handled()
 		else:
 			_move_pointer(event.index, event.position)
 	elif event is InputEventMouse:
 		if event.device == InputEvent.DEVICE_ID_EMULATION:
-			if _pointer >= 0 or not _room_touches.is_empty() or _inventory.owns_touch() or _inventory.covers(event.position):
+			if _pointer >= 0 or not _room_touches.is_empty() or _inventory.covers(event.position):
 				get_viewport().set_input_as_handled()
 		elif event is InputEventMouseButton:
 			if _inventory.handle_wheel(event):
@@ -274,8 +311,6 @@ func _handle_room_touch(event: InputEventScreenTouch) -> void:
 		if _room_touches.has(id) or _pointer == id:
 			cancel_interaction()
 			get_viewport().set_input_as_handled()
-		elif _inventory.handle_touch(event):
-			get_viewport().set_input_as_handled()
 		return
 	if event.pressed:
 		if _hud_touch != INACTIVE:
@@ -306,9 +341,6 @@ func _handle_room_touch(event: InputEventScreenTouch) -> void:
 		if _pointer == INACTIVE and _hud.covers(event.position):
 			_hud_touch = id
 			return
-		if _pointer == INACTIVE and _inventory.handle_touch(event):
-			get_viewport().set_input_as_handled()
-			return
 		_pointer_button(id, event.position, true, false)
 		if _pointer == id:
 			_room_touches[id] = event.position
@@ -323,8 +355,6 @@ func _handle_room_touch(event: InputEventScreenTouch) -> void:
 				get_viewport().set_input_as_handled()
 				return
 			_pointer_button(id, event.position, false, false)
-		elif _inventory.handle_touch(event):
-			get_viewport().set_input_as_handled()
 		else:
 			_pointer_button(id, event.position, false, false)
 
@@ -352,26 +382,31 @@ func _move_touch(id: int, point: Vector2) -> void:
 
 
 func _pointer_button(id: int, point: Vector2, pressed: bool, cancelled: bool) -> void:
-	if pressed and not cancelled and _pointer == INACTIVE and not _inventory.owns_touch():
+	if pressed and not cancelled and _pointer == INACTIVE:
 		_start_pointer(id, point)
 	elif not pressed and _pointer == id:
 		get_viewport().set_input_as_handled()
 		_moved = _moved or _start.distance_to(point) >= TAP_SLOP
-		if cancelled:
+		if cancelled or _scrolling:
 			cancel_interaction()
 		elif _drag_source and not _moved:
 			if _inventory_origin_at(point) == _item or _room_is_open_at(point):
-				_select_item(_item)
+				_select_item(_next_hit if _next_hit else _item)
 			else:
 				cancel_interaction()
 		elif _pan_source and _moved:
 			_pan_to(point)
 			_reset_pointer()
+		elif _pan_source and _room_is_open_at(point) and _handle_stage_tap(point):
+			return
 		elif _item != null and (_drag_source or not _moved):
 			var item := _item
 			var target := _resolve_target(point)
 			cancel_interaction()
-			if target.is_valid():
+			if target.is_valid() and not target.candidate.is_empty():
+				var at: Dictionary = target.candidate.at
+				await _save_decoration(_session.place_grid.bind(item.item_id, at.surface, at.cell), "DECOR_SAVED")
+			elif target.is_valid():
 				await _place(item, target.surface, target.anchor)
 			else:
 				var moving_group := _catalog.room.movable_fixture(item.item_id) != null
@@ -379,6 +414,26 @@ func _pointer_button(id: int, point: Vector2, pressed: bool, cancelled: bool) ->
 				GameAudio.play_cue("invalid")
 		else:
 			cancel_interaction()
+
+
+func _handle_stage_tap(point: Vector2) -> bool:
+	# Stored pieces own tap-to-place. Keep explicit transfers to a support
+	# and wall mounting, but a free floor tap dismisses placed-item actions.
+	if _item != null:
+		if not _inventory.is_placed(_item) or _room.grid == null:
+			return false
+		var surface := _room.drop_surface(_item, _room.room_point(point))
+		if surface and surface.surface_type != &"floor":
+			return false
+	var wall := not _room_view and _inventory_open and _room.on_free_wall(_room.room_point(point))
+	cancel_interaction()
+	if wall:
+		_room.wall_selected = true
+		_room.queue_redraw()
+		_hud.set_status("")
+		_update_return_action()
+		GameAudio.play_cue("select")
+	return true
 
 
 func _start_pointer(id: int, point: Vector2) -> void:
@@ -389,28 +444,48 @@ func _start_pointer(id: int, point: Vector2) -> void:
 	var placement: Dictionary
 	if grip_item == null and _room_is_open_at(point):
 		# An armed inventory item owns tap-to-place even over existing furniture.
-		if _item == null or not _room.placement_of(_item).is_empty():
+		if _item == null or _inventory.is_placed(_item):
 			var tolerance := _room.room_distance(selection_tolerance)
 			_placed_source = _room.find_item(room_point, tolerance)
+			if _item and _room.grid and _placed_source:
+				var hits := _room.grid.hits_at(room_point)
+				var index := hits.find(_item.item_id)
+				if index >= 0 and hits.size() > 1:
+					# A repeat tap cycles through overlapping pieces. Dragging
+					# instead moves the piece that was already selected.
+					_placed_source = _item
+					_next_hit = _catalog.find_item(hits[(index + 1) % hits.size()])
 			# Tapping the display of another piece transfers a selected decoration.
-			if _item != null and _placed_source != null:
-				var owner := _room.catalog.room.movable_fixture(_placed_source.item_id)
-				var top := PlacementResolver.direct_surface(_room.catalog.room, _item, room_point)
-				if owner != null and top != null and owner.display_surface_id == top.surface_id:
-					_placed_source = null
+			if _item != null and _placed_source != null and _placed_source != _item:
+				var owner := _catalog.room.movable_fixture(_placed_source.item_id)
+				if owner != null and _room.grid != null:
+					var drop := _room.grid.target(_item.item_id, room_point)
+					if drop.reason != &"outside" and drop.at.surface == owner.display_surface_id:
+						_placed_source = null
+				elif owner != null:
+					var top := PlacementResolver.direct_surface(_room.catalog.room, _item, room_point)
+					if top != null and owner.display_surface_id == top.surface_id:
+						_placed_source = null
 			placement = _room.placement_of(_placed_source)
 	if grip_item == null and _placed_source == null and not _stage_is_open_at(point):
 		return
 	if grip_item != null:
 		_item = grip_item
+		if _inventory.is_placed(grip_item):
+			_placed_source = grip_item
 	elif _placed_source != null:
 		_item = _placed_source
 		var fixture := _room.catalog.room.movable_fixture(_item.item_id)
-		if fixture != null:
+		if _room.grid != null:
+			_grab_offset = _room.grid.anchor(_item.item_id, _room.grid.poses) - room_point
+		elif fixture != null:
 			_grab_offset = fixture.pivot_position - room_point
 		else:
 			var surface := _room.catalog.room.find_surface(placement["surface_id"])
 			_grab_offset = surface.anchor_at(Vector2(placement["x"], placement["y"])) - room_point
+	if _placed_source or grip_item:
+		_room.wall_selected = false
+		_confirm_store = ""
 	_drag_source = grip_item != null or _placed_source != null
 	_pan_source = not _drag_source
 	_pointer = id
@@ -431,7 +506,8 @@ func _stage_is_open_at(point: Vector2) -> bool:
 
 
 func _room_is_open_at(point: Vector2) -> bool:
-	return _stage_is_open_at(point) and _catalog.room.bounds.has_point(_room.room_point(point))
+	var frame := SurfaceGrid.FRAME if _room.grid != null else _catalog.room.bounds
+	return _stage_is_open_at(point) and frame.has_point(_room.room_point(point))
 
 
 func _anchor_is_open(anchor: Vector2) -> bool:
@@ -449,6 +525,19 @@ func _resolve_target(pointer: Vector2) -> PlacementResolver.Result:
 		desired = _room.room_point(pointer - Vector2(0.0, lift)) + _grab_offset
 	if not _stage_is_open_at(pointer) or not _anchor_is_open(desired):
 		return PlacementResolver.Result.new(desired)
+	if _room.grid != null:
+		var result := PlacementResolver.Result.new(desired)
+		var drop: Dictionary = _room.grid.target(_item.item_id, desired)
+		result.candidate = drop
+		if drop.valid:
+			var anchor: Vector2 = _room.grid.anchor(_item.item_id, drop.scene)
+			if _anchor_is_open(anchor):
+				result.anchor = anchor
+				result.surface = _catalog.room.find_surface(drop.at.surface)
+			else:
+				drop.valid = false
+				drop.reason = &"outside"
+		return result
 	var fixture := _catalog.room.movable_fixture(_item.item_id)
 	if fixture != null:
 		var result := PlacementResolver.Result.new(desired)
@@ -483,9 +572,21 @@ func _move_pointer(id: int, point: Vector2) -> void:
 		return
 	var began_drag := not _moved and _start.distance_to(point) >= TAP_SLOP
 	_moved = _moved or began_drag
+	if began_drag and _inventory.wants_scroll(_start, point):
+		_scrolling = true
+		_clear_selection()
+	if _scrolling:
+		get_viewport().set_input_as_handled()
+		_inventory.scroll_by(point - _last_pointer)
+		_last_pointer = point
+		return
 	if _drag_source:
 		if began_drag:
 			GameAudio.play_cue("pickup")
+			# Keep Pronto focused for keyboard cancellation unless the toolbar
+			# would cover an actual drop or the finger below the preview.
+			var floor_edge := _room.image_rect().end.y
+			_hud.clear_drop_area(floor_edge + (touch_drag_offset if id >= 0 else 0.0))
 		get_viewport().set_input_as_handled()
 		if _moved:
 			_room.set_preview(_item, _resolve_target(point), _placed_source)
@@ -506,7 +607,9 @@ func _pan_to(point: Vector2) -> void:
 func _has_saved_placement(item: ItemDefinition) -> bool:
 	if item == null or _session == null:
 		return false
-	if _room.catalog != null and _room.catalog.room.movable_fixture(item.item_id) != null:
+	if _room.grid != null and _room.grid.poses.has(item.item_id):
+		return true
+	if _room.grid == null and _room.catalog != null and _room.catalog.room.movable_fixture(item.item_id) != null:
 		return true
 	# Unresolved legacy placements stay in the authoritative snapshot, even
 	# though the room omits their invalid visual position. Return is explicit.
@@ -517,10 +620,19 @@ func _has_saved_placement(item: ItemDefinition) -> bool:
 
 
 func _update_return_action() -> void:
-	var undo := _item == null and _session != null and _session.can_undo_furniture() and not _room_view
-	_hud.action_label = "DECOR_UNDO" if undo else ("DECOR_STORE_ALL" if _confirm_store else "")
-	_hud.return_item.visible = (_pointer == INACTIVE and not _saving and not _pinching
-			and not _draining_pinch and (undo or _has_saved_placement(_item)))
+	var resting := _pointer == INACTIVE and not _pinching and not _draining_pinch and not _room_view
+	var undo := _item == null and not _room.wall_selected and _session != null and _session.can_undo_furniture()
+	var placed := _item != null and _inventory.is_placed(_item)
+	var title := ""
+	if resting:
+		if _room.wall_selected:
+			title = tr("PAINT_WALL")
+		elif placed:
+			title = tr(_item.name_key)
+	_hud.action_label = "DECOR_UNDO" if undo else ("DECOR_STORE_ALL" if not _confirm_store.is_empty() else "")
+	_hud.return_item.visible = resting and not _saving and (undo or _has_saved_placement(_item))
+	_hud.set_context(title, not _paint_target().is_empty(), _confirm_store, _item != null and not placed)
+	_sync_drawer()
 
 
 func _return_selected() -> void:
@@ -533,19 +645,25 @@ func _return_selected() -> void:
 		return
 	var id := _item.item_id
 	var fixture := _catalog.room.movable_fixture(id)
-	if fixture != null and not _confirm_store:
+	if fixture != null and _confirm_store.is_empty():
 		var names := PackedStringArray()
-		for entry: Dictionary in _session.snapshot().placements:
+		var snapshot := _session.snapshot()
+		for child: StringName in snapshot.get("grid", {}):
+			if snapshot.grid[child].surface_id == fixture.display_surface_id:
+				names.append(tr(_catalog.find_item(child).name_key))
+		for entry: Dictionary in snapshot.placements:
 			if entry.surface_id == fixture.display_surface_id:
 				names.append(tr(_catalog.find_item(entry.item_id).name_key))
 		if not names.is_empty():
-			_confirm_store = true
-			_hud.set_status(tr("DECOR_CONFIRM_STORE") % ", ".join(names))
+			_confirm_store = tr("DECOR_CONFIRM_STORE") % ", ".join(names)
+			_hud.set_status("")
 			_update_return_action()
 			return
-	var include_contents := _confirm_store
+	var include_contents := not _confirm_store.is_empty()
 	cancel_interaction()
 	await _save_decoration(_session.return_item.bind(id, include_contents), "DECOR_RETURNED")
+	if _inventory.reveal_item(id):
+		_set_inventory_open(true)
 
 
 func is_saving() -> bool:
@@ -560,7 +678,8 @@ func _place(item: ItemDefinition, surface: SurfaceDefinition, point: Vector2) ->
 func _save_decoration(operation: Callable, success_message: String) -> void:
 	_saving = true
 	_hud.set_saving(true)
-	_hud.set_status("DECOR_SAVING")
+	var painting := success_message == "PAINT_SAVED"
+	_hud.set_status("PAINT_SAVING" if painting else "DECOR_SAVING")
 	var result: Error = await operation.call()
 	_saving = false
 	_hud.set_saving(false)
@@ -568,6 +687,8 @@ func _save_decoration(operation: Callable, success_message: String) -> void:
 		session_lost.emit()
 		return
 	_refresh()
+	if _item and not _inventory.is_placed(_item):
+		_clear_selection()
 	match result:
 		OK:
 			_hud.set_status(success_message)
@@ -576,7 +697,7 @@ func _save_decoration(operation: Callable, success_message: String) -> void:
 		ERR_BUSY:
 			_hud.set_status("SHELL_SAVE_CHANGED")
 		_:
-			_hud.set_status("DECOR_SAVE_FAILED")
+			_hud.set_status("PAINT_SAVE_FAILED" if painting else "DECOR_SAVE_FAILED")
 
 func _cancel_room_pointer() -> void:
 	if _pointer == INACTIVE:
@@ -587,6 +708,8 @@ func _cancel_room_pointer() -> void:
 
 
 func _cancel_room_gesture_for_scroll() -> void:
+	if _scrolling:
+		return
 	_room_touches.clear()
 	_pinching = false
 	_draining_pinch = false
@@ -597,29 +720,34 @@ func _cancel_room_gesture_for_scroll() -> void:
 func _cancel_gestures() -> void:
 	_hud_touch = INACTIVE
 	_suppressed_hud_touches.clear()
-	_inventory.cancel_touch()
+	_scrolling = false
 	_cancel_room_gesture_for_scroll()
 
 
 func _reset_pointer() -> void:
 	_pointer = INACTIVE
+	_scrolling = false
+	_hud.restore_controls()
 	_grab_offset = Vector2.ZERO
 	_drag_source = false
 	_pan_source = false
 	_placed_source = null
+	_next_hit = null
 	_moved = false
 	_update_return_action()
 
 
 func _clear_selection() -> void:
-	_confirm_store = false
-	if _item == null:
+	_confirm_store = ""
+	if _item == null and not _room.wall_selected:
 		return
+	_room.wall_selected = false
 	_item = null
 	_hud.return_item.hide()
 	_room.set_preview(null)
 	_inventory.set_selected(null)
 	_hud.set_status("")
+	_update_return_action()
 
 
 func cancel_interaction() -> void:
