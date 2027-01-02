@@ -2,6 +2,12 @@
 
 ## Checkpoint Web
 
+**Integrated test baseline.** [PR #101](https://github.com/Creative-Capivara-Games/cozy-home/pull/101) merged only the protected tests into main at `4f75381` after [Web CI](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/53316089537). The owner approved the stable redeployment of the existing game and one three-day Firebase preview of the integrated Mel branch following CI. The game PR must remain unmerged. Check the Firebase Hosting job and the served build metadata for the preview identity. Obtain fresh approval before any additional publication.
+
+The current `feat/mel-home` checkout includes the approved tests. Follow the regular Web build and test procedure directly. The overlay and the recovery bundles below are solely for reproducing the earlier local candidate.
+
+### Earlier local checks
+
 **Local Web validation passed.** Resume `feat/mel-home` for [issue #41](https://github.com/Creative-Capivara-Games/cozy-home/issues/41). The integrated Mel room and schema 6 were tested at runtime `a4eab79` with protected tests from `test/mel-home` at `83b4c3e`. The temporary test copy matched the protected checkout and has been removed. Both branches are clean. Use [Verification and recovery](#verification-and-recovery) to reproduce this combination.
 
 | Check | Result |
@@ -12,7 +18,7 @@
 | Chromium mobile emulation | 50 passed in 7.2 minutes, including all 12 viewport cases |
 | Downloadable Web ZIP | All nine Web files and the manifest matched the tested build |
 
-Both Playwright projects used the same verified artifact, one worker, a 60-second scenario timeout and a 15-minute project limit. The result lists match all registered cases. Local logs are in `/workspace/scratch/verify/` in the original workspace. The [offline workbook](../../experiments/mel-ui/Mel-Revisao-UI.html) passed [navigation and export checks](mel-ui-review.md). The next product step is a physical-phone review of the integrated game. Protected test review, remote CI and any new publication still require separate follow-up. No push, merge or Firebase deployment was performed.
+Both Playwright projects used the same verified artifact, one worker, a 60-second scenario timeout and a 15-minute project limit. The result lists match all registered cases. Local logs are in `/workspace/scratch/verify/` in the original workspace. The [offline workbook](../../experiments/mel-ui/Mel-Revisao-UI.html) passed [navigation and export checks](mel-ui-review.md). The next product step is a physical-phone review of the integrated game. This earlier local run preceded the protected PR and the integrated preview.
 
 ## Start here
 
@@ -55,7 +61,7 @@ done
 node tools/hosting/artifact.mjs verify
 ```
 
-The test overlay is for disposable local validation only. Keep test changes in their own draft for owner review. Without the protected update, the previous runner checks the frontal save path and calls the old placement API. The local run ID and attempt are placeholders. No new GitHub CI run or public preview was requested.
+This historical overlay is for disposable local validation of the earlier commit only. Without the protected update, the previous runner checks the frontal save path and calls the old placement API. The local run ID and attempt are placeholders. No new GitHub CI run or public preview was requested.
 
 - The full runs above supersede the earlier 17 focused cases. Coverage includes schema 6 reload and recovery, conflicting writes, turning and storing the rug, undo, rewards, camera gestures and rotation during placement.
 - Local exploratory checks exercised 320 × 568 and 390 × 844 touch emulation and 1280 × 720 desktop. Both root activities returned to the home with the earned souvenir selected. The figurine on the shelf and the poster on the back wall survived reload. The offline walkthrough `Revisao-Mel-Integrada.html` contains 18 rendered captures from the integrated version.
@@ -65,7 +71,7 @@ The test overlay is for disposable local validation only. Keep test changes in t
 
 ### Before release
 
-The protected candidate covers the integrated room in `gameplay-mechanics`, `room-camera` and `viewport`. Keep that review separate. After owner approval and integration of the protected tests, rerun the runtime independently and complete remote CI before requesting another preview. Review the integrated room on a physical phone, including selection, customization, rug placement, pagination, undo and the return from activities. Record observations in the workbook before deciding on visual changes.
+The protected candidate covers the integrated room in `gameplay-mechanics`, `room-camera` and `viewport`. Use the current test baseline to complete independent runtime CI and verify the hosted build. Review the integrated room on a physical phone, including selection, customization, rug placement, pagination, undo and the return from activities. Record observations in the workbook before deciding on visual changes.
 
 ## Phase 3D
 

@@ -2,6 +2,10 @@
 
 ## Retomar agora · revisão da Mel em celular
 
+O [PR #101](https://github.com/Creative-Capivara-Games/cozy-home/pull/101) integrou somente os testes à `main` em `4f75381`. A branch `feat/mel-home` já inclui esses testes. Valide diretamente nesta branch. A combinação manual das branches de teste e jogo vale apenas para reproduzir o checkpoint antigo.
+
+Foi autorizado um único preview da Mel integrada no Firebase por três dias após a CI. Localize o PR de `feat/mel-home` e confira o commit e o link no workflow Firebase Hosting antes de usar o preview. Não faça merge da Mel, novo push após a publicação ou renovação sem autorização.
+
 > Continue em `feat/mel-home`. A revisão foi iniciada. Use o [roteiro de seis tarefas](experiments/mel-ui/Teste-Celular.html) em uma partida de teste antes de mostrar as sugestões do caderno. Registre o aparelho, o primeiro toque e qualquer ajuda. Baixe as notas antes de fechar. A avaliação em celular físico e as decisões de interface continuam pendentes.
 
 A [revisão de toque](docs/gameplay/mel-ui-review.md#touch-review) mostrou que um deslocamento horizontal de 6 px no sofá pode selecionar ou mover conforme a largura da tela. Guardar a prateleira também guarda os livros e os envia para a segunda página na partida inicial. O tapete ficou junto dos demais cartões e pôde ser guardado e restaurado sozinho. Verifique esses comportamentos com o jogador antes de alterar os controles.
@@ -12,7 +16,7 @@ A [revisão de toque](docs/gameplay/mel-ui-review.md#touch-review) mostrou que u
 
 O jogo `a4eab79` foi validado com os testes de `test/mel-home` em `83b4c3e`. Passaram 1.507 verificações Godot, quatro testes do pacote, 38 cenários no desktop e 50 no Chromium com toque emulado. Os 12 cenários exclusivos de tela móvel passaram na emulação. Conferimos os nove arquivos do ZIP contra o manifesto e validamos a navegação e a exportação do caderno em três larguras.
 
-A cópia temporária dos testes foi retirada. Para repetir a validação completa, combine as duas versões em uma pasta descartável conforme o handoff. A revisão dos testes protegidos e a CI remota seguem pendentes. Sem push, merge ou publicação.
+A cópia temporária dos testes foi retirada. O [handoff](docs/gameplay/diorama-handoff.md#checkpoint-web) registra a validação e a recuperação do checkpoint anterior ao PR #101.
 
 ## Vila do Ipê v0.3 · Mel como única sala
 
@@ -26,7 +30,7 @@ A cópia temporária dos testes foi retirada. Para repetir a validação complet
 
 O commit `a4eab79` liga a sala à Vila e às histórias. Entre por **Novo jogo** ou **Continuar**. As partidas começam com nove peças, seis delas na sala. O cartaz e a estatueta são recompensas. O perfil novo usa `cozy-home-mel` na Web e `user://mel` no computador. Não há importação nem exclusão das partidas antigas.
 
-Os testes protegidos estão na branch local `test/mel-home`, separada do jogo. Consulte os resultados e o procedimento de validação conjunta no [handoff](docs/gameplay/diorama-handoff.md#mel-cutover). Os cenários Web de câmera, controles e tamanhos de tela foram adaptados em `83b4c3e`. Mantenha a cobertura antes de pedir a revisão dos testes e rodar a CI completa.
+A revisão dos testes protegidos foi concluída no PR #101. O código do jogo aguarda avaliação separada.
 
 ### Revisão dedicada da interface
 
