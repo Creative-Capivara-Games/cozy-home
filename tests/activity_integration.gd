@@ -300,8 +300,6 @@ func _check_conflicts(tree: SceneTree, flow: Node, session: GameSession,
 
 
 func _check_shell_navigation(tree: SceneTree, host: Control, activity: ActivityDefinition, expect: Callable) -> void:
-	# The shell uses the default slot in the runner's disposable profile.
-	var saved := _read_slots("user://")
 	var catalog := CATALOG.duplicate() as ContentCatalog
 	catalog.activities = CATALOG.activities.duplicate()
 	var index := catalog.activities.find(CATALOG.find_activity(activity.activity_id))
@@ -311,6 +309,8 @@ func _check_shell_navigation(tree: SceneTree, host: Control, activity: ActivityD
 	var shell := scene.instantiate()
 	shell.catalog = catalog
 	host.add_child(shell)
+	var directory := "user://mel" if shell._session.has_method("save_mel") else "user://"
+	var saved := _read_slots(directory)
 	var menu: Control = shell.get_node("%MainMenu")
 	var resume: Button = menu.get_node("%ContinueButton")
 	var home: Control = shell.get_node("%Home")
@@ -339,13 +339,13 @@ func _check_shell_navigation(tree: SceneTree, host: Control, activity: ActivityD
 	DIALOGUE.activate(back)
 	await tree.process_frame
 	expect.call(neighborhood.visible and not flow.visible and encounter.has_focus()
-			and _read_slots("user://") == saved,
+			and _read_slots(directory) == saved,
 			"GameShell cancellation returns focus to the selected card without changing the save")
 
 	DIALOGUE.activate(encounter)
 	DIALOGUE.open_game(flow, activity, expect)
 	var future := JSON.stringify({"schema_version": SaveState.SCHEMA_VERSION + 1})
-	var slot := "user://".path_join(SaveRepository.CURRENT)
+	var slot := directory.path_join(SaveRepository.CURRENT)
 	var written := _replace_file(slot, future)
 	expect.call(written, "Shell recovery fixture replaces the current slot with a newer schema")
 	if not written:
@@ -353,7 +353,7 @@ func _check_shell_navigation(tree: SceneTree, host: Control, activity: ActivityD
 	(game_host.get_child(0) as Minigame).finish()
 	await tree.process_frame
 	expect.call(flow.visible and cancel_message.text == "SHELL_ACTIVITY_NO_SESSION"
-			and not primary.visible and _read_slots("user://") == [future, saved[1]],
+			and not primary.visible and _read_slots(directory) == [future, saved[1]],
 			"Unusable persisted state offers a safe exit and preserves both slots")
 	DIALOGUE.activate(back)
 	expect.call(menu.visible and not flow.visible and resume.disabled
@@ -369,7 +369,7 @@ func _check_shell_navigation(tree: SceneTree, host: Control, activity: ActivityD
 	var recovered_resume: Button = recovered_menu.get_node("%ContinueButton")
 	expect.call(not recovered_resume.disabled, "GameShell can reopen the restored save")
 	recovered_resume.pressed.emit()
-	expect.call(reopened.get_node("%Home").visible and _read_slots("user://") == saved,
+	expect.call(reopened.get_node("%Home").visible and _read_slots(directory) == saved,
 			"Continue recovers Home without overwriting the restored slots")
 
 

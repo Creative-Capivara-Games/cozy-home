@@ -167,6 +167,9 @@ func _check_placement_navigation(tree: SceneTree, expect: Callable) -> void:
 	DirAccess.make_dir_recursive_absolute(directory)
 	var repo := PlacementRepository.new(CATALOG, directory)
 	var session := GameSession.new(CATALOG, repo)
+	var mel := session.has_method("save_mel")
+	if mel:
+		repo.set("mel_profile", true)
 	expect.call(await session.start_new_game() == OK, "Navigation fixture starts a decoration save")
 
 	var host := _host(tree)
@@ -183,12 +186,18 @@ func _check_placement_navigation(tree: SceneTree, expect: Callable) -> void:
 	var flow: Control = shell.get_node("%ActivityFlow")
 	var menu: Control = shell.get_node("%MainMenu")
 	var navigate: Button = home.get_node("%ToNeighborhood")
-	var item := CATALOG.find_item(&"sofa")
-	var floor := CATALOG.room.find_surface(&"floor")
+	var place := func() -> void:
+		if mel:
+			home.selected = "plant"
+			var point: Vector2 = home._screen(Vector3(2.0, 2.0, 0))
+			home._pointer(0, point, true, false, false)
+			home._pointer(0, point, false, false, false)
+		else:
+			home._place(CATALOG.find_item(&"sofa"), CATALOG.room.find_surface(&"floor"), Vector2(70, 150))
 	var initial := session.snapshot()
 
 	repo.suspended = true
-	home._place(item, floor, Vector2(70, 150))
+	place.call()
 	await _frames(tree)
 	_click(navigate.get_global_rect().get_center(), false)
 	navigate.pressed.emit()
@@ -198,14 +207,17 @@ func _check_placement_navigation(tree: SceneTree, expect: Callable) -> void:
 	if not home.visible:
 		shell.show_home()
 
-	var competitor := GameSession.new(CATALOG, SaveRepository.new(CATALOG, directory))
+	var other_repo := SaveRepository.new(CATALOG, directory)
+	if mel:
+		other_repo.set("mel_profile", true)
+	var competitor := GameSession.new(CATALOG, other_repo)
 	var competing_read := await competitor.continue_game()
 	var competing_write := await competitor.complete_activity(PUZZLE_ID)
 	repo.suspended = false
 	repo.released.emit()
 	await _frames(tree)
 	expect.call(competing_read == OK and competing_write == OK and session.snapshot() == competitor.snapshot()
-			and home.visible and not navigate.disabled and home.get_node("%Status").text == "SHELL_SAVE_CHANGED",
+			and home.visible and not navigate.disabled and (home._notice if mel else home.get_node("%Status").text) == "SHELL_SAVE_CHANGED",
 			"A recoverable placement conflict refreshes Home and unlocks navigation")
 	navigate.pressed.emit()
 	expect.call(neighborhood.visible and not home.visible and not flow.visible,
@@ -213,7 +225,7 @@ func _check_placement_navigation(tree: SceneTree, expect: Callable) -> void:
 	shell.show_home()
 
 	repo.suspended = true
-	home._place(item, floor, Vector2(70, 150))
+	place.call()
 	var path := directory.path_join(SaveRepository.CURRENT)
 	var newer := FileAccess.open(path, FileAccess.WRITE)
 	if newer == null:

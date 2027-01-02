@@ -1,12 +1,13 @@
-import { expectRotationPrompt, gameArea, homeDock, playfield, portrait, resumePortrait } from './portrait-fixture.mjs';
+import { expectRotationPrompt, gameArea, homeDock, melHome, playfield, portrait, resumePortrait } from './portrait-fixture.mjs';
 import { getArtifactResource } from './artifact-probe.mjs';
 import { existsSync } from 'node:fs';
 import { expect } from '@playwright/test';
+import { PNG } from 'playwright-core/lib/utilsBundle';
 import { primaryMenuClip, decorationHudClip, dockClip, homeClip, homeLabelOptions, settingsPanelClip, tapOrClick, toggleTray, villageLabel } from './canvas-input.mjs';
 import { test } from './canvas-frames.mjs';
 import { advanceSetup, dialogueActionClip, hasDialogue } from './dialogue-fixture.mjs';
 import { hasAzulejo, withMechanicsArt } from './mechanics-art-probes.mjs';
-import { readSaveSlot, seedSaveSlots, starterItems } from './ch02-storage.mjs';
+import { readSaveSlot, seedSaveSlots, starterItems, starterSave } from './ch02-storage.mjs';
 import { hasNarrative } from './narrative-fixture.mjs';
 import { hasHomePresentation, hasSurfaceGrid } from './room-geometry-fixture.mjs';
 import { cropScreenshot, screenshotColorBounds } from './screenshot-bounds.mjs';
@@ -20,7 +21,10 @@ const groups = [
   { name: 'four phone viewports', sizes: [sizes[0], sizes[1], sizes[2], sizes[5]], navigate: true },
   { name: 'tablet and desktop viewports', sizes: sizes.slice(3, 5), navigate: false },
 ];
-const startingSave = { schema_version: 1, revision: 3, owned_item_ids: starterItems,
+// A lilac sofa gives Mel a unique visual marker in both the card and the diorama.
+const startingSave = melHome ? {
+  ...starterSave, revision: 3, mel: { ...starterSave.mel, finishes: { sofa: 'lilac' } },
+} : { schema_version: 1, revision: 3, owned_item_ids: starterItems,
   completed_activity_ids: [], placements: [] };
 
 const hasRoomArt = existsSync(new URL('../../assets/art/ch06/room/living_room.png', import.meta.url));
@@ -31,7 +35,7 @@ const hasAudioSettings = existsSync(new URL('../../scripts/audio/audio_preferenc
 // Hand-picked opaque pixels in the authored room and sofa. The sofa swatch
 // also appears on the plant, so observe the first inventory slot for pickup.
 const stageColor = portrait ? 'ffedcb' : hasRoomArt ? 'fda95b' : '96674d';
-const sofaColor = portrait ? 'ed806d' : hasSofaArt ? 'a6933d' : 'b66664';
+const sofaColor = melHome ? 'baa6d8' : portrait ? 'ed806d' : hasSofaArt ? 'a6933d' : 'b66664';
 const puzzleBoardColors = ['70515e', '765246'];
 const puzzleColors = hasPuzzleArt ? [...puzzleBoardColors, portrait ? '27596a' : 'fbc331'] : puzzleBoardColors;
 const searchColors = hasSearchArt ? ['69483c', portrait ? 'f9cb95' : '787c08'] : ['69483c'];
@@ -77,7 +81,8 @@ async function continueSavedGame(page, visual) {
   await tapOrClick(page, true, menu('Continuar'));
 }
 
-function neighborhoodClip(page) {
+function neighborhoodClip(page, area = playfield(page)) {
+  if (melHome) return homeClip(page, 38, 15, 51, 36, area);
   if (homeDock) return homeClip(page, 29, -45, 70, 25);
   // On the smallest phone the map pin and first letter form one OCR token.
   // Keep the entire word inside the first button, excluding the icon.
@@ -191,10 +196,36 @@ async function openSavedHome(page, isMobile, visual) {
   return errors;
 }
 
-// The icon-only action has three ink lines inside a paper disc. Check its
+// The icon-only action has three ink lines inside the settings button. Check its
 // rendered interior at every size and activate that observed target.
 async function settingsIcon(page, visual) {
-  const clip = homeClip(page, -52, 22, 30, 30, await gameCanvasClip(page));
+  const canvas = await gameCanvasClip(page);
+  if (melHome) {
+    const clip = homeClip(page, -47, 20, 25, 25, canvas);
+    // Downsampling blends the dark strokes with the peach fill. Require the
+    // three distinct horizontal bars, including gaps, at the authored spacing.
+    await visual.step('Find all three Mel settings sliders', async () => {
+      await expect.poll(async () => {
+        await visual.paint();
+        const { data, width, height } = PNG.sync.read(await visual.capture(clip));
+        const bars = [];
+        let previous = -2;
+        for (let y = 0; y < height; y++) {
+          let ink = 0;
+          for (let x = 0; x < width; x++) {
+            const offset = (y * width + x) * 4;
+            if (data[offset] < 150 && data[offset + 1] < 130 && data[offset + 2] < 130) ink++;
+          }
+          if (ink < width * .4) continue;
+          if (y > previous + 1) bars.push(y);
+          previous = y;
+        }
+        return bars.map(y => Math.round(y * 4 / height));
+      }).toEqual([1, 2, 3]);
+    });
+    return { x: clip.x + clip.width / 2, y: clip.y + clip.height / 2 };
+  }
+  const clip = homeClip(page, -52, 22, 30, 30, canvas);
   const { matches: [ink] } = await visual.bounds('Find Home settings sliders', ['593c38'], {
     clip, matchesFrame: ([box]) => box.width > clip.width * .4 && box.height > clip.height * .4,
   });
@@ -202,7 +233,7 @@ async function settingsIcon(page, visual) {
 }
 
 async function openHomeSettings(page, isMobile, visual) {
-  if (homeDock) return tapOrClick(page, isMobile, await settingsIcon(page, visual));
+  if (melHome || homeDock) return tapOrClick(page, isMobile, await settingsIcon(page, visual));
   const hud = await scan(visual, ['Ajustes'], decorationHudClip(page));
   await tapOrClick(page, isMobile, hud('Ajustes'));
 }
@@ -243,7 +274,7 @@ async function gameCanvasClip(page) {
 
 async function sofaGripClip(page) {
   const canvas = await gameCanvasClip(page);
-  if (homeDock) return homeClip(page, 10, -92, 65, 72, canvas);
+  if (melHome || homeDock) return homeClip(page, 10, -92, 65, 72, canvas);
   if (!hasSofaArt) return canvas;
   const { x, y, width, height } = canvas;
   const scale = Math.min(width, height) / 360;
@@ -257,6 +288,24 @@ async function sofaGripClip(page) {
 }
 
 async function chooseOpenInventory(page, isMobile, visual) {
+  if (melHome) {
+    // Toggle the overview with the placed tab active. Check only the card
+    // region for disappearance, since the room sofa is visible in both modes.
+    const card = () => sofaGripClip(page);
+    const tab = homeClip(page, 127, -151, 102, 39);
+    const { matches: [placed] } = await visual.bounds('Find the inactive Na sala tab', ['185654'], {
+      clip: tab, matchesFrame: ([box]) => box.width >= tab.width * .9 && box.height >= tab.height * .9,
+    });
+    await tapOrClick(page, isMobile, {
+      x: tab.x + placed.left + placed.width / 2, y: tab.y + placed.top + placed.height / 2,
+    });
+    await visual.bounds('Na sala shows the placed sofa', [sofaColor], { clip: card });
+    await press(page, isMobile, visual, 'Ver sala', homeClip(page, 102, 13, 128, 38));
+    await visual.bounds('Overview hides the card', ['faeacb'], { clip: card, absent: [sofaColor] });
+    await press(page, isMobile, visual, 'Decorar', homeClip(page, 102, -56, 156, 36));
+    await visual.bounds('Editing restores Na sala', [sofaColor], { clip: card });
+    return;
+  }
   if (!hasHomePresentation) return;
   // With the tray closed, OCR on the entire header can join the text
   // and the adjacent eye icon. Read only the inventory button interior.
@@ -302,7 +351,7 @@ const fullscreenTest = test.extend({
 fullscreenTest('Settings toggles browser fullscreen and reflects both states', async ({ page, visual, isMobile }, info) => {
   const errors = await openSavedHome(page, isMobile, visual);
   await chooseOpenInventory(page, isMobile, visual);
-  if (homeDock) await toggleTray(page, visual, isMobile, false);
+  if (homeDock && !melHome) await toggleTray(page, visual, isMobile, false);
   await openHomeSettings(page, isMobile, visual);
   const entry = await fullscreenSettings(page, visual, ['Tela cheia']);
   await tapOrClick(page, isMobile, entry('Tela cheia'));
@@ -319,7 +368,7 @@ fullscreenTest('Settings toggles browser fullscreen and reflects both states', a
   await expect.poll(() => fullscreen(page)).toBe(true);
   const reopened = await fullscreenSettings(page, visual, ['Fechar']);
   await tapOrClick(page, isMobile, reopened('Fechar'));
-  if (homeDock) await press(page, isMobile, visual, 'Decorar', dockClip(page, await gameCanvasClip(page)));
+  if (homeDock && !melHome) await press(page, isMobile, visual, 'Decorar', dockClip(page, await gameCanvasClip(page)));
   await visual.bounds('Find the inventory sofa after closing Settings in fullscreen', [sofaColor], {
     clip: () => sofaGripClip(page),
   });
@@ -346,7 +395,10 @@ fullscreenTest('Browser exits fullscreen during a drag and cancels placement', a
     y: Math.round(clip.y + sofa.top + sofa.height / 2) };
   const canvas = hasSofaArt ? await gameCanvasClip(page) : clip;
   const side = Math.min(canvas.width, canvas.height);
-  const to = { x: Math.round(canvas.x + canvas.width / 2),
+  // Drag the Mel card onto the free floor at the right edge of the rug.
+  const to = melHome ? {
+    x: Math.round(canvas.x + canvas.width * .60), y: Math.round(canvas.y + canvas.height / 2),
+  } : { x: Math.round(canvas.x + canvas.width / 2),
     y: Math.round(canvas.y + (canvas.height - side) / 2 + side * 0.86) };
   if (isMobile) {
     await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
@@ -357,16 +409,25 @@ fullscreenTest('Browser exits fullscreen during a drag and cancels placement', a
     await page.mouse.move(to.x, to.y, { steps: 3 });
   }
   const validCue = hasSurfaceGrid ? '086559' : '3c6448';
-  const active = await visual.bounds('Confirm the valid placement preview while holding the pointer', [validCue], {
-    clip: () => gameCanvasClip(page),
-  });
+  // Mel moves the actual sofa while the pointer is down. Its tray thumbnail
+  // cannot satisfy the check for upholstery to the right of the room centre.
+  const active = melHome
+    ? await visual.bounds('Sofa preview reaches the right floor', [sofaColor], {
+      clip: canvas, matchesFrame: ([sofa]) => sofa.left + sofa.width > canvas.width * .65,
+    })
+    : await visual.bounds('Confirm the valid placement preview while holding the pointer', [validCue], {
+      clip: () => gameCanvasClip(page),
+    });
   await info.attach('fullscreen-active-drag', { body: active.png, contentType: 'image/png' });
 
   await page.evaluate(() => document.exitFullscreen());
   await expect.poll(() => fullscreen(page)).toBe(false);
-  const cancelled = await visual.bounds('Find the inventory sofa with no placement preview after exit', [sofaColor], {
-    absent: [validCue],
-  });
+  const windowed = playfield(page);
+  const cancelled = await visual.bounds('Find the inventory sofa with no placement preview after exit', [sofaColor],
+    melHome ? {
+      matchesFrame: ([sofa]) => sofa.left + sofa.width < windowed.x + windowed.width / 2
+        && sofa.top < windowed.y + windowed.height / 2,
+    } : { absent: [validCue] });
   if (hasSofaArt) {
     // Keep preview absence over the entire frame and localize the sofa in that
     // same observation. The plant shares its swatch in the authored palette.
@@ -377,7 +438,7 @@ fullscreenTest('Browser exits fullscreen during a drag and cancels placement', a
   if (isMobile) await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   else await page.mouse.up();
 
-  if (homeDock) await toggleTray(page, visual, isMobile, false);
+  if (homeDock && !melHome) await toggleTray(page, visual, isMobile, false);
   await openHomeSettings(page, isMobile, visual);
   await fullscreenSettings(page, visual, ['Tela cheia', 'Fechar']);
   expect(JSON.parse(await readSaveSlot(page))).toEqual(startingSave);
@@ -551,11 +612,11 @@ for (const group of groups) {
   test('Home exposes its essential controls at ' + group.name, async ({ page, visual, isMobile }) => {
     test.skip(!isMobile, 'The responsive matrix uses the touch project for all six CSS sizes');
     const errors = await openSavedHome(page, true, visual);
-    const labels = homeDock ? ['Ver sala', 'Decorar', villageLabel] : ['Ver sala', 'Inventário', villageLabel, 'Ajustes'];
+    const labels = melHome ? ['Ver sala', 'Guardados', villageLabel] : homeDock ? ['Ver sala', 'Decorar', villageLabel] : ['Ver sala', 'Inventário', villageLabel, 'Ajustes'];
     let hud;
     await atEachViewport(page, visual, async () => {
       hud = await visual.labels(labels, [], 'por', homeLabelOptions(page, labels));
-      if (homeDock) await settingsIcon(page, visual);
+      if (melHome || homeDock) await settingsIcon(page, visual);
     }, group.sizes);
     if (group.navigate) {
       await tapOrClick(page, true, hud(villageLabel));
@@ -686,7 +747,7 @@ test('canvas follows browser chrome and safe insets through dialog and activitie
 
   // Read the text just inside the first button without its location pin.
   // Coordinates are relative to the already verified safe area.
-  const safeHud = homeDock ? dockClip(page, safe) : portrait ? { x: safe.x + 24, y: safe.y + 15, width: 76, height: 34 } : hasAzulejo ? { x: 44, y: 20, width: 753, height: 45 }
+  const safeHud = melHome ? neighborhoodClip(page, safe) : homeDock ? dockClip(page, safe) : portrait ? { x: safe.x + 24, y: safe.y + 15, width: 76, height: 34 } : hasAzulejo ? { x: 44, y: 20, width: 753, height: 45 }
     : hasHomePresentation ? { x: 506, y: 20, width: 82, height: 42 }
       : { x: 48, y: 20, width: 92, height: 42 };
   await press(page, true, visual, villageLabel, safeHud);

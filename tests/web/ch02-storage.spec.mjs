@@ -1,19 +1,16 @@
-import { homeDock, playfield } from './portrait-fixture.mjs';
+import { homeDock, melHome, playfield } from './portrait-fixture.mjs';
 import { getArtifactResource } from './artifact-probe.mjs';
 import { expect } from '@playwright/test';
 import { test } from './canvas-frames.mjs';
 import { delayNextCapture } from './capture-stress.mjs';
 import { packedEntryScene, packedShellLocale } from '../../tools/hosting/entry-scene.mjs';
 import { homeLabelOptions, portugueseHomeLabels, tapOrClick } from './canvas-input.mjs';
-import { databaseName, readSaveSlot, seedSaveSlots, starterItems } from './ch02-storage.mjs';
+import { databaseName, readSaveSlot, seedSaveSlots, starterItems, starterSave } from './ch02-storage.mjs';
 import { hasPaint, hasNarrative, hasPackedNarrative } from './narrative-fixture.mjs';
 
 test.skip(Boolean(process.env.HOSTING_URL), 'Storage tests run on loopback; HTTPS checks Continue after reload');
 test.use({ locale: 'en-US' });
 
-const starterSave = {
-  schema_version: 1, revision: 1, owned_item_ids: starterItems, completed_activity_ids: [], placements: [],
-};
 const progressedSave = {
   ...starterSave,
   revision: 2,
@@ -62,13 +59,14 @@ test('a new game persists its starter state and can continue after reload', asyn
   await visual.labels(homeLabels, [], 'por', homeLabelOptions(page, homeLabels));
   expect(delayed()).toBeGreaterThan(5_000);
   const state = JSON.parse(await readSaveSlot(page));
-  expect(state.schema_version).toBe(hasPaint ? 3 : narrative ? 2 : 1);
-  if (hasPaint) expect(state.personalization).toEqual({});
+  if (melHome) expect(state).toEqual(starterSave);
+  else expect(state.schema_version).toBe(hasPaint ? 3 : narrative ? 2 : 1);
+  if (!melHome && hasPaint) expect(state.personalization).toEqual({});
   if (narrative) expect(state.completed_dialogue_episode_ids).toEqual([]);
   expect(Number.isSafeInteger(state.revision) && state.revision >= 1).toBe(true);
   expect([...state.owned_item_ids].sort()).toEqual([...starterItems].sort());
   expect(state.completed_activity_ids).toEqual([]);
-  expect(state.placements).toEqual([]);
+  if (!melHome) expect(state.placements).toEqual([]);
 
   await open();
   const saved = await visual.labels(['Continuar', 'Novo jogo'], ['Continuar'], 'por', { clip });
@@ -120,7 +118,9 @@ test('blocked save storage does not confirm a new game', async ({ page, visual, 
 
 for (const { name, backupState } of [
   { name: 'future backup', backupState: { ...progressedSave, schema_version: 99, future_field: 'Preserve this data' } },
-  { name: 'v2 backup beside valid v1 primary', backupState: {
+  melHome ? { name: 'v7 backup beside valid v6 primary', backupState: {
+    ...progressedSave, schema_version: 7, completed_dialogue_episode_ids: ['episode_davi_rehearsal'],
+  } } : { name: 'v2 backup beside valid v1 primary', backupState: {
     ...progressedSave, schema_version: 2, completed_dialogue_episode_ids: ['episode_davi_rehearsal'],
   } },
 ]) {

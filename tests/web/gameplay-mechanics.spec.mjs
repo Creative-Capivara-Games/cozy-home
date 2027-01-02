@@ -1,11 +1,11 @@
-import { homeDock, hasLocalPaint, portrait, resumePortrait, playfield } from './portrait-fixture.mjs';
+import { melHome, hasPackedMelHome, homeDock, hasLocalPaint, portrait, resumePortrait, playfield } from './portrait-fixture.mjs';
 import { getArtifactResource } from './artifact-probe.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
 import { PNG } from 'playwright-core/lib/utilsBundle';
 import { packedEntryScene } from '../../tools/hosting/entry-scene.mjs';
-import { primaryMenuClip, contextualClip, decorationHudClip, homeClip, returnLabel, storageLabel, tapOrClick, toggleTray, villageLabel } from './canvas-input.mjs';
-import { readSaveSlot, seedSaveSlots, starterItems } from './ch02-storage.mjs';
+import { drag, primaryMenuClip, contextualClip, decorationHudClip, homeClip, returnLabel, storageLabel, tapOrClick, toggleTray, villageLabel } from './canvas-input.mjs';
+import { readSaveSlot, seedSaveSlots, starterSave, starterItems } from './ch02-storage.mjs';
 import { test } from './canvas-frames.mjs';
 import { checkPackedMechanicsArt, hasAzulejo, hasMechanicsArt, mechanicsSpriteBounds, withMechanicsArt } from './mechanics-art-probes.mjs';
 import { advanceSetup, dialogueActionClip, speechPanelClip, hasDialogue, hasPackedDialogue } from './dialogue-fixture.mjs';
@@ -83,6 +83,10 @@ async function newGame(page, visual, isMobile) {
       return typeof serialized;
     }).toBe('string');
     const state = JSON.parse(serialized);
+    if (melHome) {
+      expect(state).toEqual(starterSave);
+      return state;
+    }
     expect(state.schema_version).toBe(hasPaint ? 3 : hasNarrative ? 2 : 1);
     if (hasPaint) expect(state.personalization).toEqual({});
     if (hasNarrative) expect(state.completed_dialogue_episode_ids).toEqual([]);
@@ -104,6 +108,7 @@ async function start(page, errors) {
   expect(hasPackedRoomCamera(body), 'Packed camera must match the checked-out runtime').toBe(hasRoomCamera);
   expect(hasPackedHomePresentation(body), 'Packed Home presentation must match the checked-out runtime')
     .toBe(hasHomePresentation);
+  expect(hasPackedMelHome(body)).toBe(melHome);
   checkPackedMechanicsArt(body);
   resetExpectedCamera(page);
   await page.goto('/');
@@ -144,26 +149,6 @@ function stageMatches(page, [wall, floor, horizon]) {
 
 const stageColors = hasMechanicsArt ? ['@stage'] : [placeholderColors.wall, placeholderColors.floor, placeholderColors.horizon];
 
-async function drag(page, visual, isMobile, from, to, { cancel = false, beforeRelease } = {}) {
-  if (isMobile) {
-    const client = await visual.session();
-    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
-    for (const fraction of [0.25, 0.5, 0.75, 1]) {
-      const x = from.x + fraction * (to.x - from.x);
-      const y = from.y + fraction * (to.y - from.y);
-      await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
-    }
-    if (beforeRelease) await beforeRelease();
-    await client.send('Input.dispatchTouchEvent', { type: cancel ? 'touchCancel' : 'touchEnd', touchPoints: [] });
-  } else {
-    await page.mouse.move(from.x, from.y);
-    await page.mouse.down();
-    await page.mouse.move(to.x, to.y, { steps: 4 });
-    if (beforeRelease) await beforeRelease();
-    await page.mouse.up();
-  }
-}
-
 // Controls share the same bottom action row for a selected piece and its palette.
 const selectionClip = page => homeClip(page, 10, -63, 340, 46);
 const returnClip = page => hasLocalPaint ? selectionClip(page) : contextualClip(page);
@@ -176,6 +161,18 @@ async function selectionAction(page, visual, isMobile, label) {
   await tapOrClick(page, isMobile, find(label));
 }
 
+async function resumeFixture(page, visual, isMobile, save, errors) {
+  const serialized = JSON.stringify(save);
+  await seedSaveSlots(page, { current: serialized, backup: serialized });
+  await start(page, errors);
+  await action(page, visual, isMobile, 'Continuar');
+}
+
+// Both versions exercise the same minigame and story cases below. The room
+// controls and saved geometry have separate rendered contracts.
+if (!melHome) registerFrontalHome();
+
+function registerFrontalHome() {
 test('paint previews a wall swatch before committing and restoring it on reload', async ({ page, visual, isMobile }, info) => {
   test.skip(!hasPaint, 'The palette requires the v3 runtime');
   const errors = [];
@@ -656,13 +653,6 @@ mechanicsTest('decoration cancels active drags on orientation and visibility cha
 
 function roomPoint(page, x, y) {
   return at(logicalRoom(page), x / roomSize.width, y / roomSize.height);
-}
-
-async function resumeFixture(page, visual, isMobile, save, errors) {
-  const serialized = JSON.stringify(save);
-  await seedSaveSlots(page, { current: serialized, backup: serialized });
-  await start(page, errors);
-  await action(page, visual, isMobile, 'Continuar');
 }
 
 function recordPlacement(item_id, surface_id, x, y, order) {
@@ -1243,6 +1233,137 @@ mechanicsTest('a small placed reward can be selected and returned to the invento
     expect(errors).toEqual([]);
   });
 
+mechanicsTest('occupied shelf keeps its local plant position and upgrades only on movement',
+  async ({ page, visual, isMobile }, info) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const errors = [];
+    const seed = {
+      schema_version: 3, revision: 8, owned_item_ids: starterItems, completed_activity_ids: [],
+      completed_dialogue_episode_ids: [], personalization: {},
+      placements: [recordPlacement('plant', 'shelf', 0.25, 0.5, 0)],
+    };
+    await resumeFixture(page, visual, isMobile, seed, errors);
+    const atShelf = (x, y) => ([shelf, plant]) => {
+      const pivot = roomPoint(page, x, y);
+      const pot = roomPoint(page, x - 11.5, y + 4);
+      return Math.abs(shelf.left + shelf.width / 2 - pivot.x) < 3 &&
+        Math.abs(shelf.top - pivot.y) < 3 &&
+        Math.abs(plant.left + plant.width / 2 - pot.x) < 3 &&
+        Math.abs(plant.top + plant.height - pot.y) < 3;
+    };
+    const probes = [renderedColors.shelf, renderedColors.plant];
+    await visual.bounds('Original shelf and plant load together', probes, { matchesFrame: atShelf(184, 62) });
+    expect(await readSaveSlot(page)).toBe(JSON.stringify(seed));
+    const supports = readFileSync(new URL('../../content/ui/shell.pt_BR.po', import.meta.url), 'utf8')
+      .includes('msgid "DECOR_STORE_ALL"');
+    if (!supports) {
+      await tapOrClick(page, isMobile, roomPoint(page, 199, 66));
+      await visual.bounds('Baseline shelf is a fixed fixture', probes, { matchesFrame: atShelf(184, 62) });
+      expect(await readState(page)).toEqual(seed);
+    } else {
+      await tapOrClick(page, isMobile, roomPoint(page, 199, 66));
+      const clip = homeDock ? returnClip(page) : { x: 0, y: 665, width: 390, height: 96 };
+      await visual.labels([storageLabel], [], 'por', { clip });
+      expect(await readState(page)).toEqual(seed);
+      const destination = hasSurfaceGrid ? [161.8, 85.8] : [160, 78];
+      await tapOrClick(page, isMobile, roomPoint(page, ...destination));
+      const { png } = await visual.bounds('Both shelf and plant moved', probes, { matchesFrame: atShelf(...destination) });
+      await recordFrame(info, 'shelf-moved-with-plant', png);
+      const moved = await readState(page);
+      if (hasSurfaceGrid) {
+        expect(moved).toEqual({ ...seed, schema_version: 5, revision: 9, furniture: {},
+          grid: { fixed_shelf: { surface_id: 'wall', column: 34, row: 14 } } });
+      } else expect(moved).toEqual({ ...seed, schema_version: 4, revision: 9, furniture: {
+        fixed_shelf: { surface_id: 'wall', x: expect.closeTo(160 / 240, 2), y: expect.closeTo(78 / 127, 2) },
+      } });
+      expect(await readSaveSlot(page, 'backup')).toBe(JSON.stringify(seed));
+      await page.reload();
+      resetExpectedCamera(page);
+      await action(page, visual, isMobile, 'Continuar');
+      await visual.bounds('Reload preserves group registration', probes, { matchesFrame: atShelf(...destination) });
+      expect(await readState(page)).toEqual(moved);
+    }
+    expect(errors).toEqual([]);
+  });
+
+mechanicsTest('a plant transfers from a shelf to a cabinet and stays mounted after reload',
+  async ({ page, visual, isMobile }, info) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const errors = [];
+    const seed = {
+      schema_version: 3, revision: 10, owned_item_ids: starterItems, completed_activity_ids: [],
+      completed_dialogue_episode_ids: [], personalization: {},
+      placements: [recordPlacement('plant', 'shelf', 0.25, 0.5, 0),
+        recordPlacement('sofa', 'floor', 0.45, 0.62, 1),
+        recordPlacement('floor_lamp', 'floor', 0.24, 0.70, 2)],
+    };
+    await resumeFixture(page, visual, isMobile, seed, errors);
+    await visual.bounds('Furnished room loads the plant on the shelf', [renderedColors.plant], {
+      matchesFrame: ([pot]) => Math.abs(pot.top + pot.height - roomPoint(page, 172.5, 66).y) < 3,
+    });
+    expect(await readSaveSlot(page)).toBe(JSON.stringify(seed));
+    if (!hasCabinet) {
+      await compactEmptyTray(page, visual, info, 'before-cabinet-starter');
+      expect(await readState(page)).toEqual(seed);
+    } else {
+      if (homeDock) await toggleTray(page, visual, isMobile, true);
+      const doors = '629e90';
+      const { matches: [grip] } = await visual.bounds('Cabinet available in the inventory', [doors], {
+        matchesFrame: ([item]) => traySide(page, item),
+      });
+      await tapOrClick(page, isMobile, at(grip, 0.5, 0.5));
+      const cabinet = hasSurfaceGrid ? gridFloorAnchor(42, 4, 'cabinet') : { x: 192, y: 152, scale: 1 };
+      await tapOrClick(page, isMobile, roomPoint(page, cabinet.x, cabinet.y));
+      if (homeDock) await toggleTray(page, visual, isMobile, false, { empty: hasLocalPaint });
+      const doorBase = roomPoint(page, cabinet.x, cabinet.y - 9 * cabinet.scale);
+      const inRoom = ([item]) => Math.abs(item.left + item.width / 2 - doorBase.x) < 3
+        && Math.abs(item.top + item.height - doorBase.y) < 3;
+      await visual.bounds('Cabinet doors appear at the selected floor position', [doors], { matchesFrame: inRoom });
+      await expect.poll(async () => (await readState(page)).revision).toBe(11);
+      const mounted = await readState(page);
+      expect(mounted.owned_item_ids).toEqual([...starterItems, 'cabinet']);
+      expect(mounted.schema_version).toBe(hasSurfaceGrid ? 5 : 4);
+      expect(mounted.placements).toEqual(seed.placements);
+      if (hasSurfaceGrid) {
+        expect(mounted.grid).toEqual({ cabinet: { surface_id: 'floor', column: 42, row: 4 } });
+        expect(mounted.furniture).toEqual({});
+      } else {
+        expect(mounted.furniture.cabinet.surface_id).toBe('floor');
+        expect(mounted.furniture.cabinet.x).toBeCloseTo(192 / 240, 2);
+        expect(mounted.furniture.cabinet.y).toBeCloseTo(25 / 53, 1);
+      }
+      await tapOrClick(page, isMobile, roomPoint(page, 172, 50));
+      await visual.labels([storageLabel], [], 'por', { clip: homeDock ? returnClip(page) : { x: 0, y: 665, width: 390, height: 96 } });
+      const slot = hasSurfaceGrid
+        ? roomPoint(page, cabinet.x - 9.5 * cabinet.scale, cabinet.y - 34 * cabinet.scale)
+        : roomPoint(page, 182, 118);
+      await tapOrClick(page, isMobile, slot);
+      const transferred = ([item, pot]) => inRoom([item])
+        && Math.abs(pot.left + pot.width / 2 - slot.x) < 3
+        && Math.abs(pot.top + pot.height - slot.y) < 3;
+      const probes = [doors, hasSurfaceGrid ? '@plant:room:' + cabinet.scale : renderedColors.plant];
+      const { png } = await visual.bounds('Plant stands on the cabinet', probes, { matchesFrame: transferred });
+      await recordFrame(info, 'plant-on-cabinet', png);
+      await expect.poll(async () => (await readState(page)).revision).toBe(12);
+      const moved = await readState(page);
+      if (hasSurfaceGrid) {
+        expect(moved.placements).toEqual(seed.placements.slice(1));
+        expect(moved.grid).toEqual({ ...mounted.grid, plant: { surface_id: 'cabinet_top', column: 0, row: 0 } });
+      } else {
+        expect(moved.placements).toHaveLength(3);
+        expect(moved.placements.at(-1)).toMatchObject({ item_id: 'plant', surface_id: 'cabinet_top' });
+      }
+      expect(moved.furniture).toEqual(mounted.furniture);
+      await page.reload();
+      resetExpectedCamera(page);
+      await action(page, visual, isMobile, 'Continuar');
+      await visual.bounds('Plant and cabinet reload together', probes, { matchesFrame: transferred });
+      expect(await readState(page)).toEqual(moved);
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
 async function enterActivity(page, visual, isMobile, encounter) {
   await newGame(page, visual, isMobile);
   await action(page, visual, isMobile, villageLabel, roomFirst ? decorationHudClip(page) : undefined);
@@ -1258,6 +1379,11 @@ async function expectReward(page, id, reward) {
   const state = await readState(page);
   expect(state.owned_item_ids.filter(item => item === reward)).toHaveLength(1);
   expect(state.revision).toBe(2);
+  if (melHome) {
+    expect(state).toEqual({ ...starterSave, revision: 2, completed_activity_ids: [id],
+      owned_item_ids: [...starterItems, reward] });
+    return;
+  }
   expect(state.schema_version).toBe(hasPaint ? 3 : hasNarrative ? 2 : 1);
   if (hasPaint) expect(state.personalization).toEqual({});
   if (hasNarrative) expect(state.completed_dialogue_episode_ids).toEqual([]);
@@ -1411,7 +1537,8 @@ mechanicsTest('dialogue keeps the ordered introduction across rotation and Back 
 mechanicsTest('a completed search can replay its resolution from a reloaded save without a duplicate reward', async ({ page, visual, isMobile }) => {
   test.skip(!hasDialogue, 'CH-10 presenter has not landed');
   const errors = [];
-  const completed = { schema_version: 1, revision: 2, owned_item_ids: [...starterItems, 'vintage_figure'],
+  const completed = melHome ? { ...starterSave, revision: 2, owned_item_ids: [...starterItems, 'vintage_figure'],
+    completed_activity_ids: ['nataliana_lake_creature'] } : { schema_version: 1, revision: 2, owned_item_ids: [...starterItems, 'vintage_figure'],
     completed_activity_ids: ['nataliana_lake_creature'], placements: [] };
   await resumeFixture(page, visual, isMobile, completed, errors);
   const slots = [await readSaveSlot(page), await readSaveSlot(page, 'backup')];
@@ -1437,133 +1564,3 @@ mechanicsTest('a completed search can replay its resolution from a reloaded save
   expect([await readSaveSlot(page), await readSaveSlot(page, 'backup')]).toEqual(slots);
   expect(errors).toEqual([]);
 });
-
-mechanicsTest('occupied shelf keeps its local plant position and upgrades only on movement',
-  async ({ page, visual, isMobile }, info) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    const errors = [];
-    const seed = {
-      schema_version: 3, revision: 8, owned_item_ids: starterItems, completed_activity_ids: [],
-      completed_dialogue_episode_ids: [], personalization: {},
-      placements: [recordPlacement('plant', 'shelf', 0.25, 0.5, 0)],
-    };
-    await resumeFixture(page, visual, isMobile, seed, errors);
-    const atShelf = (x, y) => ([shelf, plant]) => {
-      const pivot = roomPoint(page, x, y);
-      const pot = roomPoint(page, x - 11.5, y + 4);
-      return Math.abs(shelf.left + shelf.width / 2 - pivot.x) < 3 &&
-        Math.abs(shelf.top - pivot.y) < 3 &&
-        Math.abs(plant.left + plant.width / 2 - pot.x) < 3 &&
-        Math.abs(plant.top + plant.height - pot.y) < 3;
-    };
-    const probes = [renderedColors.shelf, renderedColors.plant];
-    await visual.bounds('Original shelf and plant load together', probes, { matchesFrame: atShelf(184, 62) });
-    expect(await readSaveSlot(page)).toBe(JSON.stringify(seed));
-    const supports = readFileSync(new URL('../../content/ui/shell.pt_BR.po', import.meta.url), 'utf8')
-      .includes('msgid "DECOR_STORE_ALL"');
-    if (!supports) {
-      await tapOrClick(page, isMobile, roomPoint(page, 199, 66));
-      await visual.bounds('Baseline shelf is a fixed fixture', probes, { matchesFrame: atShelf(184, 62) });
-      expect(await readState(page)).toEqual(seed);
-    } else {
-      await tapOrClick(page, isMobile, roomPoint(page, 199, 66));
-      const clip = homeDock ? returnClip(page) : { x: 0, y: 665, width: 390, height: 96 };
-      await visual.labels([storageLabel], [], 'por', { clip });
-      expect(await readState(page)).toEqual(seed);
-      const destination = hasSurfaceGrid ? [161.8, 85.8] : [160, 78];
-      await tapOrClick(page, isMobile, roomPoint(page, ...destination));
-      const { png } = await visual.bounds('Both shelf and plant moved', probes, { matchesFrame: atShelf(...destination) });
-      await recordFrame(info, 'shelf-moved-with-plant', png);
-      const moved = await readState(page);
-      if (hasSurfaceGrid) {
-        expect(moved).toEqual({ ...seed, schema_version: 5, revision: 9, furniture: {},
-          grid: { fixed_shelf: { surface_id: 'wall', column: 34, row: 14 } } });
-      } else expect(moved).toEqual({ ...seed, schema_version: 4, revision: 9, furniture: {
-        fixed_shelf: { surface_id: 'wall', x: expect.closeTo(160 / 240, 2), y: expect.closeTo(78 / 127, 2) },
-      } });
-      expect(await readSaveSlot(page, 'backup')).toBe(JSON.stringify(seed));
-      await page.reload();
-      resetExpectedCamera(page);
-      await action(page, visual, isMobile, 'Continuar');
-      await visual.bounds('Reload preserves group registration', probes, { matchesFrame: atShelf(...destination) });
-      expect(await readState(page)).toEqual(moved);
-    }
-    expect(errors).toEqual([]);
-  });
-
-mechanicsTest('a plant transfers from a shelf to a cabinet and stays mounted after reload',
-  async ({ page, visual, isMobile }, info) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    const errors = [];
-    const seed = {
-      schema_version: 3, revision: 10, owned_item_ids: starterItems, completed_activity_ids: [],
-      completed_dialogue_episode_ids: [], personalization: {},
-      placements: [recordPlacement('plant', 'shelf', 0.25, 0.5, 0),
-        recordPlacement('sofa', 'floor', 0.45, 0.62, 1),
-        recordPlacement('floor_lamp', 'floor', 0.24, 0.70, 2)],
-    };
-    await resumeFixture(page, visual, isMobile, seed, errors);
-    await visual.bounds('Furnished room loads the plant on the shelf', [renderedColors.plant], {
-      matchesFrame: ([pot]) => Math.abs(pot.top + pot.height - roomPoint(page, 172.5, 66).y) < 3,
-    });
-    expect(await readSaveSlot(page)).toBe(JSON.stringify(seed));
-    if (!hasCabinet) {
-      await compactEmptyTray(page, visual, info, 'before-cabinet-starter');
-      expect(await readState(page)).toEqual(seed);
-    } else {
-      if (homeDock) await toggleTray(page, visual, isMobile, true);
-      const doors = '629e90';
-      const { matches: [grip] } = await visual.bounds('Cabinet available in the inventory', [doors], {
-        matchesFrame: ([item]) => traySide(page, item),
-      });
-      await tapOrClick(page, isMobile, at(grip, 0.5, 0.5));
-      const cabinet = hasSurfaceGrid ? gridFloorAnchor(42, 4, 'cabinet') : { x: 192, y: 152, scale: 1 };
-      await tapOrClick(page, isMobile, roomPoint(page, cabinet.x, cabinet.y));
-      if (homeDock) await toggleTray(page, visual, isMobile, false, { empty: hasLocalPaint });
-      const doorBase = roomPoint(page, cabinet.x, cabinet.y - 9 * cabinet.scale);
-      const inRoom = ([item]) => Math.abs(item.left + item.width / 2 - doorBase.x) < 3
-        && Math.abs(item.top + item.height - doorBase.y) < 3;
-      await visual.bounds('Cabinet doors appear at the selected floor position', [doors], { matchesFrame: inRoom });
-      await expect.poll(async () => (await readState(page)).revision).toBe(11);
-      const mounted = await readState(page);
-      expect(mounted.owned_item_ids).toEqual([...starterItems, 'cabinet']);
-      expect(mounted.schema_version).toBe(hasSurfaceGrid ? 5 : 4);
-      expect(mounted.placements).toEqual(seed.placements);
-      if (hasSurfaceGrid) {
-        expect(mounted.grid).toEqual({ cabinet: { surface_id: 'floor', column: 42, row: 4 } });
-        expect(mounted.furniture).toEqual({});
-      } else {
-        expect(mounted.furniture.cabinet.surface_id).toBe('floor');
-        expect(mounted.furniture.cabinet.x).toBeCloseTo(192 / 240, 2);
-        expect(mounted.furniture.cabinet.y).toBeCloseTo(25 / 53, 1);
-      }
-      await tapOrClick(page, isMobile, roomPoint(page, 172, 50));
-      await visual.labels([storageLabel], [], 'por', { clip: homeDock ? returnClip(page) : { x: 0, y: 665, width: 390, height: 96 } });
-      const slot = hasSurfaceGrid
-        ? roomPoint(page, cabinet.x - 9.5 * cabinet.scale, cabinet.y - 34 * cabinet.scale)
-        : roomPoint(page, 182, 118);
-      await tapOrClick(page, isMobile, slot);
-      const transferred = ([item, pot]) => inRoom([item])
-        && Math.abs(pot.left + pot.width / 2 - slot.x) < 3
-        && Math.abs(pot.top + pot.height - slot.y) < 3;
-      const probes = [doors, hasSurfaceGrid ? '@plant:room:' + cabinet.scale : renderedColors.plant];
-      const { png } = await visual.bounds('Plant stands on the cabinet', probes, { matchesFrame: transferred });
-      await recordFrame(info, 'plant-on-cabinet', png);
-      await expect.poll(async () => (await readState(page)).revision).toBe(12);
-      const moved = await readState(page);
-      if (hasSurfaceGrid) {
-        expect(moved.placements).toEqual(seed.placements.slice(1));
-        expect(moved.grid).toEqual({ ...mounted.grid, plant: { surface_id: 'cabinet_top', column: 0, row: 0 } });
-      } else {
-        expect(moved.placements).toHaveLength(3);
-        expect(moved.placements.at(-1)).toMatchObject({ item_id: 'plant', surface_id: 'cabinet_top' });
-      }
-      expect(moved.furniture).toEqual(mounted.furniture);
-      await page.reload();
-      resetExpectedCamera(page);
-      await action(page, visual, isMobile, 'Continuar');
-      await visual.bounds('Plant and cabinet reload together', probes, { matchesFrame: transferred });
-      expect(await readState(page)).toEqual(moved);
-    }
-    expect(errors).toEqual([]);
-  });
