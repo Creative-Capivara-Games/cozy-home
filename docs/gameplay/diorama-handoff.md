@@ -2,22 +2,33 @@
 
 ## Start here
 
-Resume the local branch `feat/mel-personalization` based on `docs/mel-ui-review` and `feat/mel-decor`. The owner approved the Phase 3C mechanics at `5463614` on [PR #99](https://github.com/Creative-Capivara-Games/cozy-home/pull/99). The owner then chose A + C for the local playtest. The following remote checks cover Phase 3C only. [Web CI](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/53211080717) and [Firebase Hosting](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/53212545856) passed for that commit. The authorization covered one three-day preview. Do not merge, renew or publish another build without approval.
+Resume the interface review on local branch `docs/mel-ui-followup`, based on `feat/mel-personalization`. The owner approved the Phase 3D controls in the [PR #100 preview](https://github.com/Creative-Capivara-Games/cozy-home/pull/100) at `78656a70b55accdde95bd41d895e5fd073e8e9d8`. Keep that PR open and unchanged. The single three-day publication was used. Do not merge, renew or publish another build without separate authorization.
 
 ## Phase 3D
 
 The owner chose **A** (select a piece and use **Personalizar**) and **C** (two inventory tabs) from the [annotated walkthrough](../../experiments/mel-ui/Revisao-Sala-Mel.pdf) and [offline prototype](../../experiments/mel-ui/README.md). The implementation stays within **Testar sala Mel**. The main room, saves and progression are unchanged. Reloading resets the playtest.
 
-### Phone review
+### Next review · main game
+
+Continue with step 4 on page 14. Keep the approved controls as the baseline. The walkthrough captures the earlier main game and prototype. Use the main menu for this review because the temporary Mel room has no reward or save integration.
+
+1. Pages 6–7. Check the distinction between starting a game and opening the temporary room. Try settings, entering and leaving decoration, zoom and navigation to the village.
+2. Pages 8–10. Play **A criatura do lago** and ask the player to place the new keepsake without directions. Record the first hesitation. The current route after the dialogue is **Vila → Casa → Decorar → Guardados**.
+3. Pages 11–13. Recheck whether a previous save notice overlaps an invalid drop, compare touch gestures and progress feedback in both activities, and check small and tall screens. Record device details and observations separately from proposed changes. The owner did not specify the device used for Phase 3D. Final UI, art and integration decisions remain open.
+
+### Published evidence
+
+[Web CI](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/53226244536) passed on attempt 1 with 1,477 Godot checks, four artifact tests, 36 desktop and 51 mobile scenarios. [Firebase Hosting](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/53227399055) published version `69960a5c5f35fbec` and passed eight HTTPS scenarios. The [preview](https://cozy-home-b3df0--pr-100-uqyc4tfq.web.app/) expires on 2027-01-05 at 01:08:57 UTC. The nine served files matched the CI manifest. All 55 emulated touch captures matched the local candidate at 390 × 844.
+
+### Approved controls · regression checklist
 
 1. Tap the sofa or select its card under **Na sala**. Choose **Personalizar** and preview **Lilás**. Check that the cushions retain their original colors. Cancel to return to the selected piece. Apply to commit the color in one step. Check **Original**, undo, four quarter turns, storage, retrieval and the thumbnail.
 2. Try all five finishes. The eight shared swatches affect sofa upholstery, cabinet paint (including its sides and back), lampshade, shelf wood or plant pot. Check the cabinet top, knobs and plant leaves. Move the plant onto the cabinet and rotate it. With nothing selected, **Cores da sala** still edits the walls and floor independently.
 3. Open **Na sala**, choose the rug card and move it under the sofa. Select it again from the same tab. Check rotation, storage, undo and both counts. Browse the next page with the arrow. **Voltar** returns to the tray. Tap a stored piece and its destination or drag the piece directly. Try **Guardar tudo** and undo it.
-4. Continue pages 6–14 before integration. Check navigation, settings, activities, rewards, feedback and viewport differences. Revisit the overlapping save notice and invalid-drop marker on a physical phone. The final UI, art and phone review remain open.
 
 ### Local evidence and recovery
 
-Runtime commit `6c54b6faf60c87c05280e1fe090d3d0143de9b31` passed 1,477 checks and Web export with `./tools/build.sh all`. The local hosting artifact used run 1, attempt 1. `node tools/hosting/artifact.mjs prepare` and `verify` passed, with verification repeated after the browser tests. `npm run test:web` passed four artifact checks and 87 scenarios in 11.2 minutes (36 desktop, 51 mobile, 15 desktop skips). No Phase 3D remote CI or Hosting run.
+Runtime commit `6c54b6faf60c87c05280e1fe090d3d0143de9b31` passed 1,477 checks and Web export with `./tools/build.sh all`. The local hosting artifact used run 1, attempt 1. `node tools/hosting/artifact.mjs prepare` and `verify` passed, with verification repeated after the browser tests. `npm run test:web` passed four artifact checks and 87 scenarios in 11.2 minutes (36 desktop, 51 mobile, 15 desktop skips).
 
 - Content checksum `441f256b70ee1d848f562c5a430936d914b13d4e0008426172fb30055ef4ffd5`
 - Hosting manifest SHA-256 `ccc078bf5484d9bd5dbc205b2c66302fc0159055fc95c9530c854656aa8c09c0`
@@ -35,6 +46,8 @@ git log -4 --oneline
 ```
 
 ## Phase 3C
+
+The owner approved the mechanics at `5463614` on [PR #99](https://github.com/Creative-Capivara-Games/cozy-home/pull/99). [Web CI](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/53211080717) and [Firebase Hosting](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/53212545856) passed for that commit.
 
 Runtime commit `afab92a` builds on `90c8c58`. Follow the [playtest setup](mel-playtest.md) and [art recipe](../../art/diorama/README.md#mel--phase-3c-runtime-export). The original room, protected files, GameSession and save schema are unchanged. The playtest keeps the last 40 actions until reload.
 

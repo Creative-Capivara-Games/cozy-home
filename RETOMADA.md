@@ -1,12 +1,14 @@
 # Retomada · Cozy Home
 
-## Vila do Ipê v0.3 · Fase 3D · revisão da interface e da personalização
+## Vila do Ipê v0.3 · revisão geral da interface
 
-> A combinação A + C do [guia de revisão](experiments/mel-ui/Revisao-Sala-Mel.pdf) foi aprovada para a Sala Mel e implementada na branch local `feat/mel-personalization`. Leia o [handoff](docs/gameplay/diorama-handoff.md#phase-3d) e `AGENTS.md`. Abra **Testar sala Mel**. Toque no sofá e escolha **Personalizar**. Para selecionar o tapete sob os móveis, abra **Na sala**. As peças guardadas ficam em **Guardados**.
+> A personalização e a bandeja da Sala Mel foram aprovadas no preview do [PR #100](https://github.com/Creative-Capivara-Games/cozy-home/pull/100), commit `78656a7`. Preserve **Personalizar** ao selecionar uma peça e as abas **Guardados** e **Na sala**. O tapete fica junto às outras peças, acessível mesmo sob móveis. A Sala Mel continua sendo um teste sem salvamento.
 
-> A próxima etapa é avaliar os controles no celular e continuar a revisão geral da interface antes da integração. O teste não grava alterações. A aprovação da mecânica no [PR #99](https://github.com/Creative-Capivara-Games/cozy-home/pull/99) e a publicação da Fase 3C valem para aquela versão. Não faça merge nem renove ou publique outro preview sem autorização.
+> Retome na branch local `docs/mel-ui-followup`, baseada em `feat/mel-personalization`. Leia `AGENTS.md` e o [handoff](docs/gameplay/diorama-handoff.md#phase-3d). No [guia de revisão](experiments/mel-ui/Revisao-Sala-Mel.pdf), siga o passo 4 da página 14. Use o jogo principal para acompanhar a recompensa de **A criatura do lago** até **Casa → Decorar → Guardados**. Registre onde o jogador teve dúvida e depois revise as páginas 11 a 13. A revisão geral vem antes da integração. Não faça merge, renove ou publique outro preview sem autorização.
 
 ## Histórico dos testes da Sala Mel
+
+> A mecânica da [Fase 3C](https://github.com/Creative-Capivara-Games/cozy-home/pull/99) foi aprovada no preview de `5463614`.
 
 > A [Fase 3B](https://github.com/Creative-Capivara-Games/cozy-home/pull/98) com o tapete editável foi aprovada no preview de `90c8c58`.
 
