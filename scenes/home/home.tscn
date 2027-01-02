@@ -1,15 +1,16 @@
 [gd_scene load_steps=15 format=3]
 
+[ext_resource type="Script" path="res://scenes/home/home_skin.gd" id="HomeSkin"]
 [ext_resource type="Script" path="res://scenes/home/room_view.gd" id="Room"]
 [ext_resource type="Script" path="res://scenes/home/decoration_home.gd" id="Home"]
 [ext_resource type="Script" path="res://scenes/home/decoration_inventory.gd" id="Inventory"]
 [ext_resource type="Script" path="res://scenes/home/decoration_hud.gd" id="Hud"]
 [ext_resource type="Script" path="res://scenes/home/paint_panel.gd" id="Paint"]
 [ext_resource type="Texture2D" path="res://assets/art/v02/paper.svg" id="Paper"]
-[ext_resource type="Texture2D" path="res://assets/ui/icons/map-pin.svg" id="MapPin"]
+[ext_resource type="Texture2D" path="res://assets/ui/home/village.svg" id="MapPin"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/sliders-horizontal.svg" id="Sliders"]
-[ext_resource type="Texture2D" path="res://assets/ui/icons/archive.svg" id="Archive"]
-[ext_resource type="Texture2D" path="res://assets/ui/icons/eye.svg" id="Eye"]
+[ext_resource type="Texture2D" path="res://assets/ui/home/decorate.svg" id="Archive"]
+[ext_resource type="Texture2D" path="res://assets/ui/home/view.svg" id="Eye"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/plus.svg" id="Plus"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/minus.svg" id="Minus"]
 
@@ -29,25 +30,6 @@ corner_radius_top_right = 12
 corner_radius_bottom_left = 12
 corner_radius_bottom_right = 12
 shadow_color = Color(0.2, 0.156863, 0.192157, 0.17)
-shadow_size = 2
-shadow_offset = Vector2(0, 2)
-
-[sub_resource type="StyleBoxFlat" id="InventoryOverlay"]
-content_margin_left = 4.0
-content_margin_top = 4.0
-content_margin_right = 4.0
-content_margin_bottom = 4.0
-bg_color = Color(1, 0.980392, 0.933333, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.698039, 0.807843, 0.886275, 1)
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_left = 14
-corner_radius_bottom_right = 14
-shadow_color = Color(0.2, 0.156863, 0.192157, 0.2)
 shadow_size = 2
 shadow_offset = Vector2(0, 2)
 
@@ -87,44 +69,6 @@ clip_contents = true
 texture_filter = 2
 script = ExtResource("Room")
 
-[node name="Inventory" type="PanelContainer" parent="."]
-unique_name_in_owner = true
-layout_mode = 0
-theme_override_styles/panel = SubResource("InventoryOverlay")
-script = ExtResource("Inventory")
-
-[node name="InventoryScroll" type="ScrollContainer" parent="Inventory"]
-unique_name_in_owner = true
-layout_mode = 2
-scroll_deadzone = 12
-follow_focus = true
-
-[node name="Slots" type="BoxContainer" parent="Inventory/InventoryScroll"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 5
-
-[node name="Empty" type="Control" parent="Inventory"]
-visible = false
-clip_contents = true
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Message" type="Label" parent="Inventory/Empty"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-theme_type_variation = &"Body"
-text = "DECOR_EMPTY_SHORT"
-autowrap_mode = 3
-horizontal_alignment = 1
-vertical_alignment = 1
-
 [node name="HUD" type="Control" parent="."]
 unique_name_in_owner = true
 layout_mode = 1
@@ -136,32 +80,27 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("Hud")
 
-[node name="Header" type="HBoxContainer" parent="HUD"]
+[node name="Header" type="Control" parent="HUD"]
+script = ExtResource("HomeSkin")
 layout_mode = 0
 mouse_filter = 2
-theme_override_constants/separation = 4
 
 [node name="ToNeighborhood" type="Button" parent="HUD/Header"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(50, 50)
-layout_mode = 2
-theme_type_variation = &"PrimaryButton"
-theme_override_constants/icon_max_width = 14
-theme_override_constants/h_separation = 4
+layout_mode = 0
 theme_override_font_sizes/font_size = 14
-text = "SHELL_NEIGHBORHOOD"
+text = "HOME_VILLAGE"
 icon = ExtResource("MapPin")
 mouse_default_cursor_shape = 2
 
 [node name="SettingsButton" type="Button" parent="HUD/Header"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(50, 50)
-layout_mode = 2
+layout_mode = 0
 theme_type_variation = &"QuietButton"
-theme_override_constants/icon_max_width = 14
-theme_override_constants/h_separation = 4
 theme_override_font_sizes/font_size = 14
-text = "DECOR_SETTINGS"
+accessibility_name = "DECOR_SETTINGS"
 icon = ExtResource("Sliders")
 tooltip_text = "SHELL_SETTINGS"
 mouse_default_cursor_shape = 2
@@ -169,24 +108,19 @@ mouse_default_cursor_shape = 2
 [node name="InventoryButton" type="Button" parent="HUD/Header"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(50, 50)
-layout_mode = 2
-theme_override_constants/icon_max_width = 14
-theme_override_constants/h_separation = 4
+layout_mode = 0
 theme_override_font_sizes/font_size = 14
-text = "SHELL_INVENTORY"
+text = "HOME_DECORATE"
 icon = ExtResource("Archive")
 tooltip_text = "DECOR_INVENTORY_HELP"
 toggle_mode = true
-button_pressed = true
 mouse_default_cursor_shape = 2
 
 [node name="RoomViewButton" type="Button" parent="HUD/Header"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(50, 50)
-layout_mode = 2
+layout_mode = 0
 theme_type_variation = &"QuietButton"
-theme_override_constants/icon_max_width = 14
-theme_override_constants/h_separation = 4
 theme_override_font_sizes/font_size = 14
 text = "DECOR_ROOM_VIEW"
 icon = ExtResource("Eye")
@@ -211,7 +145,7 @@ visible = false
 custom_minimum_size = Vector2(50, 50)
 layout_mode = 0
 theme_override_font_sizes/font_size = 14
-text = "DECOR_EDIT_ROOM"
+text = "HOME_BACK"
 mouse_default_cursor_shape = 2
 
 [node name="ReturnItem" type="Button" parent="HUD"]
@@ -255,24 +189,44 @@ one_shot = true
 
 [node name="Personalize" type="Button" parent="HUD"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(118, 50)
+custom_minimum_size = Vector2(78, 50)
 layout_mode = 0
 theme_override_font_sizes/font_size = 14
-text = "PAINT_OPEN"
+text = "HOME_COLORS"
 mouse_default_cursor_shape = 2
+
+[node name="FurnitureTab" type="Button" parent="HUD"]
+unique_name_in_owner = true
+layout_mode = 0
+text = "HOME_FURNITURE"
+mouse_default_cursor_shape = 2
+
+[node name="Done" type="Button" parent="HUD"]
+unique_name_in_owner = true
+layout_mode = 0
+text = "HOME_DONE"
+mouse_default_cursor_shape = 2
+
+[node name="Inventory" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 0
+
+script = ExtResource("Inventory")
+
+[node name="InventoryScroll" type="ScrollContainer" parent="Inventory"]
+unique_name_in_owner = true
+layout_mode = 2
+scroll_deadzone = 12
+follow_focus = true
+
+[node name="Slots" type="BoxContainer" parent="Inventory/InventoryScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
 
 [node name="Paint" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 visible = false
-layout_mode = 1
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 8.0
-offset_top = -186.0
-offset_right = -8.0
-offset_bottom = -8.0
-grow_vertical = 0
-theme_override_styles/panel = SubResource("Overlay")
+layout_mode = 0
 script = ExtResource("Paint")
