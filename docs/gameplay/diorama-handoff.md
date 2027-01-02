@@ -8,13 +8,13 @@ Resume the interface review on local branch `docs/mel-ui-followup`, based on `fe
 
 The owner chose **A** (select a piece and use **Personalizar**) and **C** (two inventory tabs) from the [annotated walkthrough](../../experiments/mel-ui/Revisao-Sala-Mel.pdf) and [offline prototype](../../experiments/mel-ui/README.md). The implementation stays within **Testar sala Mel**. The main room, saves and progression are unchanged. Reloading resets the playtest.
 
-### Next review · main game
+### Main game review
 
-Continue with step 4 on page 14. Keep the approved controls as the baseline. The walkthrough captures the earlier main game and prototype. Use the main menu for this review because the temporary Mel room has no reward or save integration.
+**Ready for owner decisions.** Open the [seven comparisons](../../experiments/mel-ui/flow/index.html) in a local browser. See [evidence and reproduction](../../experiments/mel-ui/README.md#main-game-review). The owner approved the Phase 3D Mel controls separately. No changes to the main game have been made or approved in this review.
 
-1. Pages 6–7. Check the distinction between starting a game and opening the temporary room. Try settings, entering and leaving decoration, zoom and navigation to the village.
-2. Pages 8–10. Play **A criatura do lago** and ask the player to place the new keepsake without directions. Record the first hesitation. The current route after the dialogue is **Vila → Casa → Decorar → Guardados**.
-3. Pages 11–13. Recheck whether a previous save notice overlaps an invalid drop, compare touch gestures and progress feedback in both activities, and check small and tall screens. Record device details and observations separately from proposed changes. The owner did not specify the device used for Phase 3D. Final UI, art and integration decisions remain open.
+1. First address the conflicting feedback in comparison 3 if accepted. The HUD keeps success messages for 3.5 seconds. Starting a new drag updates the preview while the previous message is still visible. Expire only stale success feedback. Preserve errors, pending writes, touch cancellation and undo.
+2. Compare the two ending labels and a temporary highlight for a newly earned item. **Decorar em casa** already works. Do not add another route or a persistent flag.
+3. Review the test entry, audio state, edit exit label and search layout independently. Check the accepted proposals on a physical phone before final integration. The local study did not observe player behavior.
 
 ### Published evidence
 

@@ -4,7 +4,9 @@
 
 > A personalização e a bandeja da Sala Mel foram aprovadas no preview do [PR #100](https://github.com/Creative-Capivara-Games/cozy-home/pull/100), commit `78656a7`. Preserve **Personalizar** ao selecionar uma peça e as abas **Guardados** e **Na sala**. O tapete fica junto às outras peças, acessível mesmo sob móveis. A Sala Mel continua sendo um teste sem salvamento.
 
-> Retome na branch local `docs/mel-ui-followup`, baseada em `feat/mel-personalization`. Leia `AGENTS.md` e o [handoff](docs/gameplay/diorama-handoff.md#phase-3d). No [guia de revisão](experiments/mel-ui/Revisao-Sala-Mel.pdf), siga o passo 4 da página 14. Use o jogo principal para acompanhar a recompensa de **A criatura do lago** até **Casa → Decorar → Guardados**. Registre onde o jogador teve dúvida e depois revise as páginas 11 a 13. A revisão geral vem antes da integração. Não faça merge, renove ou publique outro preview sem autorização.
+> A revisão geral está pronta na branch local `docs/mel-ui-followup`. Abra a [comparação interativa](experiments/mel-ui/flow/index.html) no navegador ou gere `build/Vila-do-Ipe-UI.html` com `node experiments/mel-ui/flow/pack.mjs`. Leia o [handoff](docs/gameplay/diorama-handoff.md#main-game-review) e `AGENTS.md`. Aguardamos a avaliação das sete propostas antes de mudar o jogo. A prioridade sugerida é corrigir a exibição de “Posição salva” junto do X de um novo arraste inválido. O salvamento anterior foi preservado nos testes.
+
+> O atalho **Decorar em casa** já abre a bandeja na última fala. **Concluir** volta à Vila. As propostas de rótulos e destaque da peça são simulações. Nenhuma mudança de interface foi integrada. Não faça merge, renove ou publique um preview sem autorização.
 
 ## Histórico dos testes da Sala Mel
 
