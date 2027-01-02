@@ -2,6 +2,10 @@
 
 Local runtime `a4eab79` · First pass on the playable diorama, including the route back from the village. The offline workbook `Mel-Revisao-UI.html` presents the same build at 320 × 568 and 390 × 844 in Chromium touch emulation. The questions below need observation on a physical phone. No final UI choice has been made.
 
+## Workbook verification
+
+Chromium loaded all 20 views across six topics at 320 × 568, 390 × 844 and 1280 × 800. Each image decoded without horizontal page overflow. Navigation preserved the note, and the Markdown download included the selected response, the note and all six headings. Export before closing the page. These checks cover the [workbook](../../experiments/mel-ui/Mel-Revisao-UI.html) itself. Observations from a phone are still needed.
+
 ## First visit
 
 **Find the furniture editor.** The first hint teaches dragging. The central button opens room colors. The selected sofa exposes **Personalizar** at the right of the action row. Keep the approved tap and explicit action. Ask a first-time player to change the upholstery and record the first tap. Try **Toque num móvel para editar** as a first-visit hint if the wall palette draws the tap.

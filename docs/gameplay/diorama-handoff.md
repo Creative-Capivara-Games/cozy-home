@@ -2,13 +2,17 @@
 
 ## Checkpoint Web
 
-Resume local `feat/mel-home` at the latest handoff after `2a1697b0cb75ca65593d6d7e6e4ebdb1a4912b8b`. [Issue #41](https://github.com/Creative-Capivara-Games/cozy-home/issues/41) and [PR #100](https://github.com/Creative-Capivara-Games/cozy-home/pull/100) provide context. The public preview authorization was consumed. No new push, merge, CI run or deployment. The only playable home is Mel, with a new profile and no frontal migration.
+**Local Web validation passed.** Resume `feat/mel-home` for [issue #41](https://github.com/Creative-Capivara-Games/cozy-home/issues/41). The integrated Mel room and schema 6 were tested at runtime `a4eab79` with protected tests from `test/mel-home` at `83b4c3e`. The temporary test copy matched the protected checkout and has been removed. Both branches are clean. Use [Verification and recovery](#verification-and-recovery) to reproduce this combination.
 
-**First action** — inspect `/workspace/scratch/verify/mobile.log`, `old-godot.log` and any running jobs. Shell sessions 54767 (combined) and 42311 (independent baseline) may be unavailable after the environment changes. The local run used `bash ../scratch/verify/gate.sh all` on the verified runtime package `a4eab79` below. Godot passed 1,507 assertions and four artifact tests passed. Desktop passed all 38 applicable cases in 4.8 minutes. Twelve mobile-only cases are registered separately. Mobile started with the same verified manifest and at least ten of 50 passed before the checkpoint. Check the final summary. The independent `./tools/build.sh all` on the protected branch finished with 1,477 passing checks, Web export and manifest verification. Only the combined mobile result is outstanding.
+| Check | Result |
+| --- | --- |
+| Protected tests on the [PR #100](https://github.com/Creative-Capivara-Games/cozy-home/pull/100) baseline | 1,477 Godot checks passed, Web export and manifest verified |
+| Integrated Mel | 1,507 Godot checks and 4 hosting artifact tests passed |
+| Chromium desktop | 38 passed in 4.8 minutes, 12 mobile-only cases skipped as designed |
+| Chromium mobile emulation | 50 passed in 7.2 minutes, including all 12 viewport cases |
+| Downloadable Web ZIP | All nine Web files and the manifest matched the tested build |
 
-Protected changes are committed on `test/mel-home` at `83b4c3e817479558b6834fe21f96983b447f274b` in `/workspace/mel-tests`. See `tests/web/README.md`, `mel-decoration.spec.mjs`, `mel-camera.mjs`, the viewport matrix and shared activity tests there. The active runtime checkout also contains that exact test overlay for the live run. Do not commit it to the game branch. After Playwright exits compare `diff -qr --exclude='*.uid' tests ../mel-tests/tests`. If identical, run `git apply -R --check ../scratch/verify/branch.patch` then `git apply -R ../scratch/verify/branch.patch` to remove only this overlay. Keep later edits safe. On a fresh checkout follow the combined procedure below once. The current recovery files are `Mel-Checkpoint.bundle` and `Mel-Testes-Web.bundle`, both relative to PR #100.
-
-Only this workspace contains the running logs, helper scripts, generated ZIP and raw screenshots. If interrupted, run the mobile project on the matching overlay using `bash ../scratch/verify/gate.sh mobile` or the standard Playwright command with the verified environment. Check the [review notes](mel-ui-review.md) and [offline workbook](../../experiments/mel-ui/Mel-Revisao-UI.html). The workbook is WIP. Its input, navigation and Markdown download still need validation with `node ../scratch/verify/ui-check.mjs` and the same browser path. Physical-phone acceptance and design choices are pending. The next sections preserve the earlier evidence.
+Both Playwright projects used the same verified artifact, one worker, a 60-second scenario timeout and a 15-minute project limit. The result lists match all registered cases. Local logs are in `/workspace/scratch/verify/` in the original workspace. The [offline workbook](../../experiments/mel-ui/Mel-Revisao-UI.html) passed [navigation and export checks](mel-ui-review.md). The next product step is a physical-phone review of the integrated game. Protected test review, remote CI and any new publication still require separate follow-up. No push, merge or Firebase deployment was performed.
 
 ## Start here
 
@@ -28,25 +32,32 @@ New games own nine pieces. Six start placed and the cabinet, plant and radio sta
 
 ### Verification and recovery
 
-Protected test candidate `00a672bef24d164b0782af4d786236a29dd01198` is on `test/mel-home`. Both incremental bundles require the PR #100 commit above. Load them from an existing clone with the prerequisite and without local branches of the same names.
+Protected test candidate `83b4c3e817479558b6834fe21f96983b447f274b` is on `test/mel-home`. Both incremental bundles require the PR #100 commit above. Load them from an existing clone with the prerequisite and without local branches of the same names.
 
 ```sh
+set -eo pipefail
 git fetch ../Mel-Checkpoint.bundle refs/heads/feat/mel-home:refs/heads/feat/mel-home
 git fetch ../Mel-Testes-Web.bundle refs/heads/test/mel-home:refs/heads/test/mel-home
 git worktree add --detach ../mel-check a4eab79
 cd ../mel-check
 git diff --binary 78656a7 test/mel-home -- tests | git apply --check
 git diff --binary 78656a7 test/mel-home -- tests | git apply
+# Install the pinned tools and browser dependencies as described in docs/CLOUD_DEVELOPMENT.md.
 ./tools/build.sh all
 export WEB_COMMIT=$(git rev-parse HEAD) WEB_RUN_ID=1 WEB_RUN_ATTEMPT=1
 node tools/hosting/artifact.mjs prepare
+node --test tests/hosting/artifact.test.mjs
+export WEB_CONTENT_SHA256=$(node -p "require('./build/web/build-info.json').contentChecksum")
+for project in desktop mobile; do
+  node tools/hosting/artifact.mjs verify || exit 1
+  timeout 900 node_modules/.bin/playwright test --project="$project" --reporter=list --output="../run-$project" || exit 1
+done
 node tools/hosting/artifact.mjs verify
 ```
 
 The test overlay is for disposable local validation only. Keep test changes in their own draft for owner review. Without the protected update, the previous runner checks the frontal save path and calls the old placement API. The local run ID and attempt are placeholders. No new GitHub CI run or public preview was requested.
 
-- Protected branch on the PR #100 runtime passed 1,477 Godot assertions. Combined candidate passed 1,507, then the full Godot build and Web export. Hosting artifact tests and manifest verification passed.
-- Focused Playwright runs passed 17 cases with one worker and 60-second scenarios. Desktop ran `ch02-storage`, `narrative-progression`, `mel-home` and `web-export`. Mobile emulation ran `mel-home` and `web-export`. The new edit scenario covers confirmation, turning and storing the rug, undo, storing everything and reloading.
+- The full runs above supersede the earlier 17 focused cases. Coverage includes schema 6 reload and recovery, conflicting writes, turning and storing the rug, undo, rewards, camera gestures and rotation during placement.
 - Local exploratory checks exercised 320 × 568 and 390 × 844 touch emulation and 1280 × 720 desktop. Both root activities returned to the home with the earned souvenir selected. The figurine on the shelf and the poster on the back wall survived reload. The offline walkthrough `Revisao-Mel-Integrada.html` contains 18 rendered captures from the integrated version.
 - Content checksum `6256e65779a63feebe551ea4eaa5d009ebf185922c51db160ffd9adc7c7e7ab6`
 - Hosting manifest SHA-256 `39d8ae8247301cad5660d18eac973595f7f4111ea578d1b595bb5f9b679d8623`
@@ -54,7 +65,7 @@ The test overlay is for disposable local validation only. Keep test changes in t
 
 ### Before release
 
-The checkpoint above supersedes this earlier plan. Adapt the remaining frontal Web fixtures in `gameplay-mechanics`, `room-camera` and `viewport` to the Mel geometry, HUD, gestures and schema. Preserve rendered checks and historical coverage. Complete the full desktop and mobile suites, protected review and CI before requesting a new preview. Run a dedicated UI review on the actual integrated room, including the selection and customization steps, rug card, pagination, undo and the return from activities. Physical-phone review and final visual decisions are pending.
+The protected candidate covers the integrated room in `gameplay-mechanics`, `room-camera` and `viewport`. Keep that review separate. After owner approval and integration of the protected tests, rerun the runtime independently and complete remote CI before requesting another preview. Review the integrated room on a physical phone, including selection, customization, rug placement, pagination, undo and the return from activities. Record observations in the workbook before deciding on visual changes.
 
 ## Phase 3D
 

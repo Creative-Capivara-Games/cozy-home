@@ -1,10 +1,12 @@
 # Retomada · Cozy Home
 
-## Retomar agora · checkpoint da Mel
+## Retomar agora · validação Web local concluída
 
-> Continue em `feat/mel-home` e `test/mel-home` no mesmo workspace. Leia o [handoff](docs/gameplay/diorama-handoff.md#checkpoint-web). Confira primeiro o final de `/workspace/scratch/verify/mobile.log`. A base separada passou nas 1.477 verificações e na exportação. Os testes protegidos já estão commitados em `83b4c3e` e há uma cópia temporária deles na pasta do jogo enquanto o Playwright roda. Não duplique o patch. Conclua a validação móvel e confira o [caderno de revisão](experiments/mel-ui/Mel-Revisao-UI.html) antes de propor mudanças. Sem push, merge ou publicação.
+> Continue em `feat/mel-home`. A Sala Mel com save v6 passou na validação local. Leia o [handoff](docs/gameplay/diorama-handoff.md#checkpoint-web) e use o [caderno de revisão](experiments/mel-ui/Mel-Revisao-UI.html) para a avaliação em celular físico. Exporte as notas antes de fechar a página. As decisões de interface continuam em aberto.
 
-Passaram 1.507 verificações Godot, quatro testes do pacote e 38 cenários desktop. O resultado móvel ainda está pendente. A revisão de interface está em `2a1697b`. As propostas aguardam avaliação.
+O jogo `a4eab79` foi validado com os testes de `test/mel-home` em `83b4c3e`. Passaram 1.507 verificações Godot, quatro testes do pacote, 38 cenários no desktop e 50 no Chromium com toque emulado. Os 12 cenários exclusivos de tela móvel passaram na emulação. Conferimos os nove arquivos do ZIP contra o manifesto e validamos a navegação e a exportação do caderno em três larguras.
+
+A cópia temporária dos testes foi retirada. Para repetir a validação completa, combine as duas versões em uma pasta descartável conforme o handoff. A revisão dos testes protegidos e a CI remota seguem pendentes. Sem push, merge ou publicação.
 
 ## Vila do Ipê v0.3 · Mel como única sala
 
