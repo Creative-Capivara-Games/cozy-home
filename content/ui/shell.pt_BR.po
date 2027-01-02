@@ -592,23 +592,14 @@ msgstr "A cor anterior foi mantida. Tente de novo."
 msgid "PAINT_PREVIEW_ONLY"
 msgstr "Só prévia"
 
-msgid "MEL_OPEN"
-msgstr "Testar sala Mel"
-
 msgid "MEL_TITLE"
 msgstr "Sala Mel"
-
-msgid "MEL_TEMPORARY"
-msgstr "Teste sem salvar"
 
 msgid "MEL_PLANT"
 msgstr "Planta"
 
 msgid "MEL_RADIO"
 msgstr "Rádio"
-
-msgid "MEL_POSTER"
-msgstr "Quadro"
 
 msgid "MEL_CLOCK"
 msgstr "Relógio"
@@ -624,9 +615,6 @@ msgstr "Tapete"
 
 msgid "MEL_RUG_HELP"
 msgstr "Arraste ou toque no chão"
-
-msgid "MEL_FIGURE"
-msgstr "Miniatura"
 
 msgid "MEL_STORE"
 msgstr "Guardar"
@@ -708,3 +696,6 @@ msgstr "Toque na peça para editar"
 
 msgid "MEL_PLACE_HINT"
 msgstr "Toque na sala para colocar a peça"
+
+msgid "MEL_SAVE_FAILED"
+msgstr "Não foi possível salvar. Tente de novo."

@@ -1,9 +1,15 @@
-## Disposable metric layout for the Mel playtest. No connection to GameSession.
+## Metric diorama model. The session owns writes and reward eligibility.
 extends RefCounted
 
 const Art = preload("res://scenes/mel/mel_art.gd")
 const ORDER := ["cabinet", "plant", "framed_show_poster", "radio", "sofa", "floor_lamp",
 		"rug", "fixed_shelf", "books", "vintage_figure", "clock"]
+const STARTERS := ["cabinet", "plant", "radio", "sofa", "floor_lamp", "rug", "fixed_shelf", "books", "clock"]
+const WALL_TONES := ["peach", "sage", "lagoon", "sky", "lilac"]
+const WOOD_TONES := {
+	"maple": Color("#ffe1ad"), "honey": Color("#efb361"), "cherry": Color("#c87759"),
+	"walnut": Color("#9d6956"), "ash": Color("#cac3b9"),
+}
 const EXTENT := Vector2(3.6, 3.2)
 const FLOOR := {"sofa": Vector2(.81, 1.79), "cabinet": Vector2(1.32, .60),
 	"plant": Vector2(.40, .40), "floor_lamp": Vector2(.45, .45), "rug": Vector2(1.56, 2.29)}
@@ -13,6 +19,7 @@ const ROTATABLE := ["sofa", "cabinet", "rug"]
 const BACK := 3.2
 const WINDOW := Rect2(.75, .98, 1.76, 1.31)
 
+var owned: Array[String] = []
 var placed: Dictionary = {}
 var finishes: Dictionary = {}
 var _turns: Dictionary = {}
@@ -20,7 +27,8 @@ var history: Array[Dictionary] = []
 
 
 func _init() -> void:
-	for id: String in ORDER.slice(4):
+	owned.assign(STARTERS)
+	for id: String in ["sofa", "floor_lamp", "rug", "fixed_shelf", "books", "clock"]:
 		placed[id] = {"at": Art.PARTS[id].home, "on": Art.PARTS[id].surface}
 
 
@@ -44,7 +52,7 @@ static func wall_at(point: Vector2, left: bool) -> Vector2:
 func stored() -> Array[String]:
 	var result: Array[String] = []
 	for id: String in ORDER:
-		if not placed.has(id):
+		if id in owned and not placed.has(id):
 			result.append(id)
 	return result
 
@@ -289,3 +297,94 @@ func target(id: String, point: Vector2, reach: float) -> Dictionary:
 	if project(pose.at).distance_to(point) > reach or not _fits(id, pose):
 		return {}
 	return pose
+
+
+# Integer millimetres keep rendered pivots stable through JSON round trips.
+# Store a rotation once per rotatable piece, including pieces in storage.
+func encode() -> Dictionary:
+	var positions := {}
+	for id: String in placed:
+		var pose: Dictionary = placed[id]
+		var mm: Vector3 = (pose.at * 1000.0).round()
+		positions[id] = {"on": pose.on, "mm": [int(mm.x), int(mm.y), int(mm.z)]}
+	return {"positions": positions, "turns": _turns.duplicate(), "finishes": finishes.duplicate()}
+
+
+func restore(data: Dictionary, inventory: Array) -> bool:
+	if data.size() != 3 or not data.get("positions") is Dictionary \
+			or not data.get("turns") is Dictionary or not data.get("finishes") is Dictionary:
+		return false
+	owned.assign(inventory)
+	placed.clear()
+	history.clear()
+	_turns.clear()
+	for id: Variant in data.turns:
+		var q: Variant = data.turns[id]
+		if not id in ROTATABLE or not id in owned or not (q is int or q is float) \
+				or not is_finite(q) or q < 0 or q > 3 or floor(q) != q:
+			return false
+		_turns[id] = int(q)
+	for key: Variant in data.finishes:
+		var color: Variant = data.finishes[key]
+		if not (key is String or key is StringName) or not (color is String or color is StringName):
+			return false
+		if key in ["left", "back"]:
+			if not color in WALL_TONES:
+				return false
+		elif key == "floor":
+			if not WOOD_TONES.has(color):
+				return false
+		elif not key in owned or not Art.PARTS[key].has("finish") or not color in PaintPalette.IDS:
+			return false
+	finishes = data.finishes.duplicate()
+	for id: Variant in data.positions:
+		var record: Variant = data.positions[id]
+		if not id in owned or not id in ORDER or not record is Dictionary or record.size() != 2 \
+				or not record.get("on") is String or not record.get("mm") is Array or record.mm.size() != 3:
+			return false
+		for value: Variant in record.mm:
+			if not (value is int or value is float) or not is_finite(value) or abs(value) > 4000 or floor(value) != value:
+				return false
+		var at := Vector3(record.mm[0], record.mm[1], record.mm[2]) / 1000.0
+		var on: String = record.on
+		if on == "floor":
+			if not id in FLOOR or at.z != 0:
+				return false
+		elif on in SUPPORTS:
+			if not id in TOP_ITEMS or not data.positions.has(on):
+				return false
+		elif on == "left":
+			if id != "clock" or not is_equal_approx(at.x, .021):
+				return false
+		elif on == "back":
+			if not id in ["fixed_shelf", "framed_show_poster"] or not is_equal_approx(at.y, BACK):
+				return false
+		else:
+			return false
+		placed[id] = {"at": at, "on": on, "turn": _turns.get(on if on in SUPPORTS else id, 0)}
+	for id: String in placed:
+		if not _within_surface(id) or not _fits(id, placed[id]):
+			return false
+	return true
+
+
+func _within_surface(id: String) -> bool:
+	var pose: Dictionary = placed[id]
+	var area := footprint(id, pose)
+	var bounds: Rect2
+	match pose.on:
+		"floor":
+			bounds = Rect2(Vector2.ZERO, EXTENT)
+		"left", "back":
+			if id == "fixed_shelf" and (pose.at.z < 1.25 or pose.at.z > 1.851):
+				return false
+			var width := BACK if pose.on == "left" else EXTENT.x
+			bounds = Rect2(.08, .2, width - .16, 2.42)
+		_:
+			var owner: Dictionary = placed[pose.on]
+			var part: Dictionary = Art.PARTS[view(pose.on, owner.turn)]
+			var top: Vector3 = owner.at + part.top
+			if absf(pose.at.z - top.z) > .001:
+				return false
+			bounds = Rect2(Vector2(top.x, top.y) - part.extent * .5, part.extent)
+	return bounds.grow(.001).encloses(area)

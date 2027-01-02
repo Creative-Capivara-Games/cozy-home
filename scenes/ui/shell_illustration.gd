@@ -16,7 +16,7 @@ func _ready() -> void:
 func _draw() -> void:
 	match illustration:
 		Illustration.BACKDROP:
-			draw_rect(Rect2(Vector2.ZERO, size), Color("#DDEBF5"))
+			draw_rect(Rect2(Vector2.ZERO, size), Color("#faeacb"))
 		Illustration.HOUSE:
 			_center_art(Vector2(48, 48))
 			_draw_house()

@@ -1,5 +1,5 @@
 (() => {
-  const database = 'cozy-home-saves';
+  const database = 'cozy-home-mel';
   const storeName = 'slots';
 
   function openDatabase() {

@@ -5,7 +5,7 @@ signal exit_requested(visit_id: StringName)
 signal decorate_requested(item_id: StringName)
 
 const Motion := preload("res://scenes/ui/ui_motion.gd")
-const LIVING_ROOM := preload("res://assets/art/v02/living_room.svg")
+const MelArt = preload("res://scenes/mel/mel_art.gd")
 const NATALINA_ROOM := preload("res://assets/art/v02/nataliana_room.svg")
 const CONTINUE_ICON := preload("res://assets/ui/icons/arrow-right.svg")
 const HOME_ICON := preload("res://assets/ui/icons/house.svg")
@@ -123,7 +123,7 @@ func present_episode(episode: EpisodeDefinition, catalog: ContentCatalog,
 
 func _present_visit() -> void:
 	_earned_item_id = &""
-	var scene: Texture2D = LIVING_ROOM
+	var scene: Texture2D = MelArt.PARTS.room.texture
 	if _activity != null and _activity.activity_id == &"nataliana_lake_creature":
 		# Show the upper backdrop without exposing the minigame's hidden targets.
 		var crop := AtlasTexture.new()
@@ -358,7 +358,7 @@ func _show_message(message: StringName, action_label: StringName = &"", action: 
 
 func _show_keepsake() -> void:
 	_reward_heading.show()
-	_keepsake.texture = _reward.texture
+	_keepsake.texture = MelArt.PARTS[_reward.item_id].texture if MelArt.PARTS.has(_reward.item_id) else _reward.texture
 	_keepsake_frame.visible = _keepsake.texture != null
 	_layout_result()
 	if not Motion.is_reduced() and _keepsake_frame.visible:

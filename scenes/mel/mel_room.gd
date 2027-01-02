@@ -1,6 +1,7 @@
+class_name MelRoom
 extends Control
 
-signal exit_requested
+signal session_lost
 
 const Art = preload("res://scenes/mel/mel_art.gd")
 const Layout = preload("res://scenes/mel/mel_layout.gd")
@@ -12,11 +13,8 @@ const REGIONS := {
 	"plant": "PAINT_REGION_PLANT",
 }
 const PAGE_SIZE := 4
-const WALL_TONES := ["peach", "sage", "lagoon", "sky", "lilac"]
-const WOOD_TONES := {
-	"maple": Color("#ffe1ad"), "honey": Color("#efb361"), "cherry": Color("#c87759"),
-	"walnut": Color("#9d6956"), "ash": Color("#cac3b9"),
-}
+const WALL_TONES = Layout.WALL_TONES
+const WOOD_TONES = Layout.WOOD_TONES
 const TONE_LABELS := {
 	"cream": "PAINT_CREAM", "coral": "PAINT_CORAL",
 	"original": "PAINT_RESTORE", "peach": "PAINT_PEACH", "sage": "PAINT_SAGE",
@@ -24,7 +22,6 @@ const TONE_LABELS := {
 	"maple": "MEL_MAPLE", "honey": "PAINT_HONEY", "cherry": "MEL_CHERRY",
 	"walnut": "MEL_WALNUT", "ash": "MEL_ASH",
 }
-const BACK = preload("res://assets/ui/icons/arrow-left.svg")
 const NEXT = preload("res://assets/ui/icons/arrow-right.svg")
 const UNDO = preload("res://assets/ui/icons/rotate-ccw.svg")
 const ARCHIVE = preload("res://assets/ui/icons/archive.svg")
@@ -36,11 +33,18 @@ const CREAM := Color("#fff9ea")
 const HONEY := Color("#ffbf54")
 const LABELS := {
 	"cabinet":"ITEM_CABINET", "plant":"MEL_PLANT", "radio":"MEL_RADIO",
-	"framed_show_poster":"MEL_POSTER", "clock":"MEL_CLOCK", "sofa":"ITEM_SOFA",
+	"framed_show_poster":"ITEM_FRAMED_SHOW_POSTER", "clock":"MEL_CLOCK", "sofa":"ITEM_SOFA",
 	"books":"MEL_BOOKS", "floor_lamp":"MEL_LAMP", "rug":"MEL_RUG",
-	"fixed_shelf":"ITEM_FIXED_SHELF", "vintage_figure":"MEL_FIGURE",
+	"fixed_shelf":"ITEM_FIXED_SHELF", "vintage_figure":"ITEM_VINTAGE_FIGURE",
 }
 
+@onready var _village: Button = %ToNeighborhood
+@onready var _settings: Button = %SettingsButton
+
+var _session: GameSession
+var _saving := false
+var _overview := false
+var _notice := ""
 var board := Layout.new()
 var selected := ""
 var page := 0
@@ -63,6 +67,63 @@ var _surface := "left"
 var _draft: Dictionary = {}
 var _web_canvas: JavaScriptObject
 var _web_cancel: JavaScriptObject
+
+
+func present(session: GameSession) -> bool:
+	_session = session
+	_reset_editor()
+	var snapshot := _session.snapshot()
+	return snapshot.has("mel") and board.restore(snapshot.mel, snapshot.owned_item_ids)
+
+
+func _reset_editor() -> void:
+	_painting = false
+	_draft.clear()
+	_in_room = false
+	page = 0
+	selected = ""
+	_notice = ""
+	_set_overview(false)
+
+
+func reveal_reward(item_id: StringName) -> void:
+	if item_id in board.owned:
+		_show_item(item_id)
+		selected = item_id
+		queue_redraw()
+
+
+func is_saving() -> bool:
+	return _saving
+
+
+func cancel_interaction() -> void:
+	cancel()
+
+
+func _set_overview(active: bool) -> void:
+	_overview = active
+	_resize()
+
+
+func _save(previous_history: Array[Dictionary]) -> void:
+	_saving = true
+	_village.disabled = true
+	_settings.disabled = true
+	var result := await _session.save_mel(board.encode())
+	_saving = false
+	_village.disabled = false
+	_settings.disabled = false
+	if result != OK:
+		var snapshot := _session.snapshot()
+		_reset_editor()
+		if not snapshot.has("mel") or not board.restore(snapshot.mel, snapshot.owned_item_ids):
+			session_lost.emit()
+			return
+		if result != ERR_BUSY:
+			board.history = previous_history
+		_notice = "SHELL_SAVE_CHANGED" if result == ERR_BUSY else "MEL_SAVE_FAILED"
+	queue_redraw()
 
 
 func _ready() -> void:
@@ -91,7 +152,7 @@ func _exit_tree() -> void:
 
 func _resize() -> void:
 	cancel()
-	_stage = Rect2(0, 66, size.x, maxf(1, size.y - 286))
+	_stage = Rect2(0, 66, size.x, maxf(1, size.y - (130 if _overview else 286)))
 	pan = Vector2.ZERO
 	zoom = 1.0
 	queue_redraw()
@@ -223,7 +284,12 @@ func _draw() -> void:
 		for sign in [-1,1]:
 			draw_line(_point - Vector2(5,5*sign), _point + Vector2(5,5*sign), Color.WHITE, 2, true)
 	_draw_header()
-	if _painting:
+	if _overview:
+		var y := _stage.end.y
+		_button("minus", Rect2(6,y,52,52), MINUS, zoom > 1)
+		_label_button("edit", Rect2(66,y,size.x-132,52), tr("HOME_DECORATE"), TEAL, CREAM)
+		_button("plus", Rect2(size.x-58,y,52,52), PLUS, zoom < 2.25)
+	elif _painting:
 		_draw_paint()
 	else:
 		_draw_tray()
@@ -232,13 +298,18 @@ func _draw() -> void:
 func _draw_header() -> void:
 	draw_rect(Rect2(0,0,size.x,66), CREAM)
 	draw_rect(Rect2(0,64,size.x,2), Color("#e9cfaa"))
-	_button("back", Rect2(6,7,52,52), BACK)
-	var title := "MEL_TITLE"
-	if _painting:
-		title = "MEL_COLORS" if selected.is_empty() else "PAINT_OPEN"
-	_text(Rect2(60,4,size.x-120,34), tr(title), 23, INK, true)
-	_text(Rect2(60,35,size.x-120,22), tr("MEL_TEMPORARY"), 13, Color("#80604e"))
-	_button("undo", Rect2(size.x-58,7,52,52), UNDO, not _painting and not board.history.is_empty())
+	var middle := Rect2(98,7,size.x-220,52)
+	if _painting or _overview:
+		var title := "MEL_TITLE" if _overview else ("MEL_COLORS" if selected.is_empty() else "PAINT_OPEN")
+		_text(middle, tr(title), 18, INK, true)
+	else:
+		_label_button("overview", middle, tr("DECOR_ROOM_VIEW"), TEAL, CREAM)
+	_button("undo", Rect2(size.x-118,7,52,52), UNDO,
+			not _painting and not _overview and not board.history.is_empty())
+	if not _notice.is_empty():
+		var area := Rect2(10,70,size.x-20,38)
+		_panel(area, CREAM, 15, Color("#983b32"))
+		_text(area.grow(-3), tr(_notice), 14, Color("#983b32"), true)
 
 
 func _hint() -> String:
@@ -251,7 +322,7 @@ func _hint() -> String:
 	if selected.is_empty():
 		if zoom > 1.0:
 			return tr("MEL_PAN")
-		if (_in_room and not board.placed.is_empty()) or board.placed.size() == Layout.ORDER.size():
+		if (_in_room and not board.placed.is_empty()) or board.placed.size() == board.owned.size():
 			return tr("MEL_EDIT_HINT")
 		return tr("MEL_HINT")
 	if selected == "clock":
@@ -416,7 +487,7 @@ func _draw_tray() -> void:
 	var tab_width := (size.x-16)/3
 	var dark := Color("#185654")
 	_label_button("stored", Rect2(8,y+4,tab_width,52),
-			tr("MEL_STORED_COUNT") % (Layout.ORDER.size()-count),
+			tr("MEL_STORED_COUNT") % (board.owned.size()-count),
 			dark if _in_room else HONEY, CREAM if _in_room else INK)
 	_label_button("placed", Rect2(8+tab_width,y+4,tab_width,52), tr("MEL_PLACED_COUNT") % count,
 			HONEY if _in_room else dark, INK if _in_room else CREAM)
@@ -471,8 +542,15 @@ func _pick(p: Vector2, cycle := false) -> String:
 
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree():
+	if not is_visible_in_tree() or _session == null or _saving:
 		return
+	# Let native buttons receive motion and release even when the pointer leaves them.
+	if _finger == -1:
+		if event is InputEventMouseMotion or event is InputEventScreenDrag:
+			return
+		if event is InputEventScreenTouch or event is InputEventMouseButton:
+			if not event.pressed or _village.get_rect().has_point(event.position) or _settings.get_rect().has_point(event.position):
+				return
 	if event is InputEventScreenTouch:
 		_pointer(event.index, event.position, event.pressed, false, event.canceled)
 	elif event is InputEventScreenDrag:
@@ -488,8 +566,8 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_cancel"):
 		if _painting:
 			_act("cancel")
-		elif selected.is_empty() and _finger == -1:
-			_act("back")
+		elif _overview:
+			_set_overview(false)
 		else:
 			_finish("")
 		get_viewport().set_input_as_handled()
@@ -500,6 +578,18 @@ func _input(event: InputEvent) -> void:
 
 
 func _pointer(index: int, p: Vector2, down: bool, motion: bool, canceled: bool) -> void:
+	if down or canceled or index != _finger:
+		_track(index, p, down, motion, canceled)
+		return
+	# A release may commit a placement, finish, turn, return or undo.
+	var before := board.encode()
+	var history: Array[Dictionary] = board.history.duplicate()
+	_track(index, p, down, motion, canceled)
+	if before != board.encode():
+		_save(history)
+
+
+func _track(index: int, p: Vector2, down: bool, motion: bool, canceled: bool) -> void:
 	if canceled:
 		cancel()
 		return
@@ -508,6 +598,8 @@ func _pointer(index: int, p: Vector2, down: bool, motion: bool, canceled: bool) 
 			cancel()
 			return
 		_finger = index
+		_notice = ""
+		queue_redraw()
 		_start = p
 		_point = p
 		_message = ""
@@ -517,7 +609,7 @@ func _pointer(index: int, p: Vector2, down: bool, motion: bool, canceled: bool) 
 				_pressed = key
 				return
 		if _stage.has_point(p):
-			if _painting:
+			if _painting or _overview:
 				_pressed = "pan"
 				return
 			var hit := _pick(p)
@@ -602,7 +694,7 @@ func _act(action: String) -> void:
 				_draft.erase(_surface)
 			else:
 				_draft[_surface] = tone
-		elif action in ["apply", "cancel", "back"]:
+		elif action in ["apply", "cancel"]:
 			if action == "apply":
 				board.paint(_draft)
 			_painting = false
@@ -626,11 +718,9 @@ func _act(action: String) -> void:
 			queue_redraw()
 		"close":
 			_finish("")
-		"back":
-			var leave := selected.is_empty()
+		"overview", "edit":
 			_finish("")
-			if leave:
-				exit_requested.emit()
+			_set_overview(action == "overview")
 		"undo":
 			var previous := board.placed
 			board.undo()

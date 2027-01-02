@@ -65,7 +65,7 @@ func _start_new_game(confirmed_token: String) -> Error:
 		return ERR_BUSY
 	# Keep the slots that were inspected for confirmation. The commit compares
 	# them again inside the storage transaction before changing either slot.
-	var state := SaveState.initial(_catalog)
+	var state := SaveState.initial_mel() if _repository.mel_profile else SaveState.initial(_catalog)
 	if _repository.loaded_state != null:
 		state.revision = _repository.loaded_state.revision + 1
 		# A reset retains the schema of the prior backup (rollback protection).
@@ -172,11 +172,29 @@ func complete_activity(activity_id: StringName, replay: bool = false) -> Error:
 	return await _commit_mutation(next)
 
 
+func save_mel(layout: Dictionary) -> Error:
+	if _busy:
+		return ERR_BUSY
+	if _state == null or not _repository.mel_profile:
+		return ERR_UNCONFIGURED
+	if _state.mel == layout:
+		return OK
+	var data := _state.encode()
+	data.mel = layout
+	data.revision += 1
+	var next := SaveState.decode(data, _catalog)
+	if next == null:
+		return ERR_INVALID_DATA
+	return await _commit_mutation(next)
+
+
 func set_color(target: StringName, color_id: StringName) -> Error:
 	if _busy:
 		return ERR_BUSY
 	if _state == null:
 		return ERR_UNCONFIGURED
+	if _repository.mel_profile:
+		return ERR_INVALID_PARAMETER
 	# Only the editor may use an empty ID to clear an authored finish.
 	# The decoder still requires a known swatch for every saved override.
 	if color_id.is_empty():
@@ -216,6 +234,8 @@ func place_grid(item_id: StringName, surface_id: StringName, cell: Vector2i) -> 
 		return ERR_BUSY
 	if _state == null:
 		return ERR_UNCONFIGURED
+	if _repository.mel_profile:
+		return ERR_INVALID_PARAMETER
 	var data := _state.encode()
 	if not data.owned_item_ids.has(item_id):
 		var fixture := _catalog.room.movable_fixture(item_id)
@@ -234,7 +254,7 @@ func place_grid(item_id: StringName, surface_id: StringName, cell: Vector2i) -> 
 		return entry.item_id != item_id)
 	grid[item_id] = destination
 	data.grid = grid
-	data.schema_version = SaveState.SCHEMA_VERSION
+	data.schema_version = SaveState.GRID_VERSION
 	# Decode validates the complete layout again, independent of the UI.
 	return await _commit_furniture(data, furniture)
 
@@ -244,7 +264,7 @@ func place_item(item_id: StringName, surface_id: StringName, coordinates: Vector
 		return ERR_BUSY
 	if _state == null:
 		return ERR_UNCONFIGURED
-	if _state.version >= SaveState.SCHEMA_VERSION:
+	if _state.version >= SaveState.GRID_VERSION:
 		return ERR_INVALID_PARAMETER
 	if _catalog.room.movable_fixture(item_id) != null:
 		return await _move_fixture(item_id, surface_id, coordinates)
@@ -255,7 +275,7 @@ func place_item(item_id: StringName, surface_id: StringName, coordinates: Vector
 
 
 func can_place_decoration(id: StringName, surface_id: StringName, coords: Vector2) -> bool:
-	return _state != null and _state.version < SaveState.SCHEMA_VERSION and _with_decoration(id, surface_id, coords) != null
+	return _state != null and _state.version < SaveState.GRID_VERSION and _with_decoration(id, surface_id, coords) != null
 
 
 func _with_decoration(item_id: StringName, surface_id: StringName, coordinates: Vector2) -> SaveState:
@@ -332,7 +352,7 @@ func undo_furniture() -> Error:
 	var data := _undo_to.encode()
 	data.revision = _state.revision + 1
 	data.schema_version = _state.version
-	if _state.version == SaveState.SCHEMA_VERSION:
+	if _state.version == SaveState.GRID_VERSION:
 		data.grid = _undo_to.grid.duplicate(true)
 	data.furniture = _undo_to.furniture.duplicate(true)
 	var next := SaveState.decode(data, _catalog)
@@ -346,6 +366,8 @@ func return_item(item_id: StringName, include_contents := false) -> Error:
 		return ERR_BUSY
 	if _state == null:
 		return ERR_UNCONFIGURED
+	if _repository.mel_profile:
+		return ERR_INVALID_PARAMETER
 	var fixture := _catalog.room.movable_fixture(item_id)
 	if fixture != null:
 		if (not _state.owned_item_ids.has(item_id)
@@ -379,7 +401,7 @@ func return_item(item_id: StringName, include_contents := false) -> Error:
 		placements.remove_at(index)
 	elif not data.get("grid", {}).erase(item_id):
 		return ERR_DOES_NOT_EXIST
-	if _state.version == SaveState.SCHEMA_VERSION:
+	if _state.version == SaveState.GRID_VERSION:
 		return await _commit_furniture(data, data.furniture)
 	data["revision"] += 1
 	var next := SaveState.decode(data, _catalog)
