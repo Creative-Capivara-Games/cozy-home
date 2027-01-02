@@ -2,7 +2,7 @@
 
 ## Retomar agora · checkpoint da Mel
 
-> Continue em `feat/mel-home` e `test/mel-home` no mesmo workspace. Leia o [handoff](docs/gameplay/diorama-handoff.md#checkpoint-web). Confira primeiro o final de `/workspace/scratch/verify/mobile.log` e a execução da base. Os testes protegidos já estão commitados em `83b4c3e` e há uma cópia temporária deles na pasta do jogo enquanto o Playwright roda. Não duplique o patch. Conclua a validação móvel e confira o [caderno de revisão](experiments/mel-ui/Mel-Revisao-UI.html) antes de propor mudanças. Sem push, merge ou publicação.
+> Continue em `feat/mel-home` e `test/mel-home` no mesmo workspace. Leia o [handoff](docs/gameplay/diorama-handoff.md#checkpoint-web). Confira primeiro o final de `/workspace/scratch/verify/mobile.log`. A base separada passou nas 1.477 verificações e na exportação. Os testes protegidos já estão commitados em `83b4c3e` e há uma cópia temporária deles na pasta do jogo enquanto o Playwright roda. Não duplique o patch. Conclua a validação móvel e confira o [caderno de revisão](experiments/mel-ui/Mel-Revisao-UI.html) antes de propor mudanças. Sem push, merge ou publicação.
 
 Passaram 1.507 verificações Godot, quatro testes do pacote e 38 cenários desktop. O resultado móvel ainda está pendente. A revisão de interface está em `2a1697b`. As propostas aguardam avaliação.
 
