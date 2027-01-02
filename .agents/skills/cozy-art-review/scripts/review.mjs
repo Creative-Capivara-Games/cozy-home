@@ -101,7 +101,7 @@ console.log(manifest.assets.length, 'SVGs checked,', cast.length, 'portraits,',
   manifest.assets.filter(a => a.status !== 'approved').length, 'without approval. See build/scale.svg and build/cast.svg.');
 
 // Reassemble the same registered planes with isolated material changes.
-// Keep the trim, rug, window and light fixed in every column.
+// Keep the trim, boards, window and light fixed in every column.
 const variants = [
   [finishes.ceiling, '#ffedcb', finishes.floor, '#ed806d'],
   ['#fff5db', '#ffedcb', '#f5cf99', '#ffedcb'],
