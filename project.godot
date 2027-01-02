@@ -7,6 +7,12 @@ run/low_processor_mode=true
 run/main_scene="res://scenes/shell/game_shell.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
+[audio]
+
+; Let the continuous Web stream ride out long single-threaded render frames.
+; Short cues use the independent Web sample backend.
+driver/output_latency.web=150
+
 [autoload]
 
 AudioManager="*res://scripts/audio/game_audio.gd"
