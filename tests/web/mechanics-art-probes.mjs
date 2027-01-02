@@ -1,5 +1,5 @@
 import { gridFrame, hasSurfaceGrid } from './room-geometry-fixture.mjs';
-import { gameArea, homeDock, hasLocalPaint, portrait } from './portrait-fixture.mjs';
+import { melHome, gameArea, homeDock, hasLocalPaint, portrait } from './portrait-fixture.mjs';
 import { portraitSprites, portraitTextures } from './portrait-art.mjs';
 import { existsSync } from 'node:fs';
 import { expect } from '@playwright/test';
@@ -32,7 +32,24 @@ export function checkPackedMechanicsArt(pack) {
   expect(cursor).toBeLessThanOrEqual(pack.length);
   for (const path of paths) {
     expect(existsSync(new URL('../../' + path, import.meta.url)), path).toBe(hasMechanicsArt);
-    expect(files.has(path + '.import'), 'Packed texture: ' + path).toBe(hasMechanicsArt);
+    const frontalPaper = melHome && path === 'assets/art/v02/paper.svg';
+    expect(files.has(path + '.import'), 'Packed texture: ' + path).toBe(hasMechanicsArt && !frontalPaper);
+  }
+  if (melHome) {
+    const textures = ['room', 'room_back', 'room_left', 'room_floor', 'fixed_shelf', 'floor_lamp',
+      'clock', 'books', 'radio', 'vintage_figure', 'framed_show_poster', 'plant', 'cabinet', 'sofa', 'rug'];
+    for (const id of ['sofa', 'cabinet', 'rug']) {
+      for (const turn of ['turn', 'q2', id === 'sofa' ? 'q1' : 'q3']) textures.push(id + '_' + turn);
+    }
+    for (const id of textures) {
+      const file = 'assets/art/mel/' + id;
+      expect(files.has(file + '.png.import'), file).toBe(true);
+      if (/^(sofa|cabinet|plant|floor_lamp|fixed_shelf)/.test(id)) {
+        expect(files.has(file + '_finish.png.import'), file + ' finish').toBe(true);
+      }
+    }
+    expect(files.has('scenes/mel/mel_room.tscn.remap')).toBe(true);
+    expect(files.has('scenes/home/home.tscn.remap')).toBe(false);
   }
   for (const item of ['plant', 'fixed_shelf', 'cabinet', 'floor_lamp']) {
     const mask = 'assets/art/v02/' + item + '_mask.svg';

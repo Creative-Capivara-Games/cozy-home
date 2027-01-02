@@ -51,6 +51,8 @@ func _run() -> void:
 		await _check_shell()
 		if has_saves:
 			await _check_continue()
+			if current_scene._session.has_method("save_mel"):
+				load("res://tests/mel_home.gd").new().run(current_scene._session, _expect)
 			await preload("res://tests/ch01a_viewport.gd").new().run(self, _expect)
 			var domain := preload("res://tests/ch02_domain.gd").new()
 			await domain.run(_expect)
@@ -142,11 +144,14 @@ func _has_isolated_profile() -> bool:
 	var test_profile := OS.get_environment("COZY_HOME_TEST_PROFILE")
 	return not test_profile.is_empty() and OS.get_user_data_dir().begins_with(test_profile + "/") \
 			and not FileAccess.file_exists("user://player_save.json") \
-			and not FileAccess.file_exists("user://player_save.backup.json")
+			and not FileAccess.file_exists("user://player_save.backup.json") \
+			and not FileAccess.file_exists("user://mel/player_save.json") \
+			and not FileAccess.file_exists("user://mel/player_save.backup.json")
 
 
 func _check_continue() -> void:
-	_expect(FileAccess.file_exists("user://player_save.json"), "New Game writes the default save")
+	var directory := "user://mel" if current_scene._session.has_method("save_mel") else "user://"
+	_expect(FileAccess.file_exists(directory.path_join(SaveRepository.CURRENT)), "New Game writes the default save")
 	if not await _open_scene(SHELL_SCENE):
 		_expect(false, "The shell reopens with the save on disk")
 		return
