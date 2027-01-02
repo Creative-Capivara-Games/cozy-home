@@ -2,6 +2,18 @@
 
 Local runtime `a4eab79` · First pass on the playable diorama, including the route back from the village. The offline workbook `Mel-Revisao-UI.html` presents the same build at 320 × 568 and 390 × 844 in Chromium touch emulation. The questions below need observation on a physical phone. No final UI choice has been made.
 
+## Touch review
+
+Start with the [six-task phone session](../../experiments/mel-ui/Teste-Celular.html) and an initial Mel room in a test profile. Show the illustrated workbook only after recording the first actions. The form records device details, first touch, help and expectations locally in memory. Export the Markdown or copy the summary before closing. All six tasks, backward navigation and both download actions passed Chromium checks at 320 × 568, 390 × 844 and 1280 × 800.
+
+Two exploratory touch runs used the verified Web build over loopback, one per phone size. The observations below are reproducible input checks. Actual player intent and ease of use still need a physical phone.
+
+- **Sofa selection.** Starting on the sofa at the same relative point, send a touch start, a horizontal touch move to the right and a release. Check the controls and the current IndexedDB revision, then close the selection or undo the move before repeating. At 320 × 568, 4 CSS pixels selected the sofa, while 6 and 8 moved it. At 390 × 844, 4 and 6 selected it, while 8 moved it. A move wrote (600, 1700) mm from (524, 1632) mm. The drag threshold in `MelRoom._track` uses six logical units. Observe whether an intended tap moves the sofa and whether intentional small drags remain easy before changing the threshold.
+- **Shelf and books.** From the initial room, choose **Na sala → Prateleira → Guardar**. Both the shelf and books leave the room. Stored count increases from three to five. The shelf is the fourth card and the books appear on the second page. Undo restores the pair in the same visit. Repeating storage and reloading preserves both in storage and clears undo history. Ask the player to predict the effect first. Consider a contextual notice naming the supported pieces if the result surprises them.
+- **Rug.** Selecting the third card in **Na sala** exposes the rug through translucent furniture. Storing it leaves five pieces in place. Undo restores the full layout. The page arrow cycled back to the first page. Storing all six and undoing also restored the original layout.
+
+The workspace also contains a convenience file, `Mel-Jogar.html`, with the same packed game and WebAssembly as the tested export. Its loader reads embedded compressed files, bundles the audio worklets and skips the PWA update check on local file URLs. Separate Chromium file-mode runs at both sizes covered sofa customization, undo, the above interactions, reload and Continue. Local HTML execution and storage vary by phone browser. Use the original verified artifact for hosting and release checks. The illustrated touch findings are in `Mel-Revisao-Toque.html` in the same workspace.
+
 ## Workbook verification
 
 Chromium loaded all 20 views across six topics at 320 × 568, 390 × 844 and 1280 × 800. Each image decoded without horizontal page overflow. Navigation preserved the note, and the Markdown download included the selected response, the note and all six headings. Export before closing the page. These checks cover the [workbook](../../experiments/mel-ui/Mel-Revisao-UI.html) itself. Observations from a phone are still needed.

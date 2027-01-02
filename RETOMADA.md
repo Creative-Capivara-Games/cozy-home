@@ -1,6 +1,12 @@
 # Retomada · Cozy Home
 
-## Retomar agora · validação Web local concluída
+## Retomar agora · revisão da Mel em celular
+
+> Continue em `feat/mel-home`. A revisão foi iniciada. Use o [roteiro de seis tarefas](experiments/mel-ui/Teste-Celular.html) em uma partida de teste antes de mostrar as sugestões do caderno. Registre o aparelho, o primeiro toque e qualquer ajuda. Baixe as notas antes de fechar. A avaliação em celular físico e as decisões de interface continuam pendentes.
+
+A [revisão de toque](docs/gameplay/mel-ui-review.md#touch-review) mostrou que um deslocamento horizontal de 6 px no sofá pode selecionar ou mover conforme a largura da tela. Guardar a prateleira também guarda os livros e os envia para a segunda página na partida inicial. O tapete ficou junto dos demais cartões e pôde ser guardado e restaurado sozinho. Verifique esses comportamentos com o jogador antes de alterar os controles.
+
+## Validação Web local concluída
 
 > Continue em `feat/mel-home`. A Sala Mel com save v6 passou na validação local. Leia o [handoff](docs/gameplay/diorama-handoff.md#checkpoint-web) e use o [caderno de revisão](experiments/mel-ui/Mel-Revisao-UI.html) para a avaliação em celular físico. Exporte as notas antes de fechar a página. As decisões de interface continuam em aberto.
 
