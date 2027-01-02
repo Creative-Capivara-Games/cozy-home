@@ -2,17 +2,37 @@
 
 ## Start here
 
-Resume the local review branch `docs/mel-ui-review` based on `feat/mel-decor`. The owner approved the Phase 3C mechanics at `5463614` on [PR #99](https://github.com/Creative-Capivara-Games/cozy-home/pull/99). UI and personalization remain open for review. [Web CI](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/53211080717) and [Firebase Hosting](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/53212545856) passed for that commit. The authorization covered one three-day preview. Do not merge, renew or publish another build without approval.
+Resume the local branch `feat/mel-personalization` based on `docs/mel-ui-review` and `feat/mel-decor`. The owner approved the Phase 3C mechanics at `5463614` on [PR #99](https://github.com/Creative-Capivara-Games/cozy-home/pull/99). The owner then chose A + C for the local playtest. The following remote checks cover Phase 3C only. [Web CI](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/53211080717) and [Firebase Hosting](https://github.com/Creative-Capivara-Games/cozy-home/actions/runs/53212545856) passed for that commit. The authorization covered one three-day preview. Do not merge, renew or publish another build without approval.
 
 ## Phase 3D
 
-**Full UI and personalization review · ready for owner review.** Keep this checkpoint between the mechanics playtest and integration into the main game. Open the [annotated walkthrough](../../experiments/mel-ui/Revisao-Sala-Mel.pdf) and the [offline prototype guide](../../experiments/mel-ui/README.md). No production controls changed.
+The owner chose **A** (select a piece and use **Personalizar**) and **C** (two inventory tabs) from the [annotated walkthrough](../../experiments/mel-ui/Revisao-Sala-Mel.pdf) and [offline prototype](../../experiments/mel-ui/README.md). The implementation stays within **Testar sala Mel**. The main room, saves and progression are unchanged. Reloading resets the playtest.
 
-- Pages 1–3 compare the missing per-item customization path with the previous room. Try a dedicated **Personalizar** action (A) and immediate swatches (B). Keep wall and floor colors distinct from upholstery.
-- Pages 4–5 compare the separate rug shortcut with two alternatives. Try stored and placed tabs (C) and a single list with stable positions (D). Preserve access to a rug covered by furniture.
-- Pages 6–14 cover navigation, settings, activities, rewards, feedback, viewport differences and the review script. Recheck the overlapping save notice and invalid-drop marker on a physical phone.
+### Phone review
 
-Next, collect the owner's feedback on the two choices independently. Record any revised alternatives and physical-device results before implementing changes. No default in the prototype represents an approved design.
+1. Tap the sofa or select its card under **Na sala**. Choose **Personalizar** and preview **Lilás**. Check that the cushions retain their original colors. Cancel to return to the selected piece. Apply to commit the color in one step. Check **Original**, undo, four quarter turns, storage, retrieval and the thumbnail.
+2. Try all five finishes. The eight shared swatches affect sofa upholstery, cabinet paint (including its sides and back), lampshade, shelf wood or plant pot. Check the cabinet top, knobs and plant leaves. Move the plant onto the cabinet and rotate it. With nothing selected, **Cores da sala** still edits the walls and floor independently.
+3. Open **Na sala**, choose the rug card and move it under the sofa. Select it again from the same tab. Check rotation, storage, undo and both counts. Browse the next page with the arrow. **Voltar** returns to the tray. Tap a stored piece and its destination or drag the piece directly. Try **Guardar tudo** and undo it.
+4. Continue pages 6–14 before integration. Check navigation, settings, activities, rewards, feedback and viewport differences. Revisit the overlapping save notice and invalid-drop marker on a physical phone. The final UI, art and phone review remain open.
+
+### Local evidence and recovery
+
+Runtime commit `6c54b6faf60c87c05280e1fe090d3d0143de9b31` passed 1,477 checks and Web export with `./tools/build.sh all`. The local hosting artifact used run 1, attempt 1. `node tools/hosting/artifact.mjs prepare` and `verify` passed, with verification repeated after the browser tests. `npm run test:web` passed four artifact checks and 87 scenarios in 11.2 minutes (36 desktop, 51 mobile, 15 desktop skips). No Phase 3D remote CI or Hosting run.
+
+- Content checksum `441f256b70ee1d848f562c5a430936d914b13d4e0008426172fb30055ef4ffd5`
+- Hosting manifest SHA-256 `ccc078bf5484d9bd5dbc205b2c66302fc0159055fc95c9530c854656aa8c09c0`
+- Local archive `Cozy-Home-Mel-3D.zip` SHA-256 `68f32f4870233c9b7441edf09591024ce7ccd17a760bc3165f71e6af6ed39e24`
+
+The [art recipe](../../art/diorama/README.md#phase-3d--item-finishes) and project art review ran locally. The original composition retained the Phase 3C difference of 7.10/255. All 75 runtime PNGs matched their dimensions and hashes. Focused Godot probes covered 4,608 rug placements, all 14 overlay sizes, carried finishes in four orientations, grouped storage and undo. Separate Chromium checks exercised the five paint regions, draft cancellation, applying and restoring colors, tray pagination, covered rug access, transfers and undo with touch emulation at 320 × 568 and 390 × 844 and mouse at 1280 × 720. Both touch runs checked interruption. These one-off checks are outside the protected regression suite.
+
+The incremental bundle includes the review documents and implementation. Start from a clean checkout containing `5463614353b19ac70aeafc2c3aced028452f2fff` from `feat/mel-decor` (PR #99), with no existing local branch of the same name.
+
+```sh
+git bundle verify /path/to/Mel-3D-AC.bundle
+git fetch /path/to/Mel-3D-AC.bundle refs/heads/feat/mel-personalization:refs/heads/feat/mel-personalization
+git switch feat/mel-personalization
+git log -4 --oneline
+```
 
 ## Phase 3C
 

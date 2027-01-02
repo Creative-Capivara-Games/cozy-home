@@ -2,9 +2,9 @@
 
 ## Vila do Ipê v0.3 · Fase 3D · revisão da interface e da personalização
 
-> A mecânica da Fase 3C foi aprovada no [PR #99](https://github.com/Creative-Capivara-Games/cozy-home/pull/99). A revisão está preparada na branch local `docs/mel-ui-review`. Leia o [handoff](docs/gameplay/diorama-handoff.md#phase-3d) e `AGENTS.md`. Abra o [guia anotado](experiments/mel-ui/Revisao-Sala-Mel.pdf) e o [protótipo da Sala Mel](experiments/mel-ui/README.md).
+> A combinação A + C do [guia de revisão](experiments/mel-ui/Revisao-Sala-Mel.pdf) foi aprovada para a Sala Mel e implementada na branch local `feat/mel-personalization`. Leia o [handoff](docs/gameplay/diorama-handoff.md#phase-3d) e `AGENTS.md`. Abra **Testar sala Mel**. Toque no sofá e escolha **Personalizar**. Para selecionar o tapete sob os móveis, abra **Na sala**. As peças guardadas ficam em **Guardados**.
 
-> As páginas 3 e 5 comparam a personalização do sofá por toque ou clique e o acesso ao tapete pela bandeja. As opções A/B e C/D são independentes. Aguarde a avaliação antes de definir os controles, integrar a sala ou modificar o jogo. Não faça merge nem renove ou publique outro preview sem autorização.
+> A próxima etapa é avaliar os controles no celular e continuar a revisão geral da interface antes da integração. O teste não grava alterações. A aprovação da mecânica no [PR #99](https://github.com/Creative-Capivara-Games/cozy-home/pull/99) e a publicação da Fase 3C valem para aquela versão. Não faça merge nem renove ou publique outro preview sem autorização.
 
 ## Histórico dos testes da Sala Mel
 
