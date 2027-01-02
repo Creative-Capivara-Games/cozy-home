@@ -1,5 +1,11 @@
 # Retomada · Cozy Home
 
+## Retomar agora · checkpoint da Mel
+
+> Continue em `feat/mel-home` e `test/mel-home` no mesmo workspace. Leia o [handoff](docs/gameplay/diorama-handoff.md#checkpoint-web). Confira primeiro o final de `/workspace/scratch/verify/mobile.log` e a execução da base. Os testes protegidos já estão commitados em `83b4c3e` e há uma cópia temporária deles na pasta do jogo enquanto o Playwright roda. Não duplique o patch. Conclua a validação móvel e confira o [caderno de revisão](experiments/mel-ui/Mel-Revisao-UI.html) antes de propor mudanças. Sem push, merge ou publicação.
+
+Passaram 1.507 verificações Godot, quatro testes do pacote e 38 cenários desktop. O resultado móvel ainda está pendente. A revisão de interface está em `2a1697b`. As propostas aguardam avaliação.
+
 ## Vila do Ipê v0.3 · Mel como única sala
 
 > Retome a branch local `feat/mel-home`. O responsável aprovou substituir a sala frontal pela Mel e dispensou a migração dos dados anteriores à troca. Mantenha o progresso das novas partidas. Leia `AGENTS.md` e o [handoff](docs/gameplay/diorama-handoff.md#mel-cutover).
@@ -12,7 +18,7 @@
 
 O commit `a4eab79` liga a sala à Vila e às histórias. Entre por **Novo jogo** ou **Continuar**. As partidas começam com nove peças, seis delas na sala. O cartaz e a estatueta são recompensas. O perfil novo usa `cozy-home-mel` na Web e `user://mel` no computador. Não há importação nem exclusão das partidas antigas.
 
-Os testes protegidos estão na branch local `test/mel-home`, separada do jogo. Consulte os resultados e o procedimento de validação conjunta no [handoff](docs/gameplay/diorama-handoff.md#mel-cutover). Ainda falta adaptar os cenários Web de câmera, controles e tamanhos de tela que pressupõem a sala frontal. Mantenha a cobertura antes de pedir a revisão dos testes e rodar a CI completa.
+Os testes protegidos estão na branch local `test/mel-home`, separada do jogo. Consulte os resultados e o procedimento de validação conjunta no [handoff](docs/gameplay/diorama-handoff.md#mel-cutover). Os cenários Web de câmera, controles e tamanhos de tela foram adaptados em `83b4c3e`. Mantenha a cobertura antes de pedir a revisão dos testes e rodar a CI completa.
 
 ### Revisão dedicada da interface
 

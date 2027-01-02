@@ -1,5 +1,15 @@
 # Vila do Ipê 0.3 · Diorama handoff
 
+## Checkpoint Web
+
+Resume local `feat/mel-home` at the latest handoff after `2a1697b0cb75ca65593d6d7e6e4ebdb1a4912b8b`. [Issue #41](https://github.com/Creative-Capivara-Games/cozy-home/issues/41) and [PR #100](https://github.com/Creative-Capivara-Games/cozy-home/pull/100) provide context. The public preview authorization was consumed. No new push, merge, CI run or deployment. The only playable home is Mel, with a new profile and no frontal migration.
+
+**First action** — inspect `/workspace/scratch/verify/mobile.log`, `old-godot.log` and any running jobs. Shell sessions 54767 (combined) and 42311 (independent baseline) may be unavailable after the environment changes. The local run used `bash ../scratch/verify/gate.sh all` on the verified runtime package `a4eab79` below. Godot passed 1,507 assertions and four artifact tests passed. Desktop passed all 38 applicable cases in 4.8 minutes. Twelve mobile-only cases are registered separately. Mobile started with the same verified manifest and at least eight of 50 passed before the checkpoint. Check the final summary. The independent `./tools/build.sh all` on the protected branch was started separately. Neither job should be assumed to have finished.
+
+Protected changes are committed on `test/mel-home` at `83b4c3e817479558b6834fe21f96983b447f274b` in `/workspace/mel-tests`. See `tests/web/README.md`, `mel-decoration.spec.mjs`, `mel-camera.mjs`, the viewport matrix and shared activity tests there. The active runtime checkout also contains that exact test overlay for the live run. Do not commit it to the game branch. After Playwright exits compare `diff -qr --exclude='*.uid' tests ../mel-tests/tests`. If identical, run `git apply -R --check ../scratch/verify/branch.patch` then `git apply -R ../scratch/verify/branch.patch` to remove only this overlay. Keep later edits safe. On a fresh checkout follow the combined procedure below once. The current recovery files are `Mel-Checkpoint.bundle` and `Mel-Testes-Web.bundle`, both relative to PR #100.
+
+Only this workspace contains the running logs, helper scripts, generated ZIP and raw screenshots. If interrupted, run the mobile project on the matching overlay using `bash ../scratch/verify/gate.sh mobile` or the standard Playwright command with the verified environment. Check the [review notes](mel-ui-review.md) and [offline workbook](../../experiments/mel-ui/Mel-Revisao-UI.html). The workbook is WIP. Its input, navigation and Markdown download still need validation with `node ../scratch/verify/ui-check.mjs` and the same browser path. Physical-phone acceptance and design choices are pending. The next sections preserve the earlier evidence.
+
 ## Start here
 
 Resume the local integration branch `feat/mel-home`. The owner approved the Phase 3D controls in the [PR #100 preview](https://github.com/Creative-Capivara-Games/cozy-home/pull/100) at `78656a70b55accdde95bd41d895e5fd073e8e9d8`. Keep that PR open and unchanged. The single three-day publication was used. Do not merge, renew or publish another build without separate authorization.
@@ -21,8 +31,8 @@ New games own nine pieces. Six start placed and the cabinet, plant and radio sta
 Protected test candidate `00a672bef24d164b0782af4d786236a29dd01198` is on `test/mel-home`. Both incremental bundles require the PR #100 commit above. Load them from an existing clone with the prerequisite and without local branches of the same names.
 
 ```sh
-git fetch ../Mel-Integrada.bundle refs/heads/feat/mel-home:refs/heads/feat/mel-home
-git fetch ../Mel-Integrada-Testes.bundle refs/heads/test/mel-home:refs/heads/test/mel-home
+git fetch ../Mel-Checkpoint.bundle refs/heads/feat/mel-home:refs/heads/feat/mel-home
+git fetch ../Mel-Testes-Web.bundle refs/heads/test/mel-home:refs/heads/test/mel-home
 git worktree add --detach ../mel-check a4eab79
 cd ../mel-check
 git diff --binary 78656a7 test/mel-home -- tests | git apply --check
@@ -44,7 +54,7 @@ The test overlay is for disposable local validation only. Keep test changes in t
 
 ### Before release
 
-Adapt the remaining frontal Web fixtures in `gameplay-mechanics`, `room-camera` and `viewport` to the Mel geometry, HUD, gestures and schema. Preserve rendered checks and historical coverage. Complete the full desktop and mobile suites, protected review and CI before requesting a new preview. Run a dedicated UI review on the actual integrated room, including the selection and customization steps, rug card, pagination, undo and the return from activities. Physical-phone review and final visual decisions are pending.
+The checkpoint above supersedes this earlier plan. Adapt the remaining frontal Web fixtures in `gameplay-mechanics`, `room-camera` and `viewport` to the Mel geometry, HUD, gestures and schema. Preserve rendered checks and historical coverage. Complete the full desktop and mobile suites, protected review and CI before requesting a new preview. Run a dedicated UI review on the actual integrated room, including the selection and customization steps, rug card, pagination, undo and the return from activities. Physical-phone review and final visual decisions are pending.
 
 ## Phase 3D
 
