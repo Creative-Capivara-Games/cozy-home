@@ -6,12 +6,19 @@ const Art = preload("res://scenes/mel/mel_art.gd")
 const Layout = preload("res://scenes/mel/mel_layout.gd")
 const CHECK = preload("res://assets/ui/icons/check.svg")
 const SURFACES := {"left": "MEL_WALL_LEFT", "back": "MEL_WALL_RIGHT", "floor": "MEL_FLOOR_TAB"}
+const REGIONS := {
+	"sofa": "PAINT_REGION_SOFA", "cabinet": "MEL_CABINET_BODY",
+	"floor_lamp": "PAINT_REGION_FLOOR_LAMP", "fixed_shelf": "PAINT_REGION_FIXED_SHELF",
+	"plant": "PAINT_REGION_PLANT",
+}
+const PAGE_SIZE := 4
 const WALL_TONES := ["peach", "sage", "lagoon", "sky", "lilac"]
 const WOOD_TONES := {
 	"maple": Color("#ffe1ad"), "honey": Color("#efb361"), "cherry": Color("#c87759"),
 	"walnut": Color("#9d6956"), "ash": Color("#cac3b9"),
 }
 const TONE_LABELS := {
+	"cream": "PAINT_CREAM", "coral": "PAINT_CORAL",
 	"original": "PAINT_RESTORE", "peach": "PAINT_PEACH", "sage": "PAINT_SAGE",
 	"lagoon": "PAINT_LAGOON", "sky": "PAINT_SKY", "lilac": "PAINT_LILAC",
 	"maple": "MEL_MAPLE", "honey": "PAINT_HONEY", "cherry": "MEL_CHERRY",
@@ -37,6 +44,7 @@ const LABELS := {
 var board := Layout.new()
 var selected := ""
 var page := 0
+var _in_room := false
 var zoom := 1.0
 var pan := Vector2.ZERO
 var _targets: Dictionary = {}
@@ -173,7 +181,14 @@ func _draw_piece(id: String, pivot: Vector2, factor: float, tint: Color, highlig
 	if highlight:
 		for offset in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
 			draw_texture_rect(tex, Rect2(area.position + offset * 2.5, area.size), false, Color(4,3,1,.85))
-	draw_texture_rect(tex, area, false, tint)
+	_draw_texture(part, area, tint)
+
+
+func _draw_texture(part: Dictionary, area: Rect2, tint := Color.WHITE) -> void:
+	draw_texture_rect(part.texture, area, false, tint)
+	var finishes := _draft if _painting else board.finishes
+	if part.has("finish") and finishes.has(part.target):
+		draw_texture_rect(part.finish, area, false, tint * _tone(finishes[part.target]))
 
 
 func _draw() -> void:
@@ -187,8 +202,9 @@ func _draw() -> void:
 	var area := Rect2(_stage.get_center() + pan - Vector2.ONE * side * .5, Vector2.ONE * side)
 	draw_texture_rect(Art.PARTS.room.texture, area, false)
 	var finishes := _draft if _painting else board.finishes
-	for surface: String in finishes:
-		draw_texture_rect(Art.FINISHES[surface], area, false, _tone(finishes[surface]))
+	for surface: String in SURFACES:
+		if finishes.has(surface):
+			draw_texture_rect(Art.FINISHES[surface], area, false, _tone(finishes[surface]))
 	var scene := board.placed
 	if _dragging and _pressed.begins_with("item/") and not _candidate.is_empty():
 		scene = board.preview(selected, _candidate)
@@ -217,7 +233,10 @@ func _draw_header() -> void:
 	draw_rect(Rect2(0,0,size.x,66), CREAM)
 	draw_rect(Rect2(0,64,size.x,2), Color("#e9cfaa"))
 	_button("back", Rect2(6,7,52,52), BACK)
-	_text(Rect2(60,4,size.x-120,34), tr("MEL_COLORS" if _painting else "MEL_TITLE"), 23, INK, true)
+	var title := "MEL_TITLE"
+	if _painting:
+		title = "MEL_COLORS" if selected.is_empty() else "PAINT_OPEN"
+	_text(Rect2(60,4,size.x-120,34), tr(title), 23, INK, true)
 	_text(Rect2(60,35,size.x-120,22), tr("MEL_TEMPORARY"), 13, Color("#80604e"))
 	_button("undo", Rect2(size.x-58,7,52,52), UNDO, not _painting and not board.history.is_empty())
 
@@ -230,7 +249,11 @@ func _hint() -> String:
 	if not _message.is_empty():
 		return tr(_message)
 	if selected.is_empty():
-		return tr("MEL_HINT") if zoom == 1.0 else tr("MEL_PAN")
+		if zoom > 1.0:
+			return tr("MEL_PAN")
+		if (_in_room and not board.placed.is_empty()) or board.placed.size() == Layout.ORDER.size():
+			return tr("MEL_EDIT_HINT")
+		return tr("MEL_HINT")
 	if selected == "clock":
 		return tr("MEL_LEFT")
 	if selected in ["fixed_shelf", "framed_show_poster"]:
@@ -244,39 +267,17 @@ func _hint() -> String:
 	return tr("MEL_FLOOR")
 
 
-func _draw_rug_control(y: float) -> void:
-	var active := selected == "rug"
-	var rect := Rect2(9, y + 2, 126, 50)
-	_targets["item/rug"] = rect
-	_panel(rect.grow(-4), HONEY if active else CREAM, 14)
-	var tex: Texture2D = Art.PARTS[board.inventory_view("rug")].texture
-	var dims := tex.get_size() * (38.0 / tex.get_width())
-	draw_texture_rect(tex, Rect2(Vector2(rect.position.x + 29, rect.get_center().y) - dims * .5, dims), false)
-	_text(Rect2(rect.position.x + 49, y + 2, 54, 50), tr("MEL_RUG"), 14, INK, true)
-	if active:
-		var centre := rect.position + Vector2(110, 25)
-		for sign in [-1,1]:
-			var offset := Vector2(4, 4 * sign)
-			draw_line(centre - offset, centre + offset, INK, 2, true)
-
-
 func _draw_action(rect: Rect2) -> void:
-	if _dragging or (not selected.is_empty() and selected not in Layout.ROTATABLE):
-		_text(rect, _hint(), 14, INK, true)
+	if _dragging or not selected.is_empty():
+		_text(rect, _hint(), 14, INK if _message.is_empty() else Color("#983b32"), true)
 		return
-	var painting := selected.is_empty()
-	_targets["paint" if painting else "rotate"] = rect
+	_targets["paint"] = rect
 	_panel(rect.grow(-1), CREAM, 18, Color("#e5c395"))
-	var middle := rect.get_center()
-	if painting:
-		for i in 3:
-			draw_circle(middle + Vector2(-71 + 9*i, -9), 6, _tone(WALL_TONES[i]), true, -1, true)
-	else:
-		draw_texture_rect(UNDO, Rect2(middle - Vector2(56,19), Vector2(20,20)), false, TEAL)
+	for i in 3:
+		draw_circle(rect.get_center() + Vector2(-71 + 9*i, -9), 6, _tone(WALL_TONES[i]), true, -1, true)
 	_text(Rect2(rect.position + Vector2(26,4), Vector2(rect.size.x-26,23)),
-			tr("MEL_COLORS" if painting else "MEL_ROTATE"), 16, TEAL, true)
-	_text(Rect2(rect.position + Vector2(6,25), Vector2(rect.size.x-12,22)), _hint(), 13,
-			INK if _message.is_empty() else Color("#983b32"))
+			tr("MEL_COLORS"), 16, TEAL, true)
+	_text(Rect2(rect.position + Vector2(6,25), Vector2(rect.size.x-12,22)), _hint(), 13, INK)
 
 
 func _tone(id: String) -> Color:
@@ -300,6 +301,9 @@ func _draw_paint() -> void:
 	_text(Rect2(112,y,size.x-224,52), tr(TONE_LABELS[chosen]), 17, INK, true)
 	y += 58
 	_panel(Rect2(0,y,size.x,200), TEAL, 24)
+	if not selected.is_empty():
+		_draw_item_palette(y, chosen)
+		return
 	var tab_width := (size.x-16)/3
 	var index := 0
 	for surface: String in SURFACES:
@@ -326,6 +330,77 @@ func _draw_paint() -> void:
 			draw_texture_rect(CHECK, Rect2(centre+Vector2(5,7),Vector2(16,16)), false)
 
 
+func _label_button(action: String, rect: Rect2, label: String, fill: Color, ink: Color) -> void:
+	_targets[action] = rect
+	_panel(rect.grow(-3), fill, 13)
+	_text(rect.grow(-6), label, 14, ink, true)
+
+
+func _draw_item_palette(y: float, chosen: String) -> void:
+	var label := tr("PAINT_SELECTION") % [tr(LABELS[selected]), tr(REGIONS[selected])]
+	_text(Rect2(12,y,size.x-130,52), label, 16, CREAM, true)
+	_label_button("tone/original", Rect2(size.x-114,y+1,106,50), tr("PAINT_RESTORE"),
+			HONEY if chosen == "original" else CREAM, INK)
+	var width := (size.x-16)/4.0
+	for i in PaintPalette.IDS.size():
+		var id := String(PaintPalette.IDS[i])
+		var rect := Rect2(8+(i%4)*width, y+52+floori(i/4.0)*51, width, 51)
+		_targets["tone/"+id] = rect
+		_panel(rect.grow(-4), _tone(id), 15, CREAM if id == chosen else Color.TRANSPARENT)
+		if id == chosen:
+			draw_circle(rect.get_center(), 12, INK, true, -1, true)
+			draw_texture_rect(CHECK, Rect2(rect.get_center()-Vector2(10,10),Vector2(20,20)), false)
+
+
+func _thumbnail(id: String, area: Rect2) -> void:
+	var key := board.inventory_view(id)
+	if board.placed.has(id):
+		key = Layout.view(id, board.placed[id].get("turn", 0))
+	var part: Dictionary = Art.PARTS[key]
+	var tex: Texture2D = part.texture
+	var dim := tex.get_size()
+	dim *= minf(area.size.x/dim.x, area.size.y/dim.y)
+	_draw_texture(part, Rect2(area.get_center()-dim*.5,dim))
+
+
+func _draw_selection(y: float) -> void:
+	var placed := board.placed.has(selected)
+	_thumbnail(selected, Rect2(15,y+9,68,62))
+	_text(Rect2(86,y+11,size.x-190,55), tr(LABELS[selected]), 19, CREAM, true)
+	_label_button("close", Rect2(size.x-101,y+13,92,54), tr("HOME_BACK"), Color("#185654"), CREAM)
+	var actions := {}
+	if placed:
+		actions["store"] = "MEL_STORE"
+	if selected in Layout.ROTATABLE:
+		actions["rotate"] = "MEL_ROTATE"
+	if placed and selected in REGIONS:
+		actions["customize"] = "PAINT_OPEN"
+	if actions.is_empty():
+		_text(Rect2(12,y+82,size.x-24,54), tr("MEL_PLACE_HINT"), 14, CREAM)
+		return
+	var width := (size.x-16)/actions.size()
+	var i := 0
+	for action: String in actions:
+		var rect := Rect2(8+i*width,y+81,width,64)
+		_label_button(action, rect, tr(actions[action]), HONEY if action == "customize" else CREAM, INK)
+		i += 1
+
+
+func _items() -> Array[String]:
+	if not _in_room:
+		return board.stored()
+	var items: Array[String] = []
+	for id: String in Layout.ORDER:
+		if board.placed.has(id):
+			items.append(id)
+	return items
+
+
+func _show_item(id: String) -> void:
+	_in_room = board.placed.has(id)
+	page = maxi(0, floori(_items().find(id) / float(PAGE_SIZE)))
+
+
 func _draw_tray() -> void:
 	var y := _stage.end.y
 	draw_rect(Rect2(0,y,size.x,220), Color("#faeacb"))
@@ -334,41 +409,40 @@ func _draw_tray() -> void:
 	_draw_action(Rect2(60,y,size.x-120,52))
 	y += 58
 	_panel(Rect2(0,y,size.x,200), TEAL, 24)
-	var items := board.stored()
-	page = clampi(page, 0, maxi(0, ceili(items.size() / 4.0) - 1))
-	var chosen := board.placed.has(selected)
-	var action := "DECOR_STORE_ALL" if not chosen else "MEL_STORE"
-	if not selected.is_empty() and not chosen:
-		action = "SHELL_CANCEL"
-	if board.placed.has("rug") and selected in ["", "rug"]:
-		_draw_rug_control(y)
-	else:
-		var header := tr("SHELL_INVENTORY") if selected.is_empty() else tr(LABELS[selected])
-		_text(Rect2(12,y+2,119,50), header, 17, CREAM, true)
-	if not board.placed.is_empty() or not selected.is_empty():
-		var rect := Rect2(size.x-133,y+2,124,50)
-		_targets["store"] = rect
-		_panel(rect.grow(-4), Color("#185654"), 14)
-		draw_texture_rect(ARCHIVE, Rect2(rect.position + Vector2(10,15),Vector2(20,20)), false)
-		_text(Rect2(rect.position + Vector2(32,0),Vector2(83,50)),tr(action),13,CREAM)
-	if items.size() > 4:
-		_button("page", Rect2(size.x*.5-24,y+2,50,50), NEXT, true, Color("#144c4d"))
-		for i in ceili(items.size()/4.0):
-			draw_circle(Vector2(size.x*.5-14 + i*13,y+52), 3, HONEY if page == i else Color("#77afaa"))
+	if not selected.is_empty():
+		_draw_selection(y)
+		return
+	var count := board.placed.size()
+	var tab_width := (size.x-16)/3
+	var dark := Color("#185654")
+	_label_button("stored", Rect2(8,y+4,tab_width,52),
+			tr("MEL_STORED_COUNT") % (Layout.ORDER.size()-count),
+			dark if _in_room else HONEY, CREAM if _in_room else INK)
+	_label_button("placed", Rect2(8+tab_width,y+4,tab_width,52), tr("MEL_PLACED_COUNT") % count,
+			HONEY if _in_room else dark, INK if _in_room else CREAM)
+	if count > 0:
+		var store := Rect2(8+2*tab_width,y+4,tab_width,52)
+		_targets["store"] = store
+		draw_texture_rect(ARCHIVE, Rect2(store.position+Vector2(5,17),Vector2(18,18)), false)
+		_text(Rect2(store.position+Vector2(25,0),Vector2(tab_width-25,52)),tr("DECOR_STORE_ALL"),13,CREAM)
+	var items := _items()
 	if items.is_empty():
-		_text(Rect2(20,y+58,size.x-40,88), tr("MEL_COMPLETE"), 16, CREAM)
-	var width := (size.x-40)/4
-	for i in mini(4, items.size()-page*4):
-		var id := items[page*4+i]
-		var rect := Rect2(8 + i*(width+8),y+60,width,88)
+		_text(Rect2(12,y+58,size.x-24,88), tr("MEL_EMPTY_ROOM" if _in_room else "MEL_COMPLETE"), 15, CREAM)
+		return
+	var pages := ceili(items.size()/float(PAGE_SIZE))
+	page = clampi(page, 0, pages-1)
+	var width := (size.x-40-(52 if pages > 1 else 0))/PAGE_SIZE
+	if pages > 1:
+		_button("page", Rect2(size.x-57,y+69,52,54), NEXT, true, dark)
+		for i in pages:
+			draw_circle(Vector2(size.x-31+(i-(pages-1)*.5)*12,y+135), 3, HONEY if page == i else CREAM)
+	for i in mini(PAGE_SIZE, items.size()-page*PAGE_SIZE):
+		var id := items[page*PAGE_SIZE+i]
+		var rect := Rect2(8+i*(width+8),y+60,width,88)
 		_targets["item/"+id] = rect
-		_panel(Rect2(rect.position + Vector2(0,3),rect.size), Color("#124443"), 13)
-		_panel(rect, Color("#ffedc2") if id == selected else CREAM, 13,
-				HONEY if id == selected else Color.TRANSPARENT)
-		var tex: Texture2D = Art.PARTS[board.inventory_view(id)].texture
-		var dims := tex.get_size()
-		dims *= minf((width-8)/dims.x, 56/dims.y)
-		draw_texture_rect(tex, Rect2(rect.position + Vector2(width*.5,32)-dims*.5,dims),false)
+		_panel(Rect2(rect.position+Vector2(0,3),rect.size), Color("#124443"), 13)
+		_panel(rect, CREAM, 13)
+		_thumbnail(id, Rect2(rect.position+Vector2(4,4), Vector2(width-8,56)))
 		_text(Rect2(rect.position+Vector2(3,59),Vector2(width-6,25)),tr(LABELS[id]),13,INK)
 
 
@@ -533,13 +607,16 @@ func _act(action: String) -> void:
 				board.paint(_draft)
 			_painting = false
 			_draft.clear()
-		_finish("")
+			if action == "apply":
+				selected = ""
+		_finish(selected)
 		return
 	match action:
-		"paint":
+		"paint", "customize":
+			_surface = selected if action == "customize" else "left"
 			_draft = board.finishes.duplicate()
 			_painting = true
-			_finish("")
+			_finish(selected)
 		"rotate":
 			if board.rotate_item(selected):
 				GameAudio.play_cue("place")
@@ -547,29 +624,35 @@ func _act(action: String) -> void:
 				_message = "MEL_ROTATE_BLOCKED"
 				GameAudio.play_cue("invalid")
 			queue_redraw()
-		"back":
+		"close":
 			_finish("")
-			exit_requested.emit()
-			return
+		"back":
+			var leave := selected.is_empty()
+			_finish("")
+			if leave:
+				exit_requested.emit()
 		"undo":
-			var rug_was_placed := board.placed.has("rug")
+			var previous := board.placed
 			board.undo()
-			if rug_was_placed and not board.placed.has("rug"):
-				_show_stored_rug()
+			for id: String in Layout.ORDER:
+				if previous.has(id) != board.placed.has(id):
+					_show_item(id)
+					break
 			_finish("")
 		"store":
-			if selected.is_empty() or board.placed.has(selected):
-				board.store(selected)
+			board.store(selected)
+			if selected.is_empty():
+				_in_room = false
 				page = 0
-				if selected == "rug":
-					_show_stored_rug()
+			else:
+				_show_item(selected)
+			_finish("")
+		"stored", "placed":
+			_in_room = action == "placed"
+			page = 0
 			_finish("")
 		"page":
-			page = (page + 1) % ceili(board.stored().size() / 4.0)
+			page = (page + 1) % ceili(_items().size() / float(PAGE_SIZE))
 			_finish("")
 		"plus": _zoom(zoom+.25, _stage.get_center())
 		"minus": _zoom(zoom-.25, _stage.get_center())
-
-
-func _show_stored_rug() -> void:
-	page = floori(board.stored().find("rug") / 4.0)

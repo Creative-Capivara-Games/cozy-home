@@ -6,7 +6,7 @@
   "recipe": "art/diorama/README.md, then node art/diorama/scripts/runtime.mjs",
   "reference": "art/diorama/manifest.json",
   "finish": "mel",
-  "status": "Phase 3C draft. Owner art, device, publication and commercial reviews pending.",
+  "status": "Phase 3D draft. Owner art, device, publication and commercial reviews pending.",
   "files": [
     {
       "file": "room.png",
@@ -31,6 +31,12 @@
       "width": 249,
       "height": 181,
       "sha256": "cff572688064a9e1a6ab47dbf133969aeaf7c600f5dc24275821d285c74fe946"
+    },
+    {
+      "file": "fixed_shelf_finish.png",
+      "width": 249,
+      "height": 181,
+      "sha256": "adc7eac6bd1797951f422fb4b49079075f64e507dfb5e44d5f5b38f4a80dadf2"
     },
     {
       "file": "books.png",
@@ -69,6 +75,12 @@
       "sha256": "d3f4f896df3a5e3fd72c6b0c41c122d68998f559230c663b161e2c6dcedc7249"
     },
     {
+      "file": "cabinet_finish.png",
+      "width": 297,
+      "height": 337,
+      "sha256": "de5c2f70c4171451999c6277e34708e6af67368bb49e4fd79099586e8e54d339"
+    },
+    {
       "file": "cabinet_contact.png",
       "width": 340,
       "height": 340,
@@ -93,6 +105,12 @@
       "sha256": "d1c54b825aaca93914d9dc00caf46d0b94536df902d0122aaf69adaf35c78391"
     },
     {
+      "file": "plant_finish.png",
+      "width": 161,
+      "height": 207,
+      "sha256": "241b6a890f9fd290745fb8d1f211004691e972766ebacdc6904bede5899ff11a"
+    },
+    {
       "file": "plant_contact.png",
       "width": 100,
       "height": 100,
@@ -103,6 +121,12 @@
       "width": 408,
       "height": 388,
       "sha256": "1181b57683d72960b1fbcea9c1e68bb276ac9975d826e51c5077183dc71f1f42"
+    },
+    {
+      "file": "sofa_finish.png",
+      "width": 408,
+      "height": 388,
+      "sha256": "d4f97519932480def2e91b2b24cf8a54e3fd2c62467ef8581767d69fdeda6485"
     },
     {
       "file": "sofa_contact.png",
@@ -117,6 +141,12 @@
       "sha256": "11c6fbf0e7768cfc98613383401c5ff0857601fa18e7d447a8612862c1ab85d3"
     },
     {
+      "file": "floor_lamp_finish.png",
+      "width": 146,
+      "height": 335,
+      "sha256": "505caf7dc83752d1af3b6ef7b794f368c09a382e5896a43d750ab83357e9f054"
+    },
+    {
       "file": "floor_lamp_contact.png",
       "width": 154,
       "height": 154,
@@ -127,6 +157,12 @@
       "width": 408,
       "height": 343,
       "sha256": "271246a8b38077d14785ddb2ecf0af28ff8d4008323230faab70a1240468256a"
+    },
+    {
+      "file": "sofa_q1_finish.png",
+      "width": 408,
+      "height": 343,
+      "sha256": "368fade890bfb8dbd287dab1ac4399342a7ceeec0ecf8a5705938e2cc385fa2b"
     },
     {
       "file": "sofa_q1_contact.png",
@@ -141,6 +177,12 @@
       "sha256": "8b5698f6a98b8214356726b258a6f1ef921692f83860ce95b0802215d60953f9"
     },
     {
+      "file": "sofa_q2_finish.png",
+      "width": 409,
+      "height": 343,
+      "sha256": "2ec44a7695f78be1e9d50fbdf9ab7d61efb386a532585e181ef50b57f08a4533"
+    },
+    {
       "file": "sofa_q2_contact.png",
       "width": 462,
       "height": 462,
@@ -151,6 +193,12 @@
       "width": 409,
       "height": 388,
       "sha256": "6a616d4bc9059d65dc6dda52687fdb17d9af35575a8cdeaa33eed2766b5b1581"
+    },
+    {
+      "file": "sofa_turn_finish.png",
+      "width": 409,
+      "height": 388,
+      "sha256": "a20bf570bf5221f2ebdeceab6cae00421b6883cf5cc310df174f8d19d0a4633f"
     },
     {
       "file": "sofa_turn_contact.png",
@@ -165,6 +213,12 @@
       "sha256": "ac243be5026dbb39f9af3d416047c6e55bbd7c00a0d215205caca2cd6eba7b51"
     },
     {
+      "file": "cabinet_turn_finish.png",
+      "width": 297,
+      "height": 337,
+      "sha256": "286f213b1c6eee04ad4763f23845f2cef40f8129e08e66e9863fd35ce2b28cec"
+    },
+    {
       "file": "cabinet_turn_contact.png",
       "width": 340,
       "height": 340,
@@ -177,6 +231,12 @@
       "sha256": "6c3d60e508c4829d816212e3e1055a15f0c504bd1397fac9a943d8cc3fa7b5c6"
     },
     {
+      "file": "cabinet_q2_finish.png",
+      "width": 297,
+      "height": 337,
+      "sha256": "bc2cadbe016ddb1de8ba748eb88fd7edb827a845be2156670f2167c6559de435"
+    },
+    {
       "file": "cabinet_q2_contact.png",
       "width": 340,
       "height": 340,
@@ -187,6 +247,12 @@
       "width": 297,
       "height": 337,
       "sha256": "43ecb6015d85615a9fedc2e8c6de2834705b7892507e1516e287bad3e83416c8"
+    },
+    {
+      "file": "cabinet_q3_finish.png",
+      "width": 297,
+      "height": 337,
+      "sha256": "6a27113590850d9c428fe0a94c7684a2fb105c36e6adc8ee6077c6d610e60731"
     },
     {
       "file": "cabinet_q3_contact.png",
@@ -291,6 +357,12 @@
       "sha256": "64b228f45279b890474301fb6f23c15cdafcfa07a6a0c52095ee3f66ba227241"
     },
     {
+      "file": "plant_q1_finish.png",
+      "width": 145,
+      "height": 207,
+      "sha256": "9551baad2396d2f9209b74fa512ccc3d2d73b8680f0176439172199ff28c48d0"
+    },
+    {
       "file": "plant_q1_contact.png",
       "width": 100,
       "height": 100,
@@ -303,6 +375,12 @@
       "sha256": "a25e53082ced29cfa83f0d5763848fa3f5b7cb68ad4b7ec393d3061e4b7fa379"
     },
     {
+      "file": "plant_q2_finish.png",
+      "width": 161,
+      "height": 207,
+      "sha256": "eb5507d8100e0aef42dd3c410ae5f1d9b9bcb7ba201c91ea7c6d0efad375b8da"
+    },
+    {
       "file": "plant_q2_contact.png",
       "width": 100,
       "height": 100,
@@ -313,6 +391,12 @@
       "width": 145,
       "height": 207,
       "sha256": "5620146547fa0df8f5283904c72d1c0b5b3a9e64e6081418a7c6b547cb63911d"
+    },
+    {
+      "file": "plant_q3_finish.png",
+      "width": 145,
+      "height": 207,
+      "sha256": "133dd71d105f897db5fba2453fb42712abc3892c4ffa5f7052525e872fb73e2f"
     },
     {
       "file": "plant_q3_contact.png",

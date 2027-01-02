@@ -690,3 +690,21 @@ msgstr "Nogueira"
 
 msgid "MEL_ASH"
 msgstr "Freixo"
+
+msgid "MEL_CABINET_BODY"
+msgstr "Estrutura"
+
+msgid "MEL_STORED_COUNT"
+msgstr "Guardados · %d"
+
+msgid "MEL_PLACED_COUNT"
+msgstr "Na sala · %d"
+
+msgid "MEL_EMPTY_ROOM"
+msgstr "Escolha uma peça em Guardados."
+
+msgid "MEL_EDIT_HINT"
+msgstr "Toque na peça para editar"
+
+msgid "MEL_PLACE_HINT"
+msgstr "Toque na sala para colocar a peça"

@@ -35,11 +35,11 @@ def numbers(v):
     return [round(value, 5) for value in v]
 
 
-def paintable(obj):
+def paintable(obj, decor):
     group = obj.parent.name
     mat = obj.active_material.name
     if group == "cabinet":
-        return mat in ("aqua", "turq") and obj.location.y < -.2
+        return mat in ("aqua", "turq") and (decor or obj.location.y < -.2)
     if group == "sofa":
         return mat in ("coral", "melon", "brick") and obj.dimensions.y > .1
     if group == "floor_lamp":
@@ -127,8 +127,8 @@ def render_part(group, angle, mats, decor=False):
     save(key)
     if group == "room" and decor:
         room_masks(meshes, mats)
-    marked = [paintable(o) for o in meshes]
-    record["paint"] = any(marked) and (not angle or angle == ANGLES.get(group))
+    marked = [paintable(o, decor) for o in meshes]
+    record["paint"] = any(marked)
     if record["paint"]:
         # Opaque paint emits white. Every other visible mesh subtracts its own
         # silhouette, including the knobs, curtains, flowers, trim and leaves.

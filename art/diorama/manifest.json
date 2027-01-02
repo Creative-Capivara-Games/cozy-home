@@ -57,6 +57,7 @@
     "runtime_poses": 33,
     "turn_groups": 7,
     "surface_layers": 3,
+    "item_overlays": 14,
     "mask_samples": 6,
     "runtime_manifest": "assets/art/mel/manifest.json",
     "status": "draft"

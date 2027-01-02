@@ -11,13 +11,33 @@ const source = JSON.parse(readFileSync(new URL('../manifest.json', import.meta.u
 if (layout.finish !== 'mel' || source.approved_finish !== 'mel') throw Error('Expected Mel');
 mkdirSync(new URL('assets/art/mel/', root), {recursive: true});
 const files = [];
-function texture(file) {
+function texture(file, data = readFileSync(new URL(file, kit))) {
   const path = 'assets/art/mel/' + file;
-  const data = readFileSync(new URL(file, kit));
   const {width, height} = PNG.sync.read(data);
   files.push({file, width, height, sha256: createHash('sha256').update(data).digest('hex')});
   writeFileSync(new URL(path, root), data);
   return 'preload("res://' + path + '")';
+}
+// Tint only the material identified by Blender. The source supplies the
+// lighting. Match the tone across all orientations of the same piece.
+const paintPeaks = {sofa: 236, cabinet: 156, plant: 222, floor_lamp: 244, fixed_shelf: 211};
+function finishTexture(key, part) {
+  assert.ok(part.mask, 'Missing mask for ' + key + '. Rebuild layers --decor and pack.mjs');
+  const read = file => PNG.sync.read(readFileSync(new URL(file,kit)));
+  const {data, width, height} = read(part.image);
+  const mask = read(part.mask);
+  assert.deepEqual([mask.width, mask.height], [width, height]);
+  let covered = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    const alpha = mask.data[i+3];
+    assert(alpha <= data[i+3]);
+    if (alpha > 150) covered++;
+    const peak = Math.max(data[i], data[i+1], data[i+2]);
+    const shade = alpha ? Math.min(255, Math.round(peak * 255 / paintPeaks[part.id])) : 0;
+    mask.data.set([shade, shade, shade, alpha], i);
+  }
+  assert(covered > 100, 'No visible finish for ' + key);
+  return texture(key + '_finish.png', PNG.sync.write(mask));
 }
 const vector = a => 'Vector' + a.length + '(' + a.map(x=>+x.toFixed(5)).join(', ') + ')';
 const lines = [
@@ -48,6 +68,10 @@ for (const id of views) {
     '\t\t"pivot": ' + vector(p.pivot_px) + ',',
     '\t\t"home": ' + vector(p.anchor_m) + ',',
     '\t\t"surface": "' + p.surface + '",');
+  if (Object.hasOwn(paintPeaks, p.id)) {
+    lines.push('\t\t"finish": ' + finishTexture(id,p) + ',',
+      '\t\t"target": "' + p.id + '",');
+  }
   if (p.contact) lines.push('\t\t"shadow": ' + texture(p.contact) + ',',
     '\t\t"shadow_pivot": ' + vector(p.contact_pivot_px) + ',');
   if (p.contact_m) lines.push('\t\t"centre": ' + vector(p.contact_m[0]) + ',',
@@ -70,6 +94,6 @@ const manifest = {
   origin: source.origin, license: source.license, tool: source.tool, seed: source.seed,
   recipe: 'art/diorama/README.md, then node art/diorama/scripts/runtime.mjs',
   reference: 'art/diorama/manifest.json', finish: 'mel',
-  status: 'Phase 3C draft. Owner art, device, publication and commercial reviews pending.', files,
+  status: 'Phase 3D draft. Owner art, device, publication and commercial reviews pending.', files,
 };
 writeFileSync(new URL('assets/art/mel/manifest.json', root), JSON.stringify(manifest,null,2)+'\n');

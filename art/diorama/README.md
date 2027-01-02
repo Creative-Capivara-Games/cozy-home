@@ -69,3 +69,7 @@ node .agents/skills/cozy-art-review/scripts/review.mjs
 The full kit contains 35 poses. The game uses 33 of them, including the room, eleven original objects and three more views of each of seven groups. The turned shelf and poster are offline studies only. The sofa, cabinet and rug can turn independently. Books, radio, figure and plant turn with the cabinet. Each view uses a new render around the original pivot. Contact patches, offsets and support extents rotate in the horizontal plane.
 
 The architecture pass uses three holdouts for left plaster, back plaster and floorboards. The packer preserves the outlines and converts the exposed lighting to three full-canvas grayscale overlays for tinting. Check the window, borders, panelling and wood grain in the game after any geometry change. The mask selectors depend on the master dimensions and materials. Review the [texture hashes](../../assets/art/mel/manifest.json) and generated [view map](../../scenes/mel/mel_art.gd) together. Runtime builds use the committed files and do not run Blender.
+
+### Phase 3D · item finishes
+
+The same `--decor` export produces 14 grayscale overlays for five pieces. Check all four views of the sofa upholstery, painted cabinet body and plant pot, plus the lampshade and shelf. The cabinet keeps its wooden top and details. The plant follows its support. Overlays share the crop and pivot of the corresponding object view. Leaving the original finish selected draws only the base texture.
