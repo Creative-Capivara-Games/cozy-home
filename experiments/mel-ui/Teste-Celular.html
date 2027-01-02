@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vila do Ipê · Teste da Sala Mel</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fcf4e5;color:#422f28;font:1rem/1.45 system-ui,sans-serif}
+main{margin:auto;max-width:42rem;padding:clamp(14px,4vw,32px)}
+header{background:#164f4c;color:#ffeed3}
+header div{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:42rem;margin:auto;padding:16px clamp(14px,4vw,32px)}
+b{font:700 1.25rem Georgia,serif}
+h1{margin:8px 0 10px;font:600 clamp(1.6rem,5vw,2rem)/1.13 Georgia,serif;text-wrap:balance}
+p{margin:0 0 14px}small,summary{font-weight:650}
+small{color:#7f431f;letter-spacing:.07em;text-transform:uppercase}
+summary{padding:11px 2px;cursor:pointer;min-height:48px}
+details{border-block:1px solid #d7c5a8;margin-bottom:18px}
+label{display:block;font-weight:650;margin:12px 0}
+input,textarea,select,button{font:inherit;font-weight:400;color:inherit;background:#fffdfa;border:1px solid #bda787;border-radius:12px;min-height:46px;width:100%;padding:10px;margin-top:5px}
+button,select{cursor:pointer}textarea{display:block;resize:vertical}
+button{width:auto;font-weight:650;border:none;background:#17645d;color:white;padding:10px 16px;margin:0}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #c97128;outline-offset:2px}
+#back{color:#155652;background:#e2e9d9}
+#download{background:#ffe1a3;color:#55341e}
+footer{display:flex;justify-content:space-between;gap:8px;margin:18px 0}
+progress{accent-color:#17645d;display:block;width:100%;height:10px;margin:9px 0 18px}
+#status,details p{font-size:.92rem;color:#634e42}
+#report{font:14px/1.45 monospace}
+</style>
+<header><div><b>Vila do Ipê</b><button id="download">Baixar notas</button></div></header>
+<main>
+<details id="intro" open>
+<summary>Antes de jogar</summary>
+<p>Abra a Sala Mel em outra aba ou aparelho. Use uma partida de teste com a sala inicial. Leia uma tarefa por vez e tente resolver sem consultar o caderno de sugestões. Se algo travar, anote onde e siga adiante.</p>
+<label>Aparelho e navegador do jogo<input id="device" placeholder="Modelo, navegador e versão"></label>
+<label>Tamanho da tela, se souber<input id="size" placeholder="Largura × altura"></label>
+<p>Registre o primeiro toque e o que esperava ver. Guarde capturas de qualquer dificuldade. As notas ficam só nesta página. Baixe ou copie o texto antes de fechar.</p>
+</details>
+<section id="task">
+<small id="count"></small>
+<progress max="6" value="1" aria-label="Tarefa atual"></progress>
+<h1 id="title" tabindex="-1"></h1>
+<p id="goal"></p>
+<label>Onde tocou primeiro?<input id="first" autocomplete="off"></label>
+<label>Como foi?<select id="result"><option>Não testei</option><option>Consegui sem ajuda</option><option>Consegui com ajuda</option><option>Não consegui</option></select></label>
+<label>O que esperava e o que aconteceu?<textarea rows="3" id="notes" placeholder="Inclua dúvidas, ajuda recebida e o nome da captura, se houver."></textarea></label>
+</section>
+<section id="review" hidden>
+<small>Sala Mel · a4eab79</small>
+<h1 tabindex="-1">Suas observações</h1>
+<p id="summary"></p>
+<p>Baixe as notas em Markdown ou copie o texto abaixo. Você pode voltar para completar as respostas.</p>
+<textarea readonly aria-label="Observações da partida" id="report" rows="12"></textarea>
+</section>
+<footer><button id="back">Anterior</button><button id="next">Próxima</button></footer>
+<p id="status" role="status">Nenhuma resposta é enviada pela página.</p>
+</main>
+<script>
+const tasks = [
+ ['Mude a cor do sofá','Escolha outra cor e deixe o sofá no mesmo lugar. Conte se aconteceu algo diferente ao tentar selecioná-lo.'],
+ ['Reorganize o tapete','Gire o tapete e coloque uma parte dele sob o sofá. Encontre o tapete de novo, guarde só ele e recupere a posição anterior.'],
+ ['Libere a parede','Antes de guardar a prateleira, diga o que espera que aconteça aos livros. Guarde a prateleira, localize os livros e recupere a disposição anterior.'],
+ ['Experimente outra cor','Experimente uma cor diferente para o sofá. Sem confirmar a troca, diga qual cor espera encontrar depois de visitar a Vila. Faça a visita e volte para conferir.'],
+ ['Veja a sala de perto','Observe a sala inteira, aproxime um detalhe e volte a decorar. Conte se algum botão fez algo diferente do esperado.'],
+ ['Traga uma lembrança','Se tiver tempo, complete “A criatura do lago” e leve a lembrança para casa. Anote onde tentou colocá-la. Recarregue o jogo e confira o que ficou salvo.']
+]
+const el = id => document.getElementById(id)
+const answers = tasks.map(() => ({first:'',result:'Não testei',notes:''}))
+let index = 0
+function report(){
+ const lines = ['# Sala Mel · Revisão em aparelho físico','', 'Versão a4eab79 · save v6',
+   'Aparelho e navegador — '+(el('device').value.trim()||'Não informado'),
+   'Tela — '+(el('size').value.trim()||'Não informada')]
+ answers.forEach((a,i)=>lines.push('', '## '+(i+1)+'. '+tasks[i][0], '', a.result, '',
+   'Primeiro toque — '+(a.first.trim()||'Sem registro'),'', a.notes.trim()||'Sem observações'))
+ return lines.join('\n')+'\n'
+}
+function refresh(){
+ el('summary').textContent=answers.filter(a=>a.result!=='Não testei').length+' de 6 tarefas com resultado registrado.'
+ el('report').value=report()
+}
+function show(n){
+ index=n
+ const end=n===tasks.length
+ el('task').hidden=end
+ el('review').hidden=!end
+ el('back').disabled=n===0
+ el('next').textContent=end?'Baixar notas':n===tasks.length-1?'Revisar':'Próxima'
+ if(end) refresh()
+ else {
+  el('count').textContent='Sala Mel · '+(n+1)+' de '+tasks.length
+  document.querySelector('progress').value=n+1
+  el('title').textContent=tasks[n][0]
+  el('goal').textContent=tasks[n][1]
+  for(const key of Object.keys(answers[n])) el(key).value=answers[n][key]
+ }
+}
+function move(delta){
+ el('intro').open=false
+ show(index+delta)
+ document.querySelector('section:not([hidden]) h1').focus({preventScroll:true})
+ window.scrollTo(0,0)
+}
+function download(){
+ const link=document.createElement('a')
+ link.download='Sala-Mel-observacoes.md'
+ link.href=URL.createObjectURL(new Blob([report()],{type:'text/markdown;charset=utf-8'}))
+ link.click()
+ setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+ el('status').textContent='Download solicitado. Confira o arquivo antes de fechar. Você também pode copiar o texto no fim do roteiro.'
+}
+document.addEventListener('input',e=>{
+ if(index<tasks.length && Object.hasOwn(answers[index],e.target.id)) answers[index][e.target.id]=e.target.value
+ if(index===tasks.length) refresh()
+ el('status').textContent='Baixe as notas atualizadas antes de fechar.'
+})
+el('back').onclick=()=>move(-1)
+el('next').onclick=()=>index===tasks.length?download():move(1)
+el('download').onclick=download
+show(0)
+</script>
+</html>

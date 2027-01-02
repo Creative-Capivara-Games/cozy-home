@@ -7,12 +7,22 @@ const CURRENT := "player_save.json"
 const BACKUP := "player_save.backup.json"
 const WebStorage := preload("res://scripts/services/indexeddb_save.gd")
 
+var mel_profile := false
 var status := Status.MISSING
 var loaded_state: SaveState
 var _catalog: ContentCatalog
 var _directory: String
 var _web: WebStorage
 var _slots: Dictionary
+
+
+static func for_mel(catalog: ContentCatalog) -> SaveRepository:
+	var directory := "user://mel"
+	if not OS.has_feature("web"):
+		DirAccess.make_dir_recursive_absolute(directory)
+	var repo := SaveRepository.new(catalog, directory)
+	repo.mel_profile = true
+	return repo
 
 
 func _init(catalog: ContentCatalog, directory: String = "user://") -> void:
@@ -76,6 +86,8 @@ func save(state: SaveState) -> Error:
 	if status == Status.NEWER or _slots.is_empty():
 		return ERR_UNAVAILABLE
 	var previous_revision := loaded_state.revision if loaded_state != null else 0
+	if mel_profile and state.version != SaveState.SCHEMA_VERSION:
+		return ERR_INVALID_DATA
 	if state.revision != previous_revision + 1:
 		return ERR_BUSY
 	var data := state.encode()
@@ -160,6 +172,8 @@ func _parse(raw: Variant) -> Dictionary:
 		return {}
 	var json := JSON.new()
 	if json.parse(raw) != OK or not json.data is Dictionary:
+		return {}
+	if mel_profile and SaveState.is_integer(json.data.get("schema_version"), 1) and json.data.schema_version < SaveState.SCHEMA_VERSION:
 		return {}
 	return json.data
 

@@ -1,14 +1,19 @@
 class_name SaveState
 extends RefCounted
 
-const SCHEMA_VERSION := 4
+const SCHEMA_VERSION := 6
+const GRID_VERSION := 5
+const MelLayout = preload("res://scenes/mel/mel_layout.gd")
+const FURNITURE_VERSION := 4
 const BASE_VERSION := 3
 const LEGACY_SCHEMA_VERSION := 1
 const MAX_SAFE_INTEGER := 9007199254740991
 
+var mel: Dictionary = {}
 var revision := 1
 var version := BASE_VERSION
 var furniture: Dictionary = {}
+var grid: Dictionary = {}
 var owned_item_ids: Array[StringName] = []
 var completed_activity_ids: Array[StringName] = []
 var completed_dialogue_episode_ids: Array[StringName] = []
@@ -19,6 +24,14 @@ var personalization: Dictionary = {}
 static func initial(catalog: ContentCatalog) -> SaveState:
 	var state := SaveState.new()
 	state.owned_item_ids.assign(catalog.room.starter_item_ids)
+	return state
+
+
+static func initial_mel() -> SaveState:
+	var state := SaveState.new()
+	state.version = SCHEMA_VERSION
+	state.owned_item_ids.assign(MelLayout.STARTERS)
+	state.mel = MelLayout.new().encode()
 	return state
 
 
@@ -36,7 +49,8 @@ static func decode(data: Dictionary, catalog: ContentCatalog) -> SaveState:
 		return null
 	var saved_items: Variant = data.get("owned_item_ids")
 	var saved_activities: Variant = data.get("completed_activity_ids")
-	var saved_placements: Variant = data.get("placements")
+	var is_mel: bool = saved_version == SCHEMA_VERSION
+	var saved_placements: Variant = [] if is_mel else data.get("placements")
 	# A valid v1 snapshot is upgraded in memory only. Its activity completions
 	# already identify the corresponding episodes; do not duplicate them here.
 	var saved_dialogues: Variant = [] if saved_version == LEGACY_SCHEMA_VERSION \
@@ -48,8 +62,9 @@ static func decode(data: Dictionary, catalog: ContentCatalog) -> SaveState:
 	var state := SaveState.new()
 	state.revision = int(saved_revision)
 	for id: Variant in saved_items:
-		if not (id is String or id is StringName) or catalog.find_item(id) == null \
-				or state.owned_item_ids.has(id):
+		if not (id is String or id is StringName) or state.owned_item_ids.has(id):
+			return null
+		if (is_mel and id not in MelLayout.ORDER) or (not is_mel and catalog.find_item(id) == null):
 			return null
 		state.owned_item_ids.append(id)
 	for id: Variant in saved_activities:
@@ -64,13 +79,24 @@ static func decode(data: Dictionary, catalog: ContentCatalog) -> SaveState:
 		if episode == null or not episode.activity_id.is_empty():
 			return null
 		state.completed_dialogue_episode_ids.append(id)
-	for starter_id: StringName in catalog.room.starter_item_ids:
+	var starters: Array = MelLayout.STARTERS if is_mel else catalog.room.starter_item_ids
+	for starter_id: StringName in starters:
 		if not state.owned_item_ids.has(starter_id):
 			return null
 	for activity: ActivityDefinition in catalog.activities:
 		if state.owned_item_ids.has(activity.reward_item_id) \
 				!= state.completed_activity_ids.has(activity.activity_id):
 			return null
+
+	if is_mel:
+		if data.size() != 6 or not data.get("mel") is Dictionary:
+			return null
+		var board := MelLayout.new()
+		if not board.restore(data.mel, state.owned_item_ids):
+			return null
+		state.version = SCHEMA_VERSION
+		state.mel = board.encode()
+		return state
 
 	# v1/v2 acquire the default palette in memory. No eager migration write.
 	if saved_version >= 3:
@@ -99,18 +125,35 @@ static func decode(data: Dictionary, catalog: ContentCatalog) -> SaveState:
 			return null
 		placed.append(item_id)
 		state.placements.append(entry.duplicate(true))
-	if saved_version == SCHEMA_VERSION:
+	if saved_version >= FURNITURE_VERSION:
 		var layout: Variant = data.get("furniture")
 		if not layout is Dictionary:
 			return null
 		for owner: Variant in layout:
 			if not state.owned_item_ids.has(owner):
 				return null
-		state.version = SCHEMA_VERSION
+		state.version = int(saved_version)
 		state.furniture = layout.duplicate(true)
 	elif data.has("furniture"):
 		return null
-	if FurnitureLayout.project(catalog, state.furniture, state.placements) == null:
+	if saved_version == GRID_VERSION:
+		var cells: Variant = data.get("grid")
+		if not cells is Dictionary:
+			return null
+		# Validate wire types and bounds before narrowing JSON numbers to
+		# Vector2i. SurfaceGrid checks alignment, mounts and occupancy.
+		for id: Variant in cells:
+			var record: Variant = cells[id]
+			if (not (id is String or id is StringName) or not state.owned_item_ids.has(id)
+					or not record is Dictionary or record.size() != 3
+					or not (record.get("surface_id") is String or record.get("surface_id") is StringName)
+					or not is_integer(record.get("column"), 0) or record.column > SurfaceGrid.GRID.wall.x
+					or not is_integer(record.get("row"), 0) or record.row > SurfaceGrid.DEPTH):
+				return null
+		state.grid = cells.duplicate(true)
+		if not SurfaceGrid.new(catalog, state.encode()).valid_snapshot:
+			return null
+	elif data.has("grid") or FurnitureLayout.project(catalog, state.furniture, state.placements) == null:
 		return null
 	return state
 
@@ -139,9 +182,14 @@ func encode() -> Dictionary:
 		"owned_item_ids": owned_item_ids.duplicate(),
 		"completed_activity_ids": completed_activity_ids.duplicate(),
 		"completed_dialogue_episode_ids": completed_dialogue_episode_ids.duplicate(),
-		"placements": placements.duplicate(true),
-		"personalization": personalization.duplicate(true),
 	}
 	if version == SCHEMA_VERSION:
+		result["mel"] = mel.duplicate(true)
+		return result
+	result["placements"] = placements.duplicate(true)
+	result["personalization"] = personalization.duplicate(true)
+	if version == GRID_VERSION:
+		result["grid"] = grid.duplicate(true)
+	if version >= FURNITURE_VERSION:
 		result["furniture"] = furniture.duplicate(true)
 	return result

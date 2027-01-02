@@ -1,6 +1,6 @@
 [gd_scene load_steps=4 format=3]
 
-[ext_resource type="Texture2D" path="res://assets/art/v02/living_room.svg" id="Room"]
+[ext_resource type="Script" path="res://scenes/mel/menu_vignette.gd" id="Room"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/arrow-right.svg" id="ContinueIcon"]
 [ext_resource type="Texture2D" path="res://assets/ui/icons/sliders-horizontal.svg" id="SettingsIcon"]
 
@@ -13,28 +13,14 @@ grow_horizontal = 2
 grow_vertical = 2
 clip_contents = true
 
-[node name="RoomVignette" type="TextureRect" parent="."]
+[node name="RoomVignette" type="Control" parent="."]
 layout_mode = 1
-anchors_preset = 15
 anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+anchor_bottom = 0.5
+offset_bottom = -160.0
 mouse_filter = 2
 texture_filter = 2
-texture = ExtResource("Room")
-expand_mode = 1
-stretch_mode = 6
-
-[node name="Tint" type="ColorRect" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-color = Color(0.10, 0.18, 0.20, 0.23)
+script = ExtResource("Room")
 
 [node name="Scroll" type="ScrollContainer" parent="."]
 layout_mode = 1

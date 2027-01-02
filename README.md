@@ -1,6 +1,14 @@
 # Cozy Home — mobile-first, cloud-first decoration POC
 
-## Vila do Ipê v0.2 · local candidate
+## Vila do Ipê v0.3 · Mel home
+
+[Resume the integration](docs/gameplay/diorama-handoff.md) · [Mel materials](art/diorama/proofs/materials.png) · [Layer study](art/diorama/proofs/layers.png) · [Open the Blender guide](art/diorama/README.md)
+
+Mel is the only playable home on this branch. Select **Novo jogo** to start with a furnished diorama. Visit **Vila** for stories and return with **Casa** or **Decorar em casa**. The poster and figurine come from their activities. **Continuar** restores the Mel profile. Progress from the frontal prototype stays separate.
+
+Run `./tools/build.sh web` and `node tests/web/serve.mjs`, then visit `http://127.0.0.1:8766/`. Blender is only needed to edit or reproduce the artwork. See the [integration checks](docs/gameplay/diorama-handoff.md#mel-cutover) for the separate protected test changes.
+
+## Vila do Ipê v0.2 · historical candidate
 
 See [the current direction and release scope](docs/V02_DIRECTION.md), [art inventory](assets/art/v02/manifest.json) and [project skills](.agents/skills). Run `node .agents/skills/cozy-art-review/scripts/review.mjs` to check the illustrations and recreate the room scale study and portrait sheet in `build/`. The candidate includes a portrait Web layout, five episodes, six residents and wall and sofa colors. Publication and owner review are pending.
 
@@ -9,12 +17,12 @@ See [the current direction and release scope](docs/V02_DIRECTION.md), [art inven
 Status: Phase 0 operational gate accepted; the [stable Web build](https://cozy-home-b3df0.web.app) includes the two original gameplay loops. CH-11 adds the four-episode narrative architecture pilot; runtime review, physical-device acceptance and deployment remain separate. Working name only.
 
 ## Overview
-A cozy 2D decorating and collecting game with original storybook illustrations and short neighborhood mysteries. The home is the main screen; short everyday encounters earn meaningful objects. Loop: decorate → select activity → play → collect → decorate.
+A cozy diorama decorating and collecting game with original storybook illustrations and short neighborhood mysteries. The home is the main screen; short everyday encounters earn meaningful objects. Loop: decorate → select activity → play → collect → decorate.
 
 ## Development strategy — cloud-first
 Develop through Codex Cloud → GitHub → GitHub Actions → Firebase Hosting Spark HTTPS preview → real phone feedback → revised PR → human approval. No local PC or graphical editor required for normal development. Phase 0 ([#9](https://github.com/Creative-Capivara-Games/cozy-home/issues/9), [#10](https://github.com/Creative-Capivara-Games/cozy-home/issues/10), [#11](https://github.com/Creative-Capivara-Games/cozy-home/issues/11)) validates this loop before gameplay implementation. See [cloud development](docs/CLOUD_DEVELOPMENT.md).
 
-## One-week scope
+## Original one-week scope
 - One frontal room, four starter furnishings (sofa, shelf, plant, lamp), two earned keepsakes (framed puzzle, vintage ornament).
 - Two NPC encounters: Davi's show-poster puzzle (drag/snap); Dona Natalina's lake-creature search (tap/search).
 - Static activity menu/map, inventory, placement in valid regions, local save, responsive touch/mouse UI, web export.

@@ -74,7 +74,9 @@
     updateViewport();
   }
 
-  function onOrientationChange() {
+  function onLayoutChange() {
+    // A quick resize and return can land in one frame with the original
+    // canvas bounds. The gesture still crossed a layout change.
     updateViewport(true);
   }
 
@@ -90,9 +92,9 @@
       rotate.textContent = message;
       document.body.append(rotate);
       report = callback;
-      listen(window, 'resize', onViewportChange);
-      if (screen.orientation?.addEventListener) listen(screen.orientation, 'change', onOrientationChange);
-      else listen(window, 'orientationchange', onOrientationChange);
+      listen(window, 'resize', onLayoutChange);
+      if (screen.orientation?.addEventListener) listen(screen.orientation, 'change', onLayoutChange);
+      else listen(window, 'orientationchange', onLayoutChange);
       listen(viewport, 'resize', onViewportChange);
       listen(viewport, 'scroll', onViewportChange);
       listen(document, 'fullscreenchange', onFullscreenChange);

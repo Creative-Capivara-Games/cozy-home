@@ -10,7 +10,7 @@ const UiMotion = preload("res://scenes/ui/ui_motion.gd")
 @onready var _layout: VBoxContainer = %Layout
 @onready var _stage: CenterContainer = $Stage
 @onready var _menu: Control = %MainMenu
-@onready var _home: DecorationHome = %Home
+@onready var _home: MelRoom = %Home
 @onready var _neighborhood: NeighborhoodView = %Neighborhood
 @onready var _activity_flow: ActivityFlow = %ActivityFlow
 @onready var _settings: Control = %SettingsPanel
@@ -35,7 +35,7 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
-	_repository = SaveRepository.new(catalog)
+	_repository = SaveRepository.for_mel(catalog)
 	_session = GameSession.new(catalog, _repository)
 	_new_game_button.pressed.connect(_request_new_game)
 	_continue_button.pressed.connect(_continue_game)
@@ -75,7 +75,9 @@ func set_continue_available(available: bool) -> void:
 func show_home() -> void:
 	if _launching:
 		return
-	_home.present(catalog, _session)
+	if not _home.present(_session):
+		await _show_save_menu()
+		return
 	_show_screen(_home, "%ToNeighborhood")
 
 

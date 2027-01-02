@@ -44,7 +44,22 @@
         36
       ],
       "density": 4,
-      "sha256": "677bb9d4098f3b9248fba0b31005b710ca3a42e5707ae30cb9374d45116f5f08",
+      "sha256": "98c49cf1de189ca2ae7f788dc00b4aed4d46665e9c6048d41930acd63065148e",
+      "status": "draft"
+    },
+    {
+      "file": "cabinet_mask.svg",
+      "role": "cabinet doors paint mask",
+      "pixels": [
+        200,
+        144
+      ],
+      "logical": [
+        50,
+        36
+      ],
+      "density": 4,
+      "sha256": "60187fa3f86787237e0cdf018d7214eb96f5c96492e224a2156d5f68534fbb43",
       "status": "draft"
     },
     {
@@ -163,7 +178,22 @@
         12
       ],
       "density": 4,
-      "sha256": "0cfde3f7315605a7a81779db07ed6a61faea75d88b87ce737da6eccec6906ac9",
+      "sha256": "43e9b3e0bb68a22758cb8dd7f6dd03f12592d54555f6684d3370d296d053cb9f",
+      "status": "draft"
+    },
+    {
+      "file": "fixed_shelf_mask.svg",
+      "role": "shelf board paint mask",
+      "pixels": [
+        184,
+        48
+      ],
+      "logical": [
+        46,
+        12
+      ],
+      "density": 4,
+      "sha256": "f97a5f582aea3bed4e891923ed2bbc7d4cc6689e7e6cd53e7db53035bd8de6af",
       "status": "draft"
     },
     {
@@ -178,8 +208,8 @@
         273
       ],
       "density": 4,
-      "sha256": "de592dce98ca6bd43f9523bf1d4fcf989a2b360bcede75197f79d8aad055418c",
-      "status": "approved",
+      "sha256": "17669c05b95e9b5dc88737d3ee9a7a2032d2c3e7caf91e1eac73e3bc4dd17375",
+      "status": "draft",
       "source": "art/room/portrait.svg"
     },
     {
@@ -199,7 +229,22 @@
         54
       ],
       "density": 4,
-      "sha256": "e88046b60a88ec904414e72ecd9904fd0cc924e1a38e23ddabf266cb15b7cd7e",
+      "sha256": "bde55b852e5f93ecf53092a8947aaedd8b236aba75cc35194901807b53373647",
+      "status": "draft"
+    },
+    {
+      "file": "floor_lamp_mask.svg",
+      "role": "lamp shade paint mask",
+      "pixels": [
+        88,
+        216
+      ],
+      "logical": [
+        22,
+        54
+      ],
+      "density": 4,
+      "sha256": "a498635ecab98612027e4b19d0d78a79b361b2787c66e53c35729f009b2252a1",
       "status": "draft"
     },
     {
@@ -249,7 +294,7 @@
         180
       ],
       "density": 3,
-      "sha256": "54c0b61fd0e964fbf010def9b67673d18ef68b116c446ee432799b9556074f48",
+      "sha256": "6dedbfe3364be2cb1d3d44ebfcd89a2566eb7adf7151bf689cd7edbedfd24f10",
       "status": "draft",
       "source": "art/room/portrait.svg"
     },
@@ -315,7 +360,22 @@
         32
       ],
       "density": 4,
-      "sha256": "ce4846063712c49acda7c741a8378d8c0ee964dfbb81e751c22575132633478c",
+      "sha256": "a72b91c26a8ace9b8f25f25f2cd96d449c25de62f3cc26b3905bf5624b43ae79",
+      "status": "draft"
+    },
+    {
+      "file": "plant_mask.svg",
+      "role": "plant pot paint mask",
+      "pixels": [
+        88,
+        128
+      ],
+      "logical": [
+        22,
+        32
+      ],
+      "density": 4,
+      "sha256": "219bd547d6f8763df092684e25c08e76e63a458795f0c4ffe706f31193522bc8",
       "status": "draft"
     },
     {
@@ -457,7 +517,7 @@
   ],
   "roomMaster": {
     "file": "art/room/portrait.svg",
-    "sha256": "13d79423c06a8fab0f2a1370171f151aaa17483d081cdfb420ba8c7f59005dd3",
+    "sha256": "b3d58d912ccb6ae9ba9247fc6e2b0ed63cf81849fb275c7a3554ac5930815b70",
     "logical": [
       240,
       620
@@ -467,12 +527,12 @@
       -220
     ],
     "density": 4,
-    "status": "approved",
-    "recipe": "Use the single furnished master at 38 units/m. Vanishing point (120,80), daylight from the left, floral enamel pendant and woven rug. Export registered groups with node art/room/derive.mjs --write. Preserve the empty runtime architecture. Extract ceiling and floor fills as editable RoomDefinition colors. Composite transparent detail sheets over the solid rectangles. Contact shadows follow the floor supports.",
+    "status": "draft",
+    "recipe": "Use the single furnished master at 38 units/m. Daylight from the left, floral enamel pendant and staggered 14 × 80 cm boards through the foreground. Project board edges at 5.32 units across and every eight 10 cm depth steps with the 20% projection from SurfaceGrid.project. Continue perspective past the playable bounds. Keep rugs separate as future decoration. Export registered groups with node art/room/derive.mjs --write. Preserve the empty runtime architecture. Extract ceiling and floor fills as editable RoomDefinition colors. Composite transparent detail sheets over the solid rectangles. Contact shadows follow the floor supports.",
     "visualApproval": {
       "runtime": "9879f94f90d288e0a68f1d1e8a7887a72d4f21ad",
       "evidence": "docs/gameplay/room-art-handoff.md",
-      "scope": "Owner approval of the furnished portrait composition and its four in-game architecture layers. Separate menu and item reviews remain open."
+      "scope": "Prior composition with rug only. Owner approved the open floor and the smaller board study. The revised master, menu and in-game floor await final visual review."
     }
   }
 }
