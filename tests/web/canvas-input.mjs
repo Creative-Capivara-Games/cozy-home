@@ -1,4 +1,4 @@
-import { playfield, isPortraitGame, hasPackedHomeDock, homeDock } from './portrait-fixture.mjs';
+import { playfield, isPortraitGame, melHome, hasPackedMelHome, hasPackedHomeDock, homeDock } from './portrait-fixture.mjs';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { expect } from '@playwright/test';
@@ -155,6 +155,7 @@ export const returnLabel = homeDock ? 'Voltar' : 'Editar sala';
 
 export function portugueseHomeLabels(pack) {
   // Read the actual artifact. A hosted PR can run against a verifier from an older main.
+  if (hasPackedMelHome(pack)) return ['Ver sala', 'Guardados', 'Vila'];
   if (hasPackedHomeDock(pack)) return ['Ver sala', 'Decorar', 'Vila'];
   const roomFirst = pack.includes(Buffer.from('msgid "DECOR_ROOM_VIEW"'));
   return [roomFirst ? 'Ver sala' : 'Casa', 'Inventário', 'Vizinhança'];
@@ -195,6 +196,7 @@ export async function toggleTray(page, visual, isMobile, open, { empty = false }
 }
 
 export function decorationHudClip(page) {
+  if (melHome) return homeClip(page, 0, 0, 360, 64);
   return homeDock ? dockClip(page) : legacyHeaderClip(page);
 }
 
@@ -205,6 +207,18 @@ function legacyHeaderClip(page) {
 }
 
 export function homeLabelOptions(page, labels) {
+  if (labels.includes('Guardados')) {
+    const clip = playfield(page);
+    const line = (...args) => {
+      const rect = homeClip(page, ...args);
+      return { ...rect, x: rect.x - clip.x, y: rect.y - clip.y };
+    };
+    return { clip, textLines: {
+      'Ver sala': line(102, 13, 128, 38),
+      Vila: line(38, 15, 51, 36),
+      Guardados: line(13, -154, 97, 42),
+    } };
+  }
   if (labels[0] !== 'Ver sala') return {};
   if (labels.includes('Decorar')) return { clip: dockClip(page) };
   const clip = legacyHeaderClip(page);
@@ -413,4 +427,24 @@ export async function canvasLabels(page, { capture, observe, recordOcr }, labels
 export async function tapOrClick(page, isMobile, point) {
   if (isMobile) await page.touchscreen.tap(point.x, point.y);
   else await page.mouse.click(point.x, point.y);
+}
+
+export async function drag(page, visual, isMobile, from, to, { cancel = false, beforeRelease } = {}) {
+  if (isMobile) {
+    const client = await visual.session();
+    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+    for (const fraction of [0.25, 0.5, 0.75, 1]) {
+      const x = from.x + fraction * (to.x - from.x);
+      const y = from.y + fraction * (to.y - from.y);
+      await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+    }
+    if (beforeRelease) await beforeRelease();
+    await client.send('Input.dispatchTouchEvent', { type: cancel ? 'touchCancel' : 'touchEnd', touchPoints: [] });
+  } else {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 4 });
+    if (beforeRelease) await beforeRelease();
+    await page.mouse.up();
+  }
 }

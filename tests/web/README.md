@@ -1,5 +1,19 @@
 # Web gameplay test fixtures
 
+## Vila do Ipê v0.3 · integrated Mel
+
+The integrated game opens Mel through the shell. The previous Phase 3D sandbox also contains diorama assets. Distinguish it by the integration-specific `scenes/mel/menu_vignette.gd` marker, checked against the exported pack directory. Verify the packed Mel scene, absence of the frontal scene, portraits, finishes, quarter turns and activity art. Hosted smoke tests select the controls from the served pack. The earlier room retains its own scenarios on the pre-cutover checkout.
+
+Run the protected changes independently and on the matching runtime. After importing and building with the pinned tools, prepare the versioned hosting artifact once. Use one worker, the existing 60-second scenario deadline and the same artifact for desktop and mobile.
+
+- `ch02-storage.mjs` defines the v6 starting snapshot independently of Godot. Read the Mel profile in `cozy-home-mel`. Exercise both current and backup slots, future versions, blocked access and recovery. Verify the previous database remains byte-exact across a fresh game.
+- `mel-decoration.spec.mjs` checks both walls, flooring, upholstery, a covered rug, paging, an empty tray, collision rejection, grip offsets, cancellation, occupied supports, a small earned souvenir, conflicting writes and reload. Read actual frames via the shared fixture. Compare saved millimetres and the visible changed regions independently. A selected piece can still have an outline after an invalid release. Close its selection before comparing with the original image.
+- `mel-home.spec.mjs` exercises the complete paint, turn, store and undo sequence in one visit. `gameplay-mechanics.spec.mjs` keeps the shared puzzle, search and dialogue paths including replay. `narrative-progression.spec.mjs` checks story unlocks and a room preserved through dialogue completion.
+- `mel-camera.mjs` locates two painted silhouettes in the room. Verify fitting, zoom buttons, wheel, pan limits, cancellation on second contact, display reset and the overview. Mel pages cards using an arrow. Pinch and swipe expectations from the old camera and scrolling drawer remain specific to those controls.
+- `viewport.spec.mjs` keeps all six sizes, the rotation prompt, fullscreen interruption during a real drag, denied fullscreen and safe insets. Scale widget clips from the current canvas. Verify all three dark strokes on the settings button as separate bands so antialiasing on a narrow phone cannot hide a visible control.
+
+The sections below document the historical controls and the shared capture and transport contracts.
+
 ## Vila do Ipê v0.2 is portrait only
 
 On touch devices, a landscape screen must display the rotation prompt, cover the canvas and block input. The viewport matrix checks the blocked state before returning to portrait to read and activate controls. Rotating mid-gesture must cancel the interaction. A wide desktop window keeps a centered portrait canvas. The exported game and the HTTPS smoke tests select this behavior from the verified pack.

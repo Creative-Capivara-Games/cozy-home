@@ -1,5 +1,7 @@
 import { afterSuccessfulMutation } from './narrative-fixture.mjs';
-import { homeDock, portrait, resumePortrait } from './portrait-fixture.mjs';
+import { checkPackedMechanicsArt } from './mechanics-art-probes.mjs';
+import { registerMelCamera } from './mel-camera.mjs';
+import { homeDock, melHome, hasPackedMelHome, portrait, resumePortrait } from './portrait-fixture.mjs';
 import { cropScreenshot } from './screenshot-bounds.mjs';
 import { expect } from '@playwright/test';
 import { test } from './canvas-frames.mjs';
@@ -35,9 +37,14 @@ async function open(page, visual, isMobile, save) {
   const pack = await getArtifactResource(page, '/' + info.entrypoint.replace(/\.html$/, '.pck'));
   const data = await pack.body();
   expect(packedEntryScene(data)).toBe('shell');
-  expect(hasPackedRoomCamera(data)).toBe(true);
-  expect(hasPackedHomePresentation(data)).toBe(hasHomePresentation);
-  assertPackedCameraArt(data);
+  if (melHome) {
+    expect(hasPackedMelHome(data)).toBe(true);
+    checkPackedMechanicsArt(data);
+  } else {
+    expect(hasPackedRoomCamera(data)).toBe(true);
+    expect(hasPackedHomePresentation(data)).toBe(hasHomePresentation);
+    assertPackedCameraArt(data);
+  }
   await page.goto('/');
   await page.waitForURL('**/' + info.entrypoint);
   await choose(page, visual, isMobile, 'Continuar');
@@ -66,7 +73,12 @@ async function dragEmpty(page, visual, isMobile, from, to) {
   }
 }
 
-test.skip(!hasRoomCamera || Boolean(process.env.HOSTING_URL), 'CH-13B camera validation needs the local matching artifact');
+test.skip((!hasRoomCamera && !melHome) || Boolean(process.env.HOSTING_URL), 'Camera validation needs the local matching artifact');
+
+if (melHome) registerMelCamera({ open, dragEmpty, expectUntouched });
+else registerFrontalCamera();
+
+function registerFrontalCamera() {
 
 test('portrait room starts fully framed; manual zoom and pan preserve the HUD, overview and save',
   async ({ page, visual, isMobile }, info) => {
@@ -303,3 +315,4 @@ test('incompatible legacy support stays byte-exact until its explicit inventory 
     expect(await readSaveSlot(page, 'backup')).toBe(raw);
     expect(errors).toEqual([]);
   });
+}

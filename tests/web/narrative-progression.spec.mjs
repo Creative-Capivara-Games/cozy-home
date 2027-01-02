@@ -1,5 +1,5 @@
 import { speechPanelClip } from './dialogue-fixture.mjs';
-import { playfield, resumePortrait } from './portrait-fixture.mjs';
+import { melHome, playfield, resumePortrait } from './portrait-fixture.mjs';
 import { expect } from '@playwright/test';
 import { getArtifactResource } from './artifact-probe.mjs';
 import { test } from './canvas-frames.mjs';
@@ -15,11 +15,17 @@ const rehearsal = 'episode_davi_rehearsal';
 
 function fixture({ lake = true, dialogues } = {}) {
   return {
-    schema_version: dialogues === undefined ? 1 : 2, revision: 7,
+    revision: 7,
     owned_item_ids: [...starterItems, 'framed_show_poster', ...(lake ? ['vintage_figure'] : [])],
     completed_activity_ids: ['davi_show_poster', ...(lake ? ['nataliana_lake_creature'] : [])],
-    placements: [{ item_id: 'sofa', room_id: 'living_room', surface_id: 'floor', x: .5, y: .8, order: 3 }],
-    ...(dialogues === undefined ? {} : { completed_dialogue_episode_ids: dialogues }),
+    ...(melHome ? {
+      schema_version: 6, completed_dialogue_episode_ids: dialogues ?? [],
+      mel: { positions: { sofa: { on: 'floor', mm: [524, 1632, 0] } }, turns: {}, finishes: { sofa: 'sage' } },
+    } : {
+      schema_version: dialogues === undefined ? 1 : 2,
+      placements: [{ item_id: 'sofa', room_id: 'living_room', surface_id: 'floor', x: .5, y: .8, order: 3 }],
+      ...(dialogues === undefined ? {} : { completed_dialogue_episode_ids: dialogues }),
+    }),
   };
 }
 
@@ -85,7 +91,8 @@ async function completeRehearsal(page, visual, isMobile) {
   await action(page, visual, isMobile, 'Concluir', ['Davi', 'começo', 'Concluir'], clip);
 }
 
-test('a legacy v1 save unlocks Davi’s two stories and migrates only on explicit dialogue completion',
+test(melHome ? 'Mel unlocks both Davi stories and preserves the room on dialogue completion'
+  : 'a legacy v1 save unlocks Davi’s two stories and migrates only on explicit dialogue completion',
   async ({ page, visual, isMobile }, info) => {
     const saved = fixture();
     const { errors, body } = await load(page, visual, isMobile, saved);
@@ -100,7 +107,7 @@ test('a legacy v1 save unlocks Davi’s two stories and migrates only on explici
       return committed.revision;
     }).toBe(saved.revision + 1);
     expect(committed).toEqual({
-      ...afterSuccessfulMutation(saved), revision: saved.revision + 1, completed_dialogue_episode_ids: [rehearsal],
+      ...(melHome ? saved : afterSuccessfulMutation(saved)), revision: saved.revision + 1, completed_dialogue_episode_ids: [rehearsal],
     });
     expect(await readSaveSlot(page, 'backup')).toBe(body);
     await info.attach('dialogue-commit', { body: visual.lastFrame(), contentType: 'image/png' });
@@ -109,7 +116,7 @@ test('a legacy v1 save unlocks Davi’s two stories and migrates only on explici
     expect(errors).toEqual([]);
   });
 
-test('a committed dialogue reopens from a v2 save and remains read-only on replay',
+test('a committed dialogue reopens from a save and remains read-only on replay',
   async ({ page, visual, isMobile }) => {
     const saved = fixture({ dialogues: [rehearsal] });
     const { errors, body } = await load(page, visual, isMobile, saved);
