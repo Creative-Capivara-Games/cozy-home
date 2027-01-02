@@ -1,12 +1,12 @@
 # Retomada · Cozy Home
 
-## Vila do Ipê v0.3 · revisão geral da interface
+## Vila do Ipê v0.3 · Mel como única sala
 
-> A personalização e a bandeja da Sala Mel foram aprovadas no preview do [PR #100](https://github.com/Creative-Capivara-Games/cozy-home/pull/100), commit `78656a7`. Preserve **Personalizar** ao selecionar uma peça e as abas **Guardados** e **Na sala**. O tapete fica junto às outras peças, acessível mesmo sob móveis. A Sala Mel continua sendo um teste sem salvamento.
+> Retome a branch local `feat/mel-home`. O responsável aprovou substituir a sala frontal pela Mel e dispensou a migração dos dados anteriores à troca. Mantenha o progresso das novas partidas. Leia `AGENTS.md` e o [handoff](docs/gameplay/diorama-handoff.md#mel-cutover).
 
-> A revisão geral está pronta na branch local `docs/mel-ui-followup`. Abra a [comparação interativa](experiments/mel-ui/flow/index.html) no navegador ou gere `build/Vila-do-Ipe-UI.html` com `node experiments/mel-ui/flow/pack.mjs`. Leia o [handoff](docs/gameplay/diorama-handoff.md#main-game-review) e `AGENTS.md`. Aguardamos a avaliação das sete propostas antes de mudar o jogo. A prioridade sugerida é corrigir a exibição de “Posição salva” junto do X de um novo arraste inválido. O salvamento anterior foi preservado nos testes.
+> Preserve **Personalizar** ao selecionar uma peça, as abas **Guardados** e **Na sala** e o tapete como item decorativo. A revisão em `cb9bdb1` usou a tela frontal. As sete sugestões estão arquivadas. “Posição salva” junto de um X e a ação “Pronto” eram dessa tela. Use o diorama para toda avaliação de casa e de recompensas.
 
-> O atalho **Decorar em casa** já abre a bandeja na última fala. **Concluir** volta à Vila. As propostas de rótulos e destaque da peça são simulações. Nenhuma mudança de interface foi integrada. Não faça merge, renove ou publique um preview sem autorização.
+> A autorização de preview do [PR #100](https://github.com/Creative-Capivara-Games/cozy-home/pull/100) já foi usada. Não faça merge nem publique outra versão sem autorização.
 
 ## Histórico dos testes da Sala Mel
 

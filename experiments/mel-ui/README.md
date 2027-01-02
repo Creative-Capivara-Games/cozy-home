@@ -4,7 +4,9 @@
 
 This offline review compares four control combinations. The owner approved the Phase 3C mechanics and chose A + C for the Phase 3D Godot playtest. The PDF and prototype preserve the original alternatives for comparison. The final UI, integration and physical-device acceptance remain open. The study lives outside the Godot import path. It uses the project's original Mel renders and two upholstery masks. It has no network calls, game save access or external fonts.
 
-## Main game review
+## Archived frontal review
+
+This material describes the retired frontal home at `cb9bdb1`. Its proposals are out of scope for Mel. See the [current direction](../../docs/gameplay/diorama-handoff.md#mel-cutover).
 
 Open [flow/index.html](flow/index.html) locally for seven comparisons. The left side shows the existing main game. The right side adds HTML UI mockups to the same frames. Click a frame to enlarge it. Decisions stay in memory and can be downloaded as text. This page runs offline, has no save access and lives outside the Godot import path.
 
@@ -22,7 +24,7 @@ The 20 selected frames are original canvas captures of the local Cozy Home runti
 | Toggle music mute, restore it, mute effects, close and reopen settings | The controls retained the effects mute state. Both rows use the same Mudo label. This was a visual check. Audio output was not measured. |
 | Complete O cartaz do espetáculo | Alternating two taps and dragging placed all six pieces and opened the reward screen. The search activity also showed a check and text count after finding the first object. |
 
-The task scripts used known targets. These results establish reachable paths and visible states. Player comprehension, physical accuracy and perceived comfort still need human observation. All seven proposals await owner feedback.
+The task scripts used known targets. These results establish reachable paths and visible states. Player comprehension, physical accuracy and perceived comfort still need human observation.
 
 ## Open the prototype
 
