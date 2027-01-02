@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ContentCatalog" load_steps=70 format=3]
+[gd_resource type="Resource" script_class="ContentCatalog" load_steps=74 format=3]
 
 [ext_resource type="Script" path="res://scripts/domain/content_catalog.gd" id="Catalog"]
 [ext_resource type="Script" path="res://scripts/domain/item_definition.gd" id="Item"]
@@ -44,6 +44,10 @@
 [ext_resource type="Texture2D" path="res://assets/art/v02/floor.svg" id="floor_layer"]
 [ext_resource type="Texture2D" path="res://assets/art/v02/wall_mask.svg" id="wall_mask_layer"]
 [ext_resource type="Texture2D" path="res://assets/art/v02/sofa_mask.svg" id="sofa_mask_layer"]
+[ext_resource type="Texture2D" path="res://assets/art/v02/fixed_shelf_mask.svg" id="fixed_shelf_mask_layer"]
+[ext_resource type="Texture2D" path="res://assets/art/v02/cabinet_mask.svg" id="cabinet_mask_layer"]
+[ext_resource type="Texture2D" path="res://assets/art/v02/plant_mask.svg" id="plant_mask_layer"]
+[ext_resource type="Texture2D" path="res://assets/art/v02/floor_lamp_mask.svg" id="floor_lamp_mask_layer"]
 
 [sub_resource type="Resource" id="sofa_geometry"]
 script = ExtResource("Geometry")
@@ -74,6 +78,7 @@ item_id = &"fixed_shelf"
 name_key = &"ITEM_FIXED_SHELF"
 geometry = SubResource("fixed_shelf_geometry")
 texture = ExtResource("art_fixed_shelf")
+paint_mask = ExtResource("fixed_shelf_mask_layer")
 allowed_surface_types = Array[StringName]([])
 
 [sub_resource type="Resource" id="cabinet_geometry"]
@@ -89,6 +94,7 @@ item_id = &"cabinet"
 name_key = &"ITEM_CABINET"
 geometry = SubResource("cabinet_geometry")
 texture = ExtResource("art_cabinet")
+paint_mask = ExtResource("cabinet_mask_layer")
 allowed_surface_types = Array[StringName]([])
 
 [sub_resource type="Resource" id="plant_geometry"]
@@ -104,6 +110,7 @@ item_id = &"plant"
 name_key = &"ITEM_PLANT"
 geometry = SubResource("plant_geometry")
 texture = ExtResource("fit_plant")
+paint_mask = ExtResource("plant_mask_layer")
 allowed_surface_types = Array[StringName]([&"floor", &"shelf"])
 
 [sub_resource type="Resource" id="floor_lamp_geometry"]
@@ -119,6 +126,7 @@ item_id = &"floor_lamp"
 name_key = &"ITEM_FLOOR_LAMP"
 geometry = SubResource("floor_lamp_geometry")
 texture = ExtResource("fit_floor_lamp")
+paint_mask = ExtResource("floor_lamp_mask_layer")
 allowed_surface_types = Array[StringName]([&"floor"])
 
 [sub_resource type="Resource" id="framed_show_poster_geometry"]

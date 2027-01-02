@@ -29,7 +29,7 @@ msgid "DECOR_ROOM_NOTE"
 msgstr "Sala de estar"
 
 msgid "DECOR_INVENTORY_HELP"
-msgstr "Arraste pelo ícone ou toque no nome e depois na sala."
+msgstr "Arraste o móvel ou toque nele e depois na sala."
 
 msgid "DECOR_EMPTY"
 msgstr "Todos os seus objetos já estão na sala. Arraste um deles para mudar de lugar."
@@ -525,3 +525,186 @@ msgstr "Guardar também %s?"
 
 msgid "DECOR_UNDO"
 msgstr "Desfazer"
+
+msgid "HOME_VILLAGE"
+msgstr "Vila"
+
+msgid "HOME_DECORATE"
+msgstr "Decorar"
+
+msgid "HOME_FURNITURE"
+msgstr "Móveis"
+
+msgid "HOME_COLORS"
+msgstr "Cores"
+
+msgid "HOME_DONE"
+msgstr "Pronto"
+
+msgid "HOME_BACK"
+msgstr "Voltar"
+
+msgid "HOME_IN_STORAGE"
+msgstr "%s no inventário"
+
+msgid "HOME_IN_ROOM"
+msgstr "%s na sala"
+
+msgid "HOME_STORED"
+msgstr "Guardados"
+
+msgid "HOME_TAP_ITEM"
+msgstr "Toque em uma peça."
+
+msgid "HOME_CLOSE_MARK"
+msgstr "×"
+
+msgid "PAINT_REGION_WALL"
+msgstr "Pintura"
+
+msgid "PAINT_REGION_SOFA"
+msgstr "Estofado"
+
+msgid "PAINT_REGION_CABINET"
+msgstr "Portas"
+
+msgid "PAINT_REGION_PLANT"
+msgstr "Vaso"
+
+msgid "PAINT_REGION_FLOOR_LAMP"
+msgstr "Cúpula"
+
+msgid "PAINT_REGION_FIXED_SHELF"
+msgstr "Tábua"
+
+msgid "PAINT_SELECTION"
+msgstr "%s · %s"
+
+msgid "PAINT_SAVED"
+msgstr "Cor aplicada."
+
+msgid "PAINT_SAVING"
+msgstr "Salvando a cor…"
+
+msgid "PAINT_SAVE_FAILED"
+msgstr "A cor anterior foi mantida. Tente de novo."
+
+msgid "PAINT_PREVIEW_ONLY"
+msgstr "Só prévia"
+
+msgid "MEL_OPEN"
+msgstr "Testar sala Mel"
+
+msgid "MEL_TITLE"
+msgstr "Sala Mel"
+
+msgid "MEL_TEMPORARY"
+msgstr "Teste sem salvar"
+
+msgid "MEL_PLANT"
+msgstr "Planta"
+
+msgid "MEL_RADIO"
+msgstr "Rádio"
+
+msgid "MEL_POSTER"
+msgstr "Quadro"
+
+msgid "MEL_CLOCK"
+msgstr "Relógio"
+
+msgid "MEL_BOOKS"
+msgstr "Livros"
+
+msgid "MEL_LAMP"
+msgstr "Luminária"
+
+msgid "MEL_RUG"
+msgstr "Tapete"
+
+msgid "MEL_RUG_HELP"
+msgstr "Arraste ou toque no chão"
+
+msgid "MEL_FIGURE"
+msgstr "Miniatura"
+
+msgid "MEL_STORE"
+msgstr "Guardar"
+
+msgid "MEL_NO_ROOM"
+msgstr "Tente outro lugar"
+
+msgid "MEL_DROP"
+msgstr "Solte para colocar %s"
+
+msgid "MEL_HINT"
+msgstr "Arraste uma peça para a sala"
+
+msgid "MEL_PAN"
+msgstr "Arraste o fundo para navegar"
+
+msgid "MEL_LEFT"
+msgstr "Toque na parede da esquerda"
+
+msgid "MEL_RIGHT"
+msgstr "Toque na parede da direita"
+
+msgid "MEL_PLANT_HELP"
+msgstr "Use o chão ou um móvel"
+
+msgid "MEL_TOP"
+msgstr "Use a prateleira ou o armário"
+
+msgid "MEL_FLOOR"
+msgstr "Toque no chão para colocar"
+
+msgid "MEL_COMPLETE"
+msgstr "Tudo na sala! Toque para rearrumar."
+
+msgid "MEL_COLORS"
+msgstr "Cores da sala"
+
+msgid "MEL_ROTATE"
+msgstr "Girar 90°"
+
+msgid "MEL_ROTATE_BLOCKED"
+msgstr "Sem espaço para girar"
+
+msgid "MEL_WALL_LEFT"
+msgstr "Parede esq."
+
+msgid "MEL_WALL_RIGHT"
+msgstr "Parede dir."
+
+msgid "MEL_FLOOR_TAB"
+msgstr "Piso"
+
+msgid "MEL_MAPLE"
+msgstr "Bordo"
+
+msgid "MEL_CHERRY"
+msgstr "Cerejeira"
+
+msgid "MEL_WALNUT"
+msgstr "Nogueira"
+
+msgid "MEL_ASH"
+msgstr "Freixo"
+
+msgid "MEL_CABINET_BODY"
+msgstr "Estrutura"
+
+msgid "MEL_STORED_COUNT"
+msgstr "Guardados · %d"
+
+msgid "MEL_PLACED_COUNT"
+msgstr "Na sala · %d"
+
+msgid "MEL_EMPTY_ROOM"
+msgstr "Escolha uma peça em Guardados."
+
+msgid "MEL_EDIT_HINT"
+msgstr "Toque na peça para editar"
+
+msgid "MEL_PLACE_HINT"
+msgstr "Toque na sala para colocar a peça"
