@@ -10,6 +10,42 @@ The owner chose Mel as the only playable home and waived pre-release migration. 
 
 The earlier review at `cb9bdb1` used the frontal game. Retire its recommendations as a decision list for Mel. In the Phase 3D diorama, an invalid cabinet drag produced **Tente outro lugar**. Returning to the tray retained the original cabinet pose and one undo removed the earlier valid placement. The approved playtest had no save toast or Pronto action. Base all further room UI evidence on the integrated Mel scene.
 
+### Integrated local candidate
+
+Runtime `a4eab79e52734f4a089430c39380f2abd5fe21e8` replaces Home in the shell. The menu, default game, Vila return and story reward action use Mel. The separate test entry is gone. The former room remains in source for historical fixtures. Its scene is absent from the exported pack.
+
+New games own nine pieces. Six start placed and the cabinet, plant and radio start stored. The poster and figurine belong to their activities. Saves use schema 6 in IndexedDB `cozy-home-mel` and native `user://mel`. Positions record support IDs and integer millimetres. Quarter turns and finishes also persist for stored pieces. Undo is local to the current visit. No frontal save is imported or deleted.
+
+### Verification and recovery
+
+Protected test candidate `00a672bef24d164b0782af4d786236a29dd01198` is on `test/mel-home`. Both incremental bundles require the PR #100 commit above. Load them from an existing clone with the prerequisite and without local branches of the same names.
+
+```sh
+git fetch ../Mel-Integrada.bundle refs/heads/feat/mel-home:refs/heads/feat/mel-home
+git fetch ../Mel-Integrada-Testes.bundle refs/heads/test/mel-home:refs/heads/test/mel-home
+git worktree add --detach ../mel-check a4eab79
+cd ../mel-check
+git diff --binary 78656a7 test/mel-home -- tests | git apply --check
+git diff --binary 78656a7 test/mel-home -- tests | git apply
+./tools/build.sh all
+export WEB_COMMIT=$(git rev-parse HEAD) WEB_RUN_ID=1 WEB_RUN_ATTEMPT=1
+node tools/hosting/artifact.mjs prepare
+node tools/hosting/artifact.mjs verify
+```
+
+The test overlay is for disposable local validation only. Keep test changes in their own draft for owner review. Without the protected update, the previous runner checks the frontal save path and calls the old placement API. The local run ID and attempt are placeholders. No new GitHub CI run or public preview was requested.
+
+- Protected branch on the PR #100 runtime passed 1,477 Godot assertions. Combined candidate passed 1,507, then the full Godot build and Web export. Hosting artifact tests and manifest verification passed.
+- Focused Playwright runs passed 17 cases with one worker and 60-second scenarios. Desktop ran `ch02-storage`, `narrative-progression`, `mel-home` and `web-export`. Mobile emulation ran `mel-home` and `web-export`. The new edit scenario covers confirmation, turning and storing the rug, undo, storing everything and reloading.
+- Local exploratory checks exercised 320 × 568 and 390 × 844 touch emulation and 1280 × 720 desktop. Both root activities returned to the home with the earned souvenir selected. The figurine on the shelf and the poster on the back wall survived reload. The offline walkthrough `Revisao-Mel-Integrada.html` contains 18 rendered captures from the integrated version.
+- Content checksum `6256e65779a63feebe551ea4eaa5d009ebf185922c51db160ffd9adc7c7e7ab6`
+- Hosting manifest SHA-256 `39d8ae8247301cad5660d18eac973595f7f4111ea578d1b595bb5f9b679d8623`
+- Archive `Cozy-Home-Mel-Integrada.zip` SHA-256 `0faf73c36c02a957a30bafbaa3b4b6b3f29441a56d5950ab0fcde2ccdfae94fd`
+
+### Before release
+
+Adapt the remaining frontal Web fixtures in `gameplay-mechanics`, `room-camera` and `viewport` to the Mel geometry, HUD, gestures and schema. Preserve rendered checks and historical coverage. Complete the full desktop and mobile suites, protected review and CI before requesting a new preview. Run a dedicated UI review on the actual integrated room, including the selection and customization steps, rug card, pagination, undo and the return from activities. Physical-phone review and final visual decisions are pending.
+
 ## Phase 3D
 
 The owner chose **A** (select a piece and use **Personalizar**) and **C** (two inventory tabs) from the [annotated walkthrough](../../experiments/mel-ui/Revisao-Sala-Mel.pdf) and [offline prototype](../../experiments/mel-ui/README.md). The implementation stays within **Testar sala Mel**. The main room, saves and progression are unchanged. Reloading resets the playtest.

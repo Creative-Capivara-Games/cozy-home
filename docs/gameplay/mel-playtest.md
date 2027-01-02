@@ -1,4 +1,6 @@
-# Sala Mel · Phase 3A
+# Sala Mel · Phase 3A (archived)
+
+These instructions apply to PR #97 only. For the integrated home, see the [Mel handoff](diorama-handoff.md#mel-cutover).
 
 The owner authorized one three-day public Firebase preview of this playtest after successful Web CI. Use the existing trusted workflow on the same-repository PR from `feat/mel-playtest` to main. No merge, live publication, renewal, save migration or physical-device acceptance was granted. The PR includes #95's frontal candidate and #96's Blender study. Use 73eddc3 as the review base for the playtest alone.
 

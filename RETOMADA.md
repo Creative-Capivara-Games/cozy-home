@@ -8,6 +8,16 @@
 
 > A autorização de preview do [PR #100](https://github.com/Creative-Capivara-Games/cozy-home/pull/100) já foi usada. Não faça merge nem publique outra versão sem autorização.
 
+### Candidata local
+
+O commit `a4eab79` liga a sala à Vila e às histórias. Entre por **Novo jogo** ou **Continuar**. As partidas começam com nove peças, seis delas na sala. O cartaz e a estatueta são recompensas. O perfil novo usa `cozy-home-mel` na Web e `user://mel` no computador. Não há importação nem exclusão das partidas antigas.
+
+Os testes protegidos estão na branch local `test/mel-home`, separada do jogo. Consulte os resultados e o procedimento de validação conjunta no [handoff](docs/gameplay/diorama-handoff.md#mel-cutover). Ainda falta adaptar os cenários Web de câmera, controles e tamanhos de tela que pressupõem a sala frontal. Mantenha a cobertura antes de pedir a revisão dos testes e rodar a CI completa.
+
+### Revisão dedicada da interface
+
+Use a versão integrada para registrar a experiência em celular, da primeira entrada ao retorno das histórias. Revise o toque para selecionar, a descoberta de **Personalizar**, a leitura das cores, o tapete entre as demais peças, as abas e páginas, o espaço para gestos e o retorno com uma recompensa. Registre as dificuldades com uma captura e a ação que as causou. Deixe as decisões visuais finais para essa revisão.
+
 ## Histórico dos testes da Sala Mel
 
 > A mecânica da [Fase 3C](https://github.com/Creative-Capivara-Games/cozy-home/pull/99) foi aprovada no preview de `5463614`.
